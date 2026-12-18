@@ -50,6 +50,10 @@ class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
 
 
+class ClaimAccountRequest(SignupRequest):
+    """A guest turning their trial into a real account (same fields as signup)."""
+
+
 class LoginRequest(BaseModel):
     email: str = Field(max_length=254)
     password: str = Field(max_length=128)

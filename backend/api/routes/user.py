@@ -5,15 +5,19 @@ from datetime import datetime
 from typing import Optional
 
 import structlog
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 
-from api.deps import require_user_id
+from accounts import delete_user_everything
+from api import services
+from api.deps import limiter, require_user_id
 from api.errors import APIError
 from api.schemas import UpdatePreferenceRequest, UpdateProfileRequest
 from database import db_session
 from engines.adaptive_difficulty import ROLE_ELO_BANDS
+from timeutil import utcnow
 from models import (
-    Answer, CodingProblem, CodingSubmission, InterviewSession, ReplayManifest, ScoringJob, Topic,
+    Answer, CodingProblem, CodingSubmission, InterviewSession, ReplayManifest, Topic,
     User,
 )
 
@@ -303,30 +307,73 @@ def get_skill_matrix(user_id: int = Depends(require_user_id)):
         return {"categories": categories, "total_touched": len(real_touched), "total_topics": len(all_topics)}
 
 
+def _row(obj, skip: frozenset = frozenset()) -> dict:
+    """A model row as plain JSON-ready data."""
+    out = {}
+    for col in obj.__table__.columns:
+        if col.name in skip:
+            continue
+        v = getattr(obj, col.name)
+        out[col.name] = v.isoformat() if isinstance(v, datetime) else v
+    return out
+
+
+# Never exported: secrets, not data about the person.
+_USER_SECRET_FIELDS = frozenset({"hashed_password", "token_version"})
+
+
+@router.get("/user/me/export")
+@limiter.limit("5/hour")
+def export_my_data(request: Request, user_id: int = Depends(require_user_id)):
+    """Everything stored about the signed-in user, as one JSON document
+    (right of access / data portability). Voice audio is never stored: it is
+    transcribed in memory, so only the transcripts appear here."""
+    with db_session() as db:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            raise APIError(404, "Account not found")
+        sessions = db.query(InterviewSession).filter(InterviewSession.user_id == user_id).order_by(InterviewSession.id).all()
+        ids = [s.id for s in sessions]
+        answers = db.query(Answer).filter(Answer.session_id.in_(ids)).order_by(Answer.id).all() if ids else []
+        replays = db.query(ReplayManifest).filter(ReplayManifest.session_id.in_(ids)).all() if ids else []
+        coding = db.query(CodingSubmission).filter(CodingSubmission.user_id == user_id).order_by(CodingSubmission.id).all()
+        logger.info("user_data_exported", user_id=user_id)
+        return JSONResponse(
+            {
+                "format": "interview-coach-export/1",
+                "exported_at": utcnow().isoformat(),
+                "account": _row(user, _USER_SECRET_FIELDS),
+                "sessions": [_row(s) for s in sessions],
+                "answers": [_row(a) for a in answers],
+                "replays": [_row(r) for r in replays],
+                "coding_submissions": [_row(c) for c in coding],
+            },
+            headers={"Content-Disposition": 'attachment; filename="interview-coach-data.json"'},
+        )
+
+
+def _forget_cached(user_id: int) -> None:
+    """Delete the user's Redis keys (budget counters, question previews), so
+    nothing about them outlives the account even until the keys expire."""
+    if not services.redis_client:
+        return
+    try:
+        keys = [*services.redis_client.scan_iter(f"token_budget:{user_id}:*"),
+                *services.redis_client.scan_iter(f"preview:{user_id}:*")]
+        if keys:
+            services.redis_client.delete(*keys)
+    except Exception as e:  # the database deletion already succeeded; the keys expire within a day
+        logger.warning("account_cache_cleanup_failed", user_id=user_id, error=str(e))
+
+
 @router.delete("/user/me")
 def delete_my_account(user_id: int = Depends(require_user_id)):
     with db_session() as db:
         try:
-            session_ids = [
-                s.id for s in db.query(InterviewSession).filter(
-                    InterviewSession.user_id == user_id
-                ).all()
-            ]
-
-            if session_ids:
-                db.query(Answer).filter(Answer.session_id.in_(session_ids)).delete(synchronize_session=False)
-                db.query(ReplayManifest).filter(ReplayManifest.session_id.in_(session_ids)).delete(synchronize_session=False)
-                db.query(ScoringJob).filter(ScoringJob.session_id.in_(session_ids)).delete(synchronize_session=False)
-
-            db.query(CodingSubmission).filter(CodingSubmission.user_id == user_id).delete(synchronize_session=False)
-            db.query(InterviewSession).filter(InterviewSession.user_id == user_id).delete(synchronize_session=False)
-
-            user = db.query(User).filter(User.id == user_id).first()
-            if user:
-                db.delete(user)
-
+            sessions_deleted = delete_user_everything(db, user_id)
             db.commit()
-            logger.info("user_account_deleted", user_id=user_id, sessions_deleted=len(session_ids))
+            _forget_cached(user_id)
+            logger.info("user_account_deleted", user_id=user_id, sessions_deleted=sessions_deleted)
             return {"status": "deleted"}
         except Exception as e:
             db.rollback()
@@ -395,7 +442,8 @@ def get_profile_summary(user_id: int = Depends(require_user_id)):
 
         return {
             "name": user.name,
-            "email": user.email,
+            "email": None if user.is_guest else user.email,
+            "is_guest": bool(user.is_guest),
             "elo_rating": user.elo_rating,
             "total_sessions": total_sessions,
             "avg_score": avg_score,

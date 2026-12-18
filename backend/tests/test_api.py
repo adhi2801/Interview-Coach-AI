@@ -259,7 +259,7 @@ def test_stuck_scoring_job_times_out(client, db_factory):
         db.close()
 
     status = client.get(f"/answer/status/{job_id}", headers=headers).json()
-    assert status == {"status": "failed", "error": "Scoring timed out"}
+    assert status == {"status": "failed", "error": "Scoring timed out", "retryable": True}
 
 
 def test_ending_session_also_closes_the_replay(client, db_factory):
