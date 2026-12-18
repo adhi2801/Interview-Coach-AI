@@ -3,6 +3,8 @@
 # (this device or everywhere).
 
 import os
+import secrets
+import uuid
 
 import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
@@ -10,7 +12,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 import mailer
 from api.deps import limiter, require_user_id
 from api.errors import APIError
-from api.schemas import ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, SignupRequest
+from accounts import purge_expired_guests
+from api.schemas import ChangePasswordRequest, ClaimAccountRequest, ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, SignupRequest
 from api.session_cookie import clear_session_cookie, set_session_cookie, wants_cookie
 from auth import (
     RESET_TOKEN_TTL_MINUTES, access_token_expires_at, create_access_token, create_reset_token, hash_password,
@@ -38,7 +41,8 @@ def _auth_response(user: User, request: Request, response: Response) -> dict:
     cookie and never sees it; other callers get it in the body."""
     token = _issue_token(user)
     body = {
-        "user": {"id": user.id, "email": user.email, "name": user.name, "elo_rating": user.elo_rating},
+        "user": {"id": user.id, "email": None if user.is_guest else user.email, "name": user.name,
+                 "elo_rating": user.elo_rating, "is_guest": bool(user.is_guest)},
         "expires_at": access_token_expires_at(token),
     }
     if wants_cookie(request):
@@ -79,6 +83,60 @@ def signup(payload: SignupRequest, request: Request, response: Response):
         db.commit()
         db.refresh(user)
         logger.info("user_signed_up", user_id=user.id, email=user.email)
+        return _auth_response(user, request, response)
+
+
+GUEST_EMAIL_DOMAIN = "guest.invalid"  # RFC 2606: can never be a real mailbox
+
+
+@router.post("/auth/guest")
+@limiter.limit("3/hour")
+def start_guest(request: Request, response: Response):
+    """Try the app without signing up: a throwaway account with no email or
+    usable password, a smaller daily AI allowance, and deletion after
+    accounts.GUEST_TTL unless claimed. Limited per IP so it cannot be used to
+    mint accounts in bulk."""
+    with db_session() as db:
+        purge_expired_guests(db)
+        user = User(
+            email=f"{uuid.uuid4().hex}@{GUEST_EMAIL_DOMAIN}",
+            name="Guest",
+            hashed_password=hash_password(secrets.token_urlsafe(32)),  # never shown: nobody can log in with it
+            elo_rating=1200.0,
+            token_version=0,
+            is_guest=True,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        logger.info("guest_started", user_id=user.id)
+        return _auth_response(user, request, response)
+
+
+@router.post("/auth/claim")
+@limiter.limit("5/minute")
+def claim_guest_account(payload: ClaimAccountRequest, request: Request, response: Response,
+                        user_id: int = Depends(require_user_id)):
+    """A guest keeps everything they did by adding an email and password."""
+    email = payload.email.strip().lower()
+    password_error = validate_password_strength(payload.password)
+    if password_error:
+        raise APIError(400, password_error)
+    name = payload.name.strip()
+    if not name:
+        raise APIError(400, "Name cannot be empty")
+    with db_session() as db:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user or not user.is_guest:
+            raise APIError(409, "This account already has an email and password")
+        if db.query(User).filter(User.email == email).first():
+            raise APIError(409, "An account with this email already exists")
+        user.email, user.name, user.is_guest = email, name, False
+        user.hashed_password = hash_password(payload.password)
+        user.token_version = (user.token_version or 0) + 1  # the guest token no longer works
+        db.commit()
+        db.refresh(user)
+        logger.info("guest_claimed", user_id=user.id)
         return _auth_response(user, request, response)
 
 

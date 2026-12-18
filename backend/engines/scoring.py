@@ -1,6 +1,7 @@
 import json
 import time
 import structlog
+from ai_budget import AIBudgetExceeded
 from llm import CLAUDE_MODEL, fence, make_client, strip_markdown_fence
 from dotenv import load_dotenv
 
@@ -78,6 +79,8 @@ class MultiDimensionalScorer:
                 raw = next(b.text for b in response.content if b.type == "text").strip()
                 scores = json.loads(strip_markdown_fence(raw))
                 return self._validate_scores(scores)
+            except AIBudgetExceeded:
+                raise  # retrying cannot help, and must not wait
             except Exception as e:
                 last_err = e
                 logger.warning(
