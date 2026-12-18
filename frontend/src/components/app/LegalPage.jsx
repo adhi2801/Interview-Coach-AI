@@ -10,7 +10,7 @@ import { ArrowLeft, Check, Copy } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { prefersReducedMotion } from "../../lib/motion";
 import { FRAME } from "./frame";
-import { FOCUS, Mark, PageIntro } from "./AppChrome";
+import { FOCUS, Mark, PageIntro } from "./chrome-base";
 
 export default function LegalPage({ title, intro, sections, meta, copyTitle, onGoBack }) {
   const [copied, setCopied] = useState(false);

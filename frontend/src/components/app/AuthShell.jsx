@@ -7,7 +7,7 @@
 import React, { useState } from "react";
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { FOCUS, Mark } from "./AppChrome";
+import { FOCUS, Mark } from "./chrome-base";
 
 export default function AuthShell({ title, intro, onBackToHome, footer, children }) {
   return (

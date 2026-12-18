@@ -39,6 +39,7 @@ code_executor = CodeExecutor()
 transcriber = Transcriber()
 
 DAILY_TOKEN_BUDGET = 20000  # tune this — rough starting point for a free-tier user
+GUEST_DAILY_TOKEN_BUDGET = 4000  # about one short interview: enough to try it, not to farm it
 
 
 def estimate_tokens(text: str) -> int:
@@ -47,21 +48,23 @@ def estimate_tokens(text: str) -> int:
     return len(text) // 4
 
 
-def check_and_charge_token_budget(user_id: int, estimated_tokens: int) -> bool:
+def check_and_charge_token_budget(user_id: int, estimated_tokens: int, limit: int = DAILY_TOKEN_BUDGET) -> bool:
     """Returns True if the user is under budget and the charge was applied,
-    False if they're over budget and should be rejected."""
+    False if they're over budget and should be rejected.
+
+    Charge first, then check: INCRBY is atomic, so two requests at once can
+    never both slip under the limit (reading, then writing, let them). An
+    over-limit charge is taken back. The app-wide AI budget (ai_budget.py)
+    still caps total spend if Redis is down and this check fails open."""
     if not redis_client or not user_id:
         return True  # fail open — same philosophy as the caching layer
 
     key = f"token_budget:{user_id}:{utcnow().strftime('%Y-%m-%d')}"
-    current = redis_client.get(key)
-    current = int(current) if current else 0
-
-    if current + estimated_tokens > DAILY_TOKEN_BUDGET:
-        return False
-
     pipe = redis_client.pipeline()
     pipe.incrby(key, estimated_tokens)
     pipe.expire(key, 60 * 60 * 26)  # slightly over 24h so it always outlives "today" in any timezone
-    pipe.execute()
+    total = int(pipe.execute()[0])
+    if total > limit:
+        redis_client.decrby(key, estimated_tokens)
+        return False
     return True

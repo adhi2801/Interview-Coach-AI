@@ -2,6 +2,7 @@
 # The interview track: starting sessions, submitting answers, the background
 # scoring pipeline, and rating feedback.
 
+from ai_budget import AIBudgetExceeded, budget_left
 import json as json_module
 import uuid
 from datetime import timedelta
@@ -117,12 +118,12 @@ def start_session(payload: StartSessionRequest, request: Request, user_id: int =
 SCORING_JOB_TIMEOUT = timedelta(minutes=3)
 
 
-def _mark_job_failed(job_id: int, reason: str):
+def _mark_job_failed(job_id: int, reason: str, retryable: bool = True):
     with db_session() as db:
         job = db.query(ScoringJob).filter(ScoringJob.id == job_id).first()
         if job and job.status == "processing":
             job.status = "failed"
-            job.result = {"error": reason}
+            job.result = {"error": reason, "retryable": retryable}
             db.commit()
 
 
@@ -278,6 +279,10 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             except Exception as e:
                 logger.error("replay_logging_failed", session_id=payload.session_id, error=str(e))
 
+        except AIBudgetExceeded:
+            db.rollback()
+            logger.warning("scoring_job_budget_exceeded", job_id=job_id)
+            _mark_job_failed(job_id, AIBudgetExceeded.user_message, retryable=False)
         except Exception as e:
             db.rollback()
             logger.error("scoring_job_failed", job_id=job_id, error=str(e), error_type=type(e).__name__)
@@ -304,8 +309,11 @@ def submit_answer(payload: SubmitAnswerRequest, background_tasks: BackgroundTask
         # This catches the case where someone stays under 20 requests/minute
         # but pastes something huge into every single one.
         estimated = services.estimate_tokens(payload.answer) + services.estimate_tokens(payload.question)
-        if not services.check_and_charge_token_budget(user_id, estimated):
+        if not services.check_and_charge_token_budget(user_id, estimated, limit=_daily_limit(user_id)):
             raise APIError(429, "Daily usage limit reached. Please try again tomorrow.")
+        # The app-wide AI budget: say so now, not after the answer was queued.
+        if not budget_left():
+            raise APIError(503, AIBudgetExceeded.user_message)
 
         job = ScoringJob(session_id=payload.session_id, status="processing")
         db.add(job)
@@ -316,6 +324,12 @@ def submit_answer(payload: SubmitAnswerRequest, background_tasks: BackgroundTask
     logger.info("answer_submitted", session_id=payload.session_id, job_id=job_id, user_id=user_id)
     background_tasks.add_task(process_answer_scoring, job_id, payload, user_id)
     return {"job_id": job_id, "status": "processing"}
+
+
+def _daily_limit(user_id: int) -> int:
+    with db_session() as db:
+        guest = db.query(User.is_guest).filter(User.id == user_id).scalar()
+    return services.GUEST_DAILY_TOKEN_BUDGET if guest else services.DAILY_TOKEN_BUDGET
 
 
 @router.get("/answer/status/{job_id}")
@@ -343,6 +357,7 @@ def get_scoring_status(job_id: int, user_id: int = Depends(require_user_id)):
         response = {"status": job.status}
         if job.status == "failed":
             response["error"] = (job.result or {}).get("error", "Scoring failed")
+            response["retryable"] = (job.result or {}).get("retryable", True)
         return response
 
 

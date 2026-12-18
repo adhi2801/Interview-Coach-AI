@@ -190,7 +190,8 @@ cd backend
 python -m venv venv
 pip install -r requirements-dev.txt
 # .env: DATABASE_URL, JWT_SECRET_KEY, ANTHROPIC_API_KEY
-#       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, CLAUDE_MODEL, WHISPER_MODEL
+#       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, CLAUDE_MODEL, WHISPER_MODEL,
+#                 AI_DAILY_BUDGET_USD (app-wide cap on Claude spend per UTC day, default 5)
 #       password reset email: FRONTEND_URL (where reset links point), MAIL_FROM,
 #       SMTP_HOST, SMTP_PORT (587), SMTP_USERNAME, SMTP_PASSWORD — any SMTP
 #       provider works. Without SMTP, local runs print the reset link to the log.
