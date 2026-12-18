@@ -15,25 +15,69 @@ import AppSmoothScroll, { resetScroll } from "./components/fx/AppSmoothScroll";
 // Motion (140 kB) loads only with the pages that animate with it: the
 // signed-in app, the landing page, the palette and the expiry notice. Login,
 // signup, reset and the legal pages paint without it.
-const MotionScope = lazy(() => import("./components/MotionScope"));
-const CommandPaletteLayer = lazy(() => import("./components/app/CommandPalette"));
-const SessionExpiredToast = lazy(() => import("./components/app/SessionExpiredToast"));
-const Login = lazy(() => import("./pages/Login"));
-const Signup = lazy(() => import("./pages/Signup"));
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
-const TermsOfService = lazy(() => import("./pages/TermsOfService"));
-const Landing = lazy(() => import("./pages/Landing"));
-const InterviewSetup = lazy(() => import("./pages/InterviewSetup"));
-const Overview = lazy(() => import("./pages/Overview"));
-const PreflightCheck = lazy(() => import("./pages/PreflightCheck"));
-const InterviewRoom = lazy(() => import("./pages/InterviewRoom"));
-const Sessions = lazy(() => import("./pages/Sessions"));
-const CodingRoom = lazy(() => import("./pages/CodingRoom"));
-const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
-const About = lazy(() => import("./pages/About"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Settings = lazy(() => import("./pages/Settings"));
-const StudyPlanBrowser = lazy(() => import("./pages/StudyPlanBrowser"));
+const load = {
+  MotionScope: () => import("./components/MotionScope"),
+  CommandPaletteLayer: () => import("./components/app/CommandPalette"),
+  SessionExpiredToast: () => import("./components/app/SessionExpiredToast"),
+  Login: () => import("./pages/Login"),
+  Signup: () => import("./pages/Signup"),
+  PrivacyPolicy: () => import("./pages/PrivacyPolicy"),
+  TermsOfService: () => import("./pages/TermsOfService"),
+  Landing: () => import("./pages/Landing"),
+  InterviewSetup: () => import("./pages/InterviewSetup"),
+  Overview: () => import("./pages/Overview"),
+  PreflightCheck: () => import("./pages/PreflightCheck"),
+  InterviewRoom: () => import("./pages/InterviewRoom"),
+  Sessions: () => import("./pages/Sessions"),
+  CodingRoom: () => import("./pages/CodingRoom"),
+  ForgotPassword: () => import("./pages/ForgotPassword"),
+  About: () => import("./pages/About"),
+  ResetPassword: () => import("./pages/ResetPassword"),
+  Settings: () => import("./pages/Settings"),
+  StudyPlanBrowser: () => import("./pages/StudyPlanBrowser"),
+};
+const MotionScope = lazy(load.MotionScope);
+const CommandPaletteLayer = lazy(load.CommandPaletteLayer);
+const SessionExpiredToast = lazy(load.SessionExpiredToast);
+const Login = lazy(load.Login);
+const Signup = lazy(load.Signup);
+const PrivacyPolicy = lazy(load.PrivacyPolicy);
+const TermsOfService = lazy(load.TermsOfService);
+const Landing = lazy(load.Landing);
+const InterviewSetup = lazy(load.InterviewSetup);
+const Overview = lazy(load.Overview);
+const PreflightCheck = lazy(load.PreflightCheck);
+const InterviewRoom = lazy(load.InterviewRoom);
+const Sessions = lazy(load.Sessions);
+const CodingRoom = lazy(load.CodingRoom);
+const ForgotPassword = lazy(load.ForgotPassword);
+const About = lazy(load.About);
+const ResetPassword = lazy(load.ResetPassword);
+const Settings = lazy(load.Settings);
+const StudyPlanBrowser = lazy(load.StudyPlanBrowser);
+
+// Start the first page's code (and Motion, if that page animates) at the
+// same moment as the app's own code, instead of one after the other: on a
+// phone at 150 ms per round trip each serial hop costs a visible delay.
+// lazy() reuses the same import, so nothing downloads twice.
+const SIGNED_IN_PAGES = {
+  "/": "Overview", "/setup": "InterviewSetup", "/preflight": "PreflightCheck", "/interview": "InterviewRoom",
+  "/coding": "CodingRoom", "/replay": "Sessions", "/study-plan": "StudyPlanBrowser", "/settings": "Settings",
+  "/about": "About", "/privacy": "PrivacyPolicy", "/terms": "TermsOfService", "/reset-password": "ResetPassword",
+};
+const SIGNED_OUT_PAGES = {
+  "/": "Landing", "/login": "Login", "/signup": "Signup", "/forgot-password": "ForgotPassword",
+  "/reset-password": "ResetPassword", "/about": "About", "/privacy": "PrivacyPolicy", "/terms": "TermsOfService",
+};
+(function preloadFirstPage() {
+  if (typeof window === "undefined") return;
+  const path = window.location.pathname.replace(/\/\d+$/, "").replace(/\/$/, "") || "/";
+  const signedIn = hasSession();
+  const page = (signedIn ? SIGNED_IN_PAGES : SIGNED_OUT_PAGES)[path];
+  if (signedIn || page === "Landing") load.MotionScope();
+  if (page) load[page]();
+})();
+
 
 // Lightweight fallback shown only while a route's chunk is actually being
 // fetched over the network — on a warm cache or fast connection this is
