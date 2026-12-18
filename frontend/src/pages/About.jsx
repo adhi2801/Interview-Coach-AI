@@ -5,7 +5,7 @@
 import React from "react";
 import { ArrowLeft } from "lucide-react";
 import SmoothScroll from "../components/fx/SmoothScroll";
-import { FOCUS, Mark, PageIntro } from "../components/app/AppChrome";
+import { FOCUS, Mark, PageIntro } from "../components/app/chrome-base";
 import { FRAME } from "../components/app/frame";
 import { BuildLog, Footer, Stack } from "./landing/LowerSections";
 import { cn } from "../lib/utils";

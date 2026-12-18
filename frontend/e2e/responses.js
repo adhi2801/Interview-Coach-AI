@@ -3,7 +3,7 @@
 // contracts/api-responses.json — the same file the backend tests check the
 // real API against — and the mocks can't quietly drift from the backend.
 
-export const USER = { id: 1, email: "ada@example.com", name: "Ada", elo_rating: 1200 };
+export const USER = { id: 1, email: "ada@example.com", name: "Ada", elo_rating: 1200, is_guest: false };
 
 // What the web app gets: the token itself arrives as an HttpOnly cookie.
 export const authResponse = (expiresAt) => ({ user: USER, expires_at: expiresAt });

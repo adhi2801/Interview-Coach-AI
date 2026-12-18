@@ -10,6 +10,8 @@ import re
 import anthropic
 from dotenv import load_dotenv
 
+from ai_budget import BudgetedClient, ledger
+
 load_dotenv()
 
 # Override per environment (e.g. CLAUDE_MODEL=claude-sonnet-5) without a
@@ -17,8 +19,10 @@ load_dotenv()
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-4-6")
 
 
-def make_client(timeout: float = 30.0) -> anthropic.Anthropic:
-    return anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"), timeout=timeout)
+def make_client(timeout: float = 30.0) -> BudgetedClient:
+    """A Claude client metered against the app's daily AI budget (ai_budget.py):
+    calls raise AIBudgetExceeded once today's real spend reaches the cap."""
+    return BudgetedClient(anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"), timeout=timeout), ledger())
 
 
 def strip_markdown_fence(raw: str) -> str:

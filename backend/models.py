@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, JSON, Text, ForeignKey
+from sqlalchemy import Boolean, Column, Integer, String, Float, DateTime, JSON, Text, ForeignKey, false
 from sqlalchemy.orm import declarative_base, relationship
 from timeutil import utcnow
 
@@ -22,6 +22,10 @@ class User(Base):
     # Embedded in every access token; bumping it revokes all tokens issued
     # before (sign out everywhere, password change).
     token_version = Column(Integer, nullable=False, default=0, server_default="0")
+    # A guest tries the app without signing up; claiming the account (adding an
+    # email and password) keeps everything. Unclaimed guests are deleted after
+    # GUEST_TTL (accounts.py).
+    is_guest = Column(Boolean, nullable=False, default=False, server_default=false())
 
     sessions = relationship("InterviewSession", back_populates="user")
 
