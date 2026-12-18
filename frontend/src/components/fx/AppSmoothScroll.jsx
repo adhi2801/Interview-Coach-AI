@@ -6,8 +6,6 @@
 // work surfaces (interview, coding, mic check), whose panes scroll natively.
 
 import { useEffect } from "react";
-import Lenis from "lenis";
-import "lenis/dist/lenis.css";
 import { prefersReducedMotion } from "../../lib/motion";
 
 let instance = null;
@@ -21,16 +19,24 @@ export function resetScroll() {
 export default function AppSmoothScroll({ enabled = true }) {
   useEffect(() => {
     if (!enabled || prefersReducedMotion()) return undefined;
-    const lenis = new Lenis({
+    // Lenis loads on demand, after the page has painted, so it is never
+    // on the critical path.
+    let lenis = null;
+    let cancelled = false;
+    Promise.all([import("lenis"), import("lenis/dist/lenis.css")]).then(([{ default: Lenis }]) => {
+      if (cancelled) return;
+      lenis = new Lenis({
       autoRaf: true,
       lerp: 0.1,
       smoothWheel: true,
       // Nested scroll areas, the editor, menus and dialogs keep native scrolling.
       prevent: (node) => Boolean(node.closest?.("[data-lenis-prevent], .monaco-editor, [role='dialog'], [role='listbox']")),
+      });
+      instance = lenis;
     });
-    instance = lenis;
     return () => {
-      lenis.destroy();
+      cancelled = true;
+      if (lenis) lenis.destroy();
       if (instance === lenis) instance = null;
     };
   }, [enabled]);
