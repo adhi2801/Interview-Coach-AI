@@ -43,7 +43,7 @@ function Switch({ checked, onChange, label, description, state }) {
         <p className="mt-0.5 max-w-lg text-[13px] leading-relaxed text-white/60">{description}</p>
         {state === "error" && <p role="alert" className="mt-1 text-[12.5px] text-rose-300">Couldn't save that. Try again.</p>}
       </div>
-      <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onChange}
+      <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-busy={state === "saving"} onClick={onChange}
         className={`relative mt-0.5 h-6 w-11 shrink-0 border transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 ${
           checked ? "border-indigo-300 bg-indigo-400/30" : "border-white/25 bg-white/[0.04]"}`}>
         <span className={`absolute top-1/2 h-4 w-4 -translate-y-1/2 transition-[left] ${checked ? "left-[22px] bg-indigo-200" : "left-[3px] bg-white/60"}`} />

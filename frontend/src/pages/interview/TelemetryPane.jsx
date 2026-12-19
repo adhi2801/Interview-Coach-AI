@@ -28,7 +28,7 @@ function Meter({ label, value, suffix, fraction, note, warn }) {
 // enough of an answer to judge.
 const CONFIDENCE_MIN_WORDS = 40;
 
-export default function TelemetryPane({ personaMeta, liveCoaching, wsConnected, intervention, eloBand, currentElo, wordCount = 0, showCoaching = true }) {
+export default function TelemetryPane({ personaMeta, liveCoaching, wsConnected, intervention, eloBand, currentElo, wordCount = 0, showCoaching = true, coachingKnown = true }) {
   const fillers = liveCoaching?.filler_count ?? 0;
   const wpm = liveCoaching?.words_per_minute;
   const status = !wsConnected
@@ -41,7 +41,12 @@ export default function TelemetryPane({ personaMeta, liveCoaching, wsConnected, 
     <aside aria-label="Live coaching" className="flex w-full shrink-0 flex-col gap-7 bg-[#07080f]/55 p-6 lg:w-[22%] lg:min-w-[250px]">
       <p className="border-b border-white/[0.08] pb-5 text-[13px] leading-relaxed text-white/60">{personaMeta.moodDesc}</p>
 
-      {!showCoaching ? (
+      {!coachingKnown ? (
+        <div aria-busy="true" aria-label="Loading your coaching setting" className="space-y-3">
+          <div className="h-3 w-24 animate-pulse bg-white/[0.06] motion-reduce:animate-none" />
+          <div className="h-3 w-40 animate-pulse bg-white/[0.04] motion-reduce:animate-none" />
+        </div>
+      ) : !showCoaching ? (
         <p className="text-[13px] leading-relaxed text-white/55">Live coaching is off. Turn it on in Settings to see confidence, pace and filler words while you answer.</p>
       ) : (
       <div className="space-y-6">
