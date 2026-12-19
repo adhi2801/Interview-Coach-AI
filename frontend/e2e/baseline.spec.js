@@ -33,7 +33,11 @@ const OBSERVE = () => {
   const on = (type, fn, extra = {}) => {
     try { new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...extra }); } catch { /* unsupported */ }
   };
-  on("largest-contentful-paint", (e) => { m.lcp = e.startTime; });
+  on("largest-contentful-paint", (e) => {
+    m.lcp = e.startTime;
+    const el = e.element;
+    m.lcpEl = el ? `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}.${String(el.className || "").slice(0, 60)} "${(el.textContent || "").trim().slice(0, 40)}"` : null;
+  });
   on("layout-shift", (e) => { if (!e.hadRecentInput) m.cls += e.value; });
   on("longtask", (e) => { m.tasks.push(e.duration); });
   on("event", (e) => { if (e.interactionId) m.events.push({ name: e.name, duration: e.duration }); }, { durationThreshold: 16 });
@@ -83,7 +87,7 @@ async function measure(page, profileName, name, interact) {
     const js = performance.getEntriesByType("resource").filter((r) => r.initiatorType === "script" || r.name.endsWith(".js"))
       .reduce((s, r) => s + (r.decodedBodySize || 0), 0);
     return {
-      fcp, lcp: w.lcp || null, cls: +w.cls.toFixed(4),
+      fcp, lcp: w.lcp || null, lcp_element: w.lcpEl || null, cls: +w.cls.toFixed(4),
       tbt: Math.round(w.tasks.reduce((s, d) => s + Math.max(0, d - 50), 0)),
       longest_task: Math.round(Math.max(0, ...w.tasks)),
       inp: w.events.length ? Math.round(Math.max(...w.events.map((e) => e.duration))) : null,

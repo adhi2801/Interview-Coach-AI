@@ -486,8 +486,12 @@
 
 /* Entrances that used to need Motion on every page, now CSS: the same
    curve (expo out), distance and blur. Reduced motion: no movement. */
+/* Entrances for a page's main text start genuinely visible (35% opacity,
+   blurred), never at opacity 0. Chrome does not count text as painted while it
+   is at opacity 0 and the fade runs off the main thread, so a fade from 0 made
+   Largest Contentful Paint land seconds after people could read the text. */
 @keyframes page-intro-rise {
-  from { opacity: 0; transform: translateY(12px); filter: blur(10px); }
+  from { opacity: 0.35; transform: translateY(12px); filter: blur(10px); }
   to { opacity: 1; transform: none; filter: blur(0); }
 }
 .page-intro-rise { animation: page-intro-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -498,4 +502,22 @@
 .route-loading-orb { animation: route-loading-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .page-intro-rise, .route-loading-orb { animation: none; }
+}
+
+/* Landing hero: CSS-only entrance, so the hero paints without waiting for an
+   animation library. Timings match the Motion versions they replace
+   (expo ease, 1.1 s mask reveal). `both` holds the start state during each
+   element's delay. */
+@keyframes mask-up { from { transform: translateY(105%); } to { transform: translateY(0); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-up { from { opacity: 0.35; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+@keyframes nav-drop { from { transform: translateY(-72px); } to { transform: translateY(0); } }
+.mask-up { animation: mask-up 1.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fade-in { animation: fade-in 0.6s ease-out both; }
+.fade-up { animation: fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.nav-drop { animation: nav-drop 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.magnetic { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .mask-up, .fade-in, .fade-up, .nav-drop { animation: none; }
+  .magnetic { transition: none; }
 }

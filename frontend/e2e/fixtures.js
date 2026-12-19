@@ -63,6 +63,7 @@ export const test = base.extend({
     let nextPicks = 0; // like the real endpoint, /coding/next varies between calls
     const preferences = {}; // PATCH /user/preferences persists for the test
     const submitted = new Set(); // problem ids this account has submitted, as the real API tracks
+    let account = null; // set by /auth/guest and /auth/claim, as the real API would
 
     await page.route(`${API}/**`, async (route) => {
       const req = route.request();
@@ -83,6 +84,15 @@ export const test = base.extend({
         return current_password === "correct-horse"
           ? json(200, authResponse(RENEWED_EXPIRES_AT))
           : json(400, { error: "Current password is incorrect" });
+      }
+      if (path === "/auth/guest") {
+        account = { ...USER, id: 2, email: null, name: "Guest", is_guest: true };
+        return json(200, { user: account, expires_at: LOGIN_EXPIRES_AT });
+      }
+      if (path === "/auth/claim") {
+        const { name, email } = req.postDataJSON();
+        account = { ...account, name, email: email.toLowerCase(), is_guest: false };
+        return json(200, { user: account, expires_at: RENEWED_EXPIRES_AT });
       }
       if (path === "/auth/logout-all" || path === "/auth/logout") return json(200, { status: "ok" });
       if (path === "/auth/refresh") return json(200, authResponse(RENEWED_EXPIRES_AT));
@@ -171,8 +181,9 @@ export const test = base.extend({
         "/user/skill-radar": rich ? H.RADAR : { radar: null, sample_size: 0 },
         "/user/gap-queue": rich ? H.GAP_QUEUE : { critical_gap: null, queue: [] },
         "/user/skill-matrix": rich ? H.SKILL_MATRIX : { categories: [], total_touched: 0, total_topics: 0 },
-        "/user/profile-summary": { ...(rich ? H.PROFILE : { ...USER, total_sessions: 0, avg_score: null, bracket: null }), preferences },
+        "/user/profile-summary": { ...(rich ? H.PROFILE : { ...USER, total_sessions: 0, avg_score: null, bracket: null }), ...(account || {}), preferences },
         "/replays": { replays: rich ? H.REPLAYS : [] },
+        "/user/me/export": { format: "interview-coach-export/1", account: account || USER, sessions: [], answers: [], replays: [], coding_submissions: [] },
         "/coding/submissions": { submissions: rich ? H.SUBMISSIONS : [] },
       };
       if (/^\/replay\/\d+$/.test(path)) {

@@ -78,6 +78,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Per-route JavaScript budget
+        run: npm run budget
       - name: Browser tests (API and coaching socket mocked)
         run: |
           npx playwright install --with-deps --only-shell chromium

@@ -236,7 +236,10 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
         if (res.data.status === "failed") {
           setLoading(false);
-          setScoringError(`${res.data.error || "Scoring failed"}. Please try submitting again.`);
+          // Some failures (the app's daily AI budget) can't be fixed by retrying.
+          setScoringError(res.data.retryable === false
+            ? res.data.error
+            : `${res.data.error || "Scoring failed"}. Please try submitting again.`);
           return;
         }
 

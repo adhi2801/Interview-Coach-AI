@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import api, { saveAuth } from "../lib/api";
-import AuthShell, { Field, FormError, PasswordInput, SubmitButton, TextLink, inputClass } from "../components/app/AuthShell";
+import AuthShell, { Field, FormError, GuestStart, PasswordInput, SubmitButton, TextLink, inputClass } from "../components/app/AuthShell";
 
 // Must match auth.py MIN_PASSWORD_LENGTH — the only rule the server enforces.
 const MIN_PASSWORD = 8;
@@ -60,6 +60,7 @@ export default function Signup({ onAuth, onSwitchToLogin, onBackToHome }) {
           the <Link to="/privacy" className="text-white/80 underline underline-offset-2">privacy policy</Link>. You can delete the account and all its data at any time.
         </p>
       </form>
+      <GuestStart onAuth={onAuth} />
     </AuthShell>
   );
 }
