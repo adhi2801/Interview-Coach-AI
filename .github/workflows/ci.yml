@@ -55,7 +55,8 @@ jobs:
         with:
           python-version: "3.12"
       # Migrations only need the ORM layer, not the ML stack.
-      - run: pip install alembic==1.18.4 SQLAlchemy==2.0.50 psycopg2-binary==2.9.12 python-dotenv==1.2.2
+      # Same pins as requirements.txt, so this job tests what ships.
+      - run: pip install $(grep -iE '^(alembic|sqlalchemy|psycopg|python-dotenv)\b' requirements.txt)
       - name: Upgrade a fresh database to head
         run: alembic upgrade head
       - name: Fail if models.py has changes no migration captures
