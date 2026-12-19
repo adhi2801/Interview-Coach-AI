@@ -15,6 +15,9 @@ except Exception:
     redis_client = None
 
 CACHE_TTL_SECONDS = 300  # 5 minutes
+# Below this many answers in a band a percentile is mostly noise (with 5, one
+# answer moves it by 20 points), so none is shown.
+MIN_PEERS = 20
 
 
 class PeerComparisonEngine:
@@ -31,7 +34,7 @@ class PeerComparisonEngine:
 
         overall_scores = self._get_band_scores(band)
 
-        if len(overall_scores) < 5:
+        if len(overall_scores) < MIN_PEERS:
             return {
                 "your_score": round(your_score, 1),
                 "percentile": None,

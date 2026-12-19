@@ -94,8 +94,11 @@ export function AppHeader({ children, back }) {
                 >
                   <div className="border-b border-white/[0.06] px-3 py-3">
                     <p className="truncate text-sm font-semibold text-white">{user?.name || "Candidate"}</p>
-                    <p className="truncate text-[13px] text-white/55">{user?.email || ""}</p>
+                    <p className="truncate text-[13px] text-white/55">{user?.is_guest ? "Guest: kept for 7 days" : user?.email || ""}</p>
                   </div>
+                  {user?.is_guest && (
+                    <button onClick={() => navigate("/settings#profile")} className="w-full px-3 py-2.5 text-left text-[14px] font-medium text-indigo-200 hover:bg-white/[0.04]">Keep your progress</button>
+                  )}
                   <button onClick={() => navigate("/settings")} className="w-full px-3 py-2.5 text-left text-[14px] text-white/75 hover:bg-white/[0.04] hover:text-white">Settings</button>
                   {onLogout && (
                     <button onClick={onLogout} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] text-rose-200 hover:bg-rose-500/10">

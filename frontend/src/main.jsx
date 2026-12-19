@@ -41,10 +41,15 @@ if (import.meta.env.REACT_APP_SENTRY_DSN) {
 }
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </React.StrictMode>
-);
+// The first render runs as a transition: React renders in ~5 ms slices and
+// yields between them, so a page whose code is all preloaded paints without
+// one long main-thread task (lower TBT and INP during start-up).
+React.startTransition(() => {
+  root.render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </React.StrictMode>
+  );
+});

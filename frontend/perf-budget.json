@@ -1,0 +1,23 @@
+{
+  "_about": "Max gzipped JS (KiB) per route on a first visit. Raise only with a reason in the commit.",
+  "signed-in /": 304,
+  "signed-in /setup": 191,
+  "signed-in /preflight": 189,
+  "signed-in /interview": 205,
+  "signed-in /coding": 197,
+  "signed-in /replay": 193,
+  "signed-in /study-plan": 189,
+  "signed-in /settings": 190,
+  "signed-in /about": 258,
+  "signed-in /privacy": 181,
+  "signed-in /terms": 180,
+  "signed-in /reset-password": 182,
+  "signed-out /": 245,
+  "signed-out /login": 133,
+  "signed-out /signup": 133,
+  "signed-out /forgot-password": 132,
+  "signed-out /reset-password": 132,
+  "signed-out /about": 258,
+  "signed-out /privacy": 132,
+  "signed-out /terms": 131
+}

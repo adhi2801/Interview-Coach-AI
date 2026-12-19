@@ -16,6 +16,7 @@ from api.errors import APIError
 from api.schemas import FeedbackRatingRequest, StartSessionRequest, SubmitAnswerRequest
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
+from engines.scoring import ScoringRefused
 from models import Answer, InterviewSession, ScoringJob, User
 from timeutil import utcnow
 
@@ -283,6 +284,10 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             db.rollback()
             logger.warning("scoring_job_budget_exceeded", job_id=job_id)
             _mark_job_failed(job_id, AIBudgetExceeded.user_message, retryable=False)
+        except ScoringRefused:
+            db.rollback()
+            logger.warning("scoring_job_refused", job_id=job_id)
+            _mark_job_failed(job_id, ScoringRefused.user_message, retryable=False)
         except Exception as e:
             db.rollback()
             logger.error("scoring_job_failed", job_id=job_id, error=str(e), error_type=type(e).__name__)
