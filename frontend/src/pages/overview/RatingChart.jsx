@@ -51,10 +51,10 @@ export default function RatingChart({ series }) {
           </defs>
           <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
           <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} tickFormatter={fmtDay}
-            tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11, fontFamily: "JetBrains Mono" }} tickLine={false}
+            tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11, fontFamily: "JetBrains Mono Variable, ui-monospace, monospace" }} tickLine={false}
             axisLine={{ stroke: "rgba(255,255,255,0.1)" }} minTickGap={36} />
           <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} tickFormatter={(v) => v.toLocaleString("en-US")} width={52}
-            tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11, fontFamily: "JetBrains Mono" }} tickLine={false} axisLine={false} />
+            tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11, fontFamily: "JetBrains Mono Variable, ui-monospace, monospace" }} tickLine={false} axisLine={false} />
           <Tooltip content={<Tip />} cursor={{ stroke: "rgba(255,255,255,0.2)" }} />
           <Area type="monotone" dataKey="elo" stroke="#a5b4fc" strokeWidth={1.75} fill="url(#rating-fill)"
             dot={<Dot />} activeDot={false} isAnimationActive={false} />
