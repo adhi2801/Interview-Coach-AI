@@ -379,7 +379,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               personaMeta={personaMeta} liveCoaching={liveCoaching} wsConnected={wsConnected}
               wordCount={answer.trim() ? answer.trim().split(/\s+/).length : 0}
               intervention={intervention} eloBand={eloBand} currentElo={currentElo}
-              showCoaching={prefs.live_coaching_telemetry !== false}
+              showCoaching={prefs.live_coaching_telemetry !== false} coachingKnown={prefs.loaded}
             />
           </div>
         ) : (

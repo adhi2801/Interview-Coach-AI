@@ -54,6 +54,7 @@ test("turning live coaching off in Settings hides it in the interview", async ({
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(toggle).toHaveAttribute("aria-busy", "false"); // saved on the server, not only flipped on screen
 
   await page.goto("/setup");
   await page.getByRole("button", { name: "Start interview" }).click();

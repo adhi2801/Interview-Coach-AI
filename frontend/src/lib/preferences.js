@@ -37,14 +37,16 @@ export function updatePreferenceCache(key, value) {
   publish({ ...(cache || PREFERENCE_DEFAULTS), [key]: value });
 }
 
+// `loaded` is false until this account's saved preferences are known, so a page
+// can hold back a preference-dependent panel instead of flashing the default.
 export function usePreferences() {
-  const [prefs, setPrefs] = useState(cache || PREFERENCE_DEFAULTS);
+  const [prefs, setPrefs] = useState(cache);
   useEffect(() => {
     listeners.add(setPrefs);
     loadPreferences().then(setPrefs);
     return () => { listeners.delete(setPrefs); };
   }, []);
-  return prefs;
+  return { ...(prefs || PREFERENCE_DEFAULTS), loaded: prefs !== null };
 }
 
 // The chosen microphone belongs to this device, not the account.

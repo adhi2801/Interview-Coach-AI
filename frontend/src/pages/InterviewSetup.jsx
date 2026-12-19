@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Play, Quote } from "lucide-react";
 import api from "../lib/api";
 import { readSetting, writeSetting } from "../lib/storage";
+import { loadPreferences } from "../lib/preferences";
 import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
 import { COMPANIES } from "../constants/companies";
 import { humanize } from "./knowledge/graph";
@@ -191,6 +192,8 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
     writeSetting("ic_last_persona", persona);
   }, [company, role, persona]);
 
+  // The interview room needs the live-coaching setting on its first frame.
+  useEffect(() => { loadPreferences(); }, []);
   useEffect(() => { api.get("/roles/elo-bands").then((r) => setBands(r.data || {})).catch(() => setBands({})); }, []);
 
   // Profile: immediate for known companies; debounced while typing another.
