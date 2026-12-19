@@ -74,3 +74,12 @@ test("a guest tries it without an account, then keeps their progress", async ({ 
   await expect(page.getByText("grace@example.com")).toBeVisible();
   expect(backend.calls.find((c) => c.path === "/auth/claim").body).toEqual({ name: "Grace", email: "Grace@Example.com", password: "correct-horse-battery" });
 });
+
+test("the first field is focused once the page has painted", async ({ page, backend: _ }) => {
+  await page.goto("/signup");
+  await expect(page.locator("#signup-name")).toBeFocused();
+  await page.goto("/login");
+  await expect(page.locator("#login-email")).toBeFocused();
+  await page.goto("/forgot-password");
+  await expect(page.locator("#forgot-email")).toBeFocused();
+});
