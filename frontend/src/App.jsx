@@ -74,7 +74,7 @@ const SIGNED_OUT_PAGES = {
   const path = window.location.pathname.replace(/\/\d+$/, "").replace(/\/$/, "") || "/";
   const signedIn = hasSession();
   const page = (signedIn ? SIGNED_IN_PAGES : SIGNED_OUT_PAGES)[path];
-  if (signedIn || page === "Landing") load.MotionScope();
+  if (signedIn) load.MotionScope();
   if (page) load[page]();
 })();
 
@@ -152,14 +152,15 @@ function UnauthenticatedRoutes({ onAuth }) {
     <div className="w-full h-full">
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes location={location}>
-            <Route path="/" element={<MotionScope>
-              <Landing 
-                onGetStarted={() => navigate("/signup")} 
-                onSignIn={() => navigate("/login")} 
+            {/* Landing loads Motion itself, below the hero (landing/BelowFold). */}
+            <Route path="/" element={
+              <Landing
+                onGetStarted={() => navigate("/signup")}
+                onSignIn={() => navigate("/login")}
                 onNavigatePrivacy={() => navigate("/privacy")}
                 onNavigateTerms={() => navigate("/terms")}
               />
-            </MotionScope>} />
+            } />
             <Route path="/login" element={<Login onAuth={onAuth} onSwitchToSignup={() => navigate("/signup")} onForgotPassword={() => navigate("/forgot-password")} onBackToHome={() => navigate("/")} />} />
             <Route path="/forgot-password" element={<ForgotPassword onBackToLogin={() => navigate("/login")} onBackToHome={() => navigate("/")} />} />
             <Route path="/reset-password" element={<ResetPassword onAuth={onAuth} onForgotPassword={() => navigate("/forgot-password")} onBackToHome={() => navigate("/")} />} />

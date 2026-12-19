@@ -6,6 +6,7 @@
 
 import React, { useState } from "react";
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import api, { saveAuth } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { FOCUS, Mark } from "./chrome-base";
 
@@ -84,6 +85,36 @@ export function SubmitButton({ loading, loadingText, children }) {
       {loading && <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-black/20 border-t-black" />}
       {loading ? loadingText : children}
     </button>
+  );
+}
+
+// Try the app without an account: the server makes a guest account that is
+// kept 7 days unless the guest adds an email and password in Settings.
+export function GuestStart({ onAuth }) {
+  const [state, setState] = useState({ busy: false, error: "" });
+
+  async function start() {
+    setState({ busy: true, error: "" });
+    try {
+      const res = await api.post("/auth/guest");
+      saveAuth(res.data);
+      onAuth(res.data.user);
+    } catch (err) {
+      setState({ busy: false, error: err.message || "Couldn't start a guest session. Try again." });
+    }
+  }
+
+  return (
+    <div className="mt-6 border-t border-white/[0.08] pt-6">
+      <button type="button" onClick={start} disabled={state.busy}
+        className={cn("glass-control w-full rounded-lg py-3 text-[15px] font-medium text-white hover:bg-white/[0.06] disabled:cursor-wait disabled:opacity-60", FOCUS)}>
+        {state.busy ? "Starting…" : "Try it without an account"}
+      </button>
+      <p className="mt-2 text-[13px] leading-relaxed text-white/55">
+        One short interview, no email needed. Kept for 7 days; add an email in Settings to keep it for good.
+      </p>
+      <FormError>{state.error}</FormError>
+    </div>
   );
 }
 

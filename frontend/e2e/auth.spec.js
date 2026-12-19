@@ -53,3 +53,33 @@ test("a login close to expiry is renewed while the app is open", async ({ page, 
   await expect.poll(() => page.evaluate(() => localStorage.getItem("session_expires_at"))).toBe(RENEWED_EXPIRES_AT);
   expect(backend.calls.filter((c) => c.path === "/auth/refresh")).toHaveLength(1);
 });
+
+test("a guest tries it without an account, then keeps their progress", async ({ page, backend }) => {
+  await page.goto("/signup");
+  await page.getByRole("button", { name: "Try it without an account" }).click();
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening|night), Guest/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(page.getByText("Guest: kept for 7 days")).toBeVisible();
+  await page.getByRole("button", { name: "Keep your progress" }).click();
+
+  await expect(page.getByRole("heading", { name: "Keep your progress" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Password and sign-in" })).toHaveCount(0); // a guest has no password to change
+  await page.getByLabel("Name").fill("Grace");
+  await page.getByLabel("Email").fill("Grace@Example.com");
+  await page.getByLabel("Password").fill("correct-horse-battery");
+  await page.getByRole("button", { name: "Keep my progress" }).click();
+
+  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+  await expect(page.getByText("grace@example.com")).toBeVisible();
+  expect(backend.calls.find((c) => c.path === "/auth/claim").body).toEqual({ name: "Grace", email: "Grace@Example.com", password: "correct-horse-battery" });
+});
+
+test("the first field is focused once the page has painted", async ({ page, backend: _ }) => {
+  await page.goto("/signup");
+  await expect(page.locator("#signup-name")).toBeFocused();
+  await page.goto("/login");
+  await expect(page.locator("#login-email")).toBeFocused();
+  await page.goto("/forgot-password");
+  await expect(page.locator("#forgot-email")).toBeFocused();
+});

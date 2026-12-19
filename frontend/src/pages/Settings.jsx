@@ -1,10 +1,11 @@
 // Settings, as one page of sections: profile, how interviews behave, the
-// microphone, password and sign-in, and deleting the account. Every control
+// microphone, password and sign-in, your data (download it), and deleting
+// the account. Every control
 // here changes something real; nothing is decorative.
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, LogOut, Pencil, X } from "lucide-react";
-import api from "../lib/api";
+import { Check, Download, LogOut, Pencil, X } from "lucide-react";
+import api, { saveAuth } from "../lib/api";
 import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
 import { PREFERENCE_DEFAULTS, updatePreferenceCache } from "../lib/preferences";
 import SecurityPanel from "./settings/SecurityPanel";
@@ -12,7 +13,7 @@ import MicrophoneCheck from "../components/app/MicrophoneCheck";
 
 const SECTIONS = [
   ["profile", "Profile"], ["interviews", "Interviews"], ["microphone", "Microphone"],
-  ["security", "Password and sign-in"], ["delete", "Delete account"],
+  ["security", "Password and sign-in"], ["data", "Your data"], ["delete", "Delete account"],
 ];
 
 const PREFERENCES = [
@@ -113,6 +114,80 @@ function Profile({ profile, onRename, onLogout }) {
   );
 }
 
+function YourData() {
+  const [state, setState] = useState({ busy: false, error: "" });
+
+  async function download() {
+    setState({ busy: true, error: "" });
+    try {
+      const res = await api.get("/user/me/export", { timeout: 30000 });
+      const url = URL.createObjectURL(new Blob([JSON.stringify(res.data, null, 2)], { type: "application/json" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: "interview-coach-data.json" });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setState({ busy: false, error: "" });
+    } catch (err) {
+      setState({ busy: false, error: err.message || "Couldn't prepare the download. Try again." });
+    }
+  }
+
+  return (
+    <>
+      <p className="max-w-xl text-[14px] leading-relaxed text-white/70">
+        Download everything stored about you as one JSON file: your profile, every interview, answer and score, replays and
+        coding submissions. Voice is never stored; it is turned into text as you speak, so only the text is kept.
+      </p>
+      <button type="button" onClick={download} disabled={state.busy}
+        className="mt-5 flex items-center gap-2 glass-control rounded-lg px-4 py-2 text-[13.5px] text-white hover:bg-white/[0.06] disabled:opacity-50">
+        <Download size={14} aria-hidden="true" /> {state.busy ? "Preparing…" : "Download my data"}
+      </button>
+      {state.error && <p role="alert" className="mt-2 text-[13px] text-rose-300">{state.error}</p>}
+    </>
+  );
+}
+
+// A guest adds an email and password and keeps everything they did.
+function ClaimAccount({ onClaimed }) {
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [state, setState] = useState({ busy: false, error: "" });
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  async function claim(e) {
+    e.preventDefault();
+    setState({ busy: true, error: "" });
+    try {
+      const res = await api.post("/auth/claim", form);
+      saveAuth(res.data);
+      onClaimed(res.data.user);
+    } catch (err) {
+      setState({ busy: false, error: err.message || "Couldn't save the account. Try again." });
+    }
+  }
+
+  const input = "mt-1 w-full border border-white/15 rounded-lg bg-[#07070b] px-3 py-2.5 text-[14px] text-white focus:border-indigo-400 focus:outline-none";
+  return (
+    <form onSubmit={claim} className="max-w-md space-y-4">
+      <p className="text-[14px] leading-relaxed text-white/70">
+        You're trying Interview Coach as a guest. This account and everything in it is deleted 7 days after it was made
+        unless you add an email and password. Nothing you've done is lost when you do.
+      </p>
+      <label className="block text-[12.5px] text-white/55">Name
+        <input required maxLength={100} autoComplete="name" value={form.name} onChange={set("name")} className={input} />
+      </label>
+      <label className="block text-[12.5px] text-white/55">Email
+        <input required type="email" autoComplete="email" value={form.email} onChange={set("email")} className={input} />
+      </label>
+      <label className="block text-[12.5px] text-white/55">Password
+        <input required type="password" minLength={8} autoComplete="new-password" value={form.password} onChange={set("password")} className={input} />
+      </label>
+      {state.error && <p role="alert" className="text-[13px] text-rose-300">{state.error}</p>}
+      <button type="submit" disabled={state.busy} className="btn-liquid px-5 py-2.5 text-[14px] font-semibold disabled:opacity-60">
+        {state.busy ? "Saving…" : "Keep my progress"}
+      </button>
+    </form>
+  );
+}
+
 function DeleteAccount({ onDeleted }) {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
@@ -199,7 +274,7 @@ export default function Settings({ onLogout, onGoBack, onProfileUpdate }) {
         <div className="grid lg:grid-cols-[14rem_minmax(0,1fr)]">
           <nav aria-label="Settings sections" className="hidden border-r border-white/[0.08] lg:block">
             <ul className="sticky top-16 py-8">
-              {SECTIONS.map(([id, label]) => (
+              {SECTIONS.filter(([id]) => !(profile?.is_guest && id === "security")).map(([id, label]) => (
                 <li key={id}>
                   <a href={`#${id}`} className={`block px-6 py-2 text-[14px] hover:text-white ${id === "delete" ? "text-rose-200/80" : "text-white/65"}`}>{label}</a>
                 </li>
@@ -217,7 +292,13 @@ export default function Settings({ onLogout, onGoBack, onProfileUpdate }) {
               <div aria-busy="true" aria-label="Loading your settings" className="space-y-px p-8">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse bg-white/[0.03]" />)}</div>
             ) : (
               <>
-                <Section id="profile" title="Profile"><Profile profile={profile} onRename={rename} onLogout={onLogout} /></Section>
+                {profile.is_guest ? (
+                  <Section id="profile" title="Keep your progress">
+                    <ClaimAccount onClaimed={(u) => { onProfileUpdate?.(u); load(); }} />
+                  </Section>
+                ) : (
+                  <Section id="profile" title="Profile"><Profile profile={profile} onRename={rename} onLogout={onLogout} /></Section>
+                )}
                 <Section id="interviews" title="Interviews">
                   <div className="divide-y divide-white/[0.06]">
                     {PREFERENCES.map((p) => (
@@ -227,7 +308,8 @@ export default function Settings({ onLogout, onGoBack, onProfileUpdate }) {
                   </div>
                 </Section>
                 <Section id="microphone" title="Microphone"><MicrophoneCheck /></Section>
-                <Section id="security" title="Password and sign-in"><SecurityPanel Card={Block} onLogout={onLogout} /></Section>
+                {!profile.is_guest && <Section id="security" title="Password and sign-in"><SecurityPanel Card={Block} onLogout={onLogout} /></Section>}
+                <Section id="data" title="Your data"><YourData /></Section>
                 <Section id="delete" title="Delete account"><DeleteAccount onDeleted={onLogout} /></Section>
               </>
             )}

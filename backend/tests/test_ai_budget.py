@@ -145,3 +145,20 @@ def test_make_client_is_metered():
     import llm
 
     assert isinstance(llm.make_client(), ai_budget.BudgetedClient)
+
+
+def test_a_refused_answer_says_how_to_fix_it_and_is_not_auto_retried(client, monkeypatch):  # noqa: F811
+    from api import services
+    from engines.scoring import ScoringRefused
+
+    headers, _ = signup(client)
+    session = start_session(client, headers)
+
+    def refused(**kwargs):
+        raise ScoringRefused("stop_reason=refusal")
+
+    monkeypatch.setattr(services.scorer, "score", refused)
+    job_id = client.post("/answer/submit", headers=headers, json=answer_payload(session)).json()["job_id"]
+    status = client.get(f"/answer/status/{job_id}", headers=headers).json()
+    assert status["status"] == "failed" and status["retryable"] is False
+    assert status["error"] == ScoringRefused.user_message

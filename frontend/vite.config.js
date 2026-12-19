@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
+import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 // Content Security Policy for built pages: scripts only from this origin
 // and jsDelivr (where the Monaco editor loads from), so injected script
@@ -37,8 +40,90 @@ const contentSecurityPolicy = {
   transformIndexHtml: () => [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: CSP }, injectTo: "head-prepend" }],
 };
 
+
+// Start the current page's code (and Motion, when that page animates) while
+// the HTML is still parsing, instead of after the app's own script has run:
+// on a phone at 150 ms per round trip, each serial hop is a visible delay.
+// A tiny inline script picks the route's chunks from a map built from the
+// bundle; the Content Security Policy allows exactly that script by hash.
+const ROUTE_PAGES = {
+  in: {
+    "/": "pages/Overview", "/setup": "pages/InterviewSetup", "/preflight": "pages/PreflightCheck",
+    "/interview": "pages/InterviewRoom", "/coding": "pages/CodingRoom", "/replay": "pages/Sessions",
+    "/study-plan": "pages/StudyPlanBrowser", "/settings": "pages/Settings", "/about": "pages/About",
+    "/privacy": "pages/PrivacyPolicy", "/terms": "pages/TermsOfService", "/reset-password": "pages/ResetPassword",
+  },
+  out: {
+    "/": "pages/Landing", "/login": "pages/Login", "/signup": "pages/Signup", "/forgot-password": "pages/ForgotPassword",
+    "/reset-password": "pages/ResetPassword", "/about": "pages/About", "/privacy": "pages/PrivacyPolicy",
+    "/terms": "pages/TermsOfService",
+  },
+};
+
+// Set NO_EARLY_PRELOAD=1 to build without it (for A/B measurement).
+const earlyPreload = {
+  name: "early-route-preload",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(html, ctx) {
+      const bundle = ctx.bundle || {};
+      const chunks = Object.values(bundle).filter((c) => c.type === "chunk");
+      const entry = chunks.find((c) => c.isEntry);
+      const already = new Set([entry?.fileName, ...(entry?.imports || [])]);
+      const byModule = (suffix) => chunks.find((c) => c.facadeModuleId && c.facadeModuleId.replace(/\\/g, "/").includes(`/src/${suffix}.`));
+      const files = (chunk) => {
+        const out = new Set();
+        const walk = (name) => {
+          if (!name || already.has(name) || out.has(name)) return;
+          out.add(name);
+          (bundle[name]?.imports || []).forEach(walk);
+        };
+        if (chunk) walk(chunk.fileName);
+        return [...out];
+      };
+      const motion = files(byModule("components/MotionScope"));
+      const map = { in: {}, out: {} };
+      for (const side of ["in", "out"]) {
+        for (const [path, mod] of Object.entries(ROUTE_PAGES[side])) {
+          const withMotion = side === "in"; // the landing hero paints without Motion
+          map[side][path] = [...new Set([...(withMotion ? motion : []), ...files(byModule(mod))])];
+        }
+      }
+      // Very large chunks (the code editor, charts) are left to load the normal way:
+      // a modulepreloaded script is compiled on the main thread, a regular module
+      // import streams its compile off-thread, and for multi-MB files that is a
+      // multi-second long task on a phone.
+      const small = (f) => (bundle[f]?.code?.length ?? 0) < 250_000;
+      const preload = Object.fromEntries(Object.entries(map).map(([side, routes]) => [side, Object.fromEntries(Object.entries(routes).map(([p, fs]) => [p, fs.filter(small)]))]));
+      const code =
+        `(function(){try{var m=${JSON.stringify(preload)};` +
+        `var e=Date.parse(localStorage.getItem("session_expires_at")||"");` +
+        `var s=!isNaN(e)&&e>Date.now()+3e4?"in":"out";` +
+        `var p=location.pathname.replace(/\\/\\d+$/,"").replace(/\\/$/,"")||"/";` +
+        `(m[s][p]||[]).forEach(function(f){var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href="/"+f;document.head.appendChild(l);});` +
+        `}catch(_){}})();`;
+      earlyPreload.routeChunks = { entry: [...already].filter(Boolean), routes: map };
+      const hash = createHash("sha256").update(code).digest("base64");
+      return {
+        // The meta tag's content may be serialised with &#39; for the quotes.
+        html: html
+          .replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`)
+          .replace("script-src &#39;self&#39;", `script-src &#39;self&#39; &#39;sha256-${hash}&#39;`),
+        tags: [{ tag: "script", children: code, injectTo: "head" }],
+      };
+    },
+  },
+  // The same map, for scripts/check-bundle-budget.mjs (per-route JS budgets in CI).
+  writeBundle(options) {
+    if (earlyPreload.routeChunks) {
+      writeFileSync(join(options.dir, "route-chunks.json"), JSON.stringify(earlyPreload.routeChunks, null, 1));
+    }
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), contentSecurityPolicy],
+  plugins: [react(), tailwindcss(), contentSecurityPolicy, ...(process.env.NO_EARLY_PRELOAD ? [] : [earlyPreload])],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
