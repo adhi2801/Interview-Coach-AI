@@ -91,6 +91,13 @@ def test_refusal_or_truncation_is_a_failure_not_a_score(make_scorer):
     assert len(scorer.client.messages.calls) == 2  # retried once, then gave up
 
 
+def test_refusal_fails_at_once_with_its_own_error(make_scorer):
+    scorer = make_scorer(GOOD_REPLY, stop_reason="refusal")
+    with pytest.raises(scoring.ScoringRefused):
+        scorer.score("q", "a")
+    assert len(scorer.client.messages.calls) == 1  # a refusal repeats, so it is not paid for twice
+
+
 def test_missing_score_raises(make_scorer):
     reply = {k: v for k, v in GOOD_REPLY.items() if k != "score_technical"}
     with pytest.raises(ValueError):
