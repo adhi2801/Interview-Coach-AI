@@ -402,7 +402,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
             <Editor key={`${problem.slug}:${language}:${editorVersion}`} height="100%" language={currentLangObj.monaco}
               beforeMount={handleEditorBeforeMount} onMount={handleEditorDidMount}
               theme={highContrast ? "hc-black" : "oled-dark"} defaultValue={code} onChange={handleCodeChange}
-              options={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, lineHeight: 24, padding: { top: 16, bottom: 60 }, overviewRulerBorder: false, hideCursorInOverviewRuler: true, renderLineHighlight: "all", cursorBlinking: "smooth", automaticLayout: true, ariaLabel: `Your ${currentLangObj.label} solution` }} />
+              options={{ fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, lineHeight: 24, padding: { top: 16, bottom: 60 }, overviewRulerBorder: false, hideCursorInOverviewRuler: true, renderLineHighlight: "all", cursorBlinking: "smooth", automaticLayout: true, ariaLabel: `Your ${currentLangObj.label} solution` }} />
           </div>
 
           <div className="nav-glass absolute bottom-0 left-0 right-0 h-14 flex items-center justify-between px-4 md:px-6 z-20 gap-3">

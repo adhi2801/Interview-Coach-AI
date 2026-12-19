@@ -14,8 +14,8 @@ import { join } from "node:path";
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://cdn.jsdelivr.net",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
-  "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "font-src 'self' data: https://cdn.jsdelivr.net",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
@@ -57,6 +57,21 @@ const ROUTE_PAGES = {
     "/": "pages/Landing", "/login": "pages/Login", "/signup": "pages/Signup", "/forgot-password": "pages/ForgotPassword",
     "/reset-password": "pages/ResetPassword", "/about": "pages/About", "/privacy": "pages/PrivacyPolicy",
     "/terms": "pages/TermsOfService",
+  },
+};
+
+// Preloads the Latin Inter file so the first paint can use it (the browser
+// would otherwise find it only after downloading and parsing the CSS).
+const fontPreload = {
+  name: "font-preload",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(_html, ctx) {
+      const file = Object.keys(ctx.bundle || {}).find((f) => /inter-latin-opsz-normal[^/]*\.woff2$/.test(f));
+      if (!file) throw new Error("font-preload: the Latin Inter file is missing from the bundle");
+      return [{ tag: "link", attrs: { rel: "preload", href: "/" + file, as: "font", type: "font/woff2", crossorigin: "" }, injectTo: "head" }];
+    },
   },
 };
 
@@ -123,7 +138,7 @@ const earlyPreload = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), contentSecurityPolicy, ...(process.env.NO_EARLY_PRELOAD ? [] : [earlyPreload])],
+  plugins: [react(), tailwindcss(), contentSecurityPolicy, fontPreload, ...(process.env.NO_EARLY_PRELOAD ? [] : [earlyPreload])],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
