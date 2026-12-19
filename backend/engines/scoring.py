@@ -58,6 +58,15 @@ def build_user_message(question: str, answer: str) -> str:
     )
 
 
+class ScoringRefused(ValueError):
+    """The model declined to grade this answer. Asking again gets the same reply, so it is not retried."""
+
+    user_message = (
+        "This answer couldn't be scored. Please answer the question directly in your own words "
+        "and submit again."
+    )
+
+
 class MultiDimensionalScorer:
     def __init__(self):
         self.client = make_client()
@@ -73,14 +82,16 @@ class MultiDimensionalScorer:
                     output_config={"format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
                     messages=[{"role": "user", "content": build_user_message(question, answer)}],
                 )
-                if response.stop_reason in ("refusal", "max_tokens"):
-                    raise ValueError(f"Scoring response ended with stop_reason={response.stop_reason}")
+                if response.stop_reason == "refusal":
+                    raise ScoringRefused("Scoring response ended with stop_reason=refusal")
+                if response.stop_reason == "max_tokens":
+                    raise ValueError("Scoring response ended with stop_reason=max_tokens")
 
                 raw = next(b.text for b in response.content if b.type == "text").strip()
                 scores = json.loads(strip_markdown_fence(raw))
                 return self._validate_scores(scores)
-            except AIBudgetExceeded:
-                raise  # retrying cannot help, and must not wait
+            except (AIBudgetExceeded, ScoringRefused):
+                raise  # retrying cannot help, and must not wait or pay twice
             except Exception as e:
                 last_err = e
                 logger.warning(

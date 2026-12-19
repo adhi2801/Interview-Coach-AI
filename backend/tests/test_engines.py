@@ -73,7 +73,7 @@ def scored_answers(monkeypatch):
 
 
 def test_percentile_counts_ties_as_half(scored_answers):
-    scored_answers([5, 5, 5, 5, 7, 7, 7, 7])
+    scored_answers([5] * 10 + [7] * 10)
     result = PeerComparisonEngine().get_percentile(your_score=7, difficulty=5)
     # 4 below, 4 tied -> (4 + 2) / 8 = 75th percentile, not 50th.
     assert result["percentile"] == 75
@@ -82,14 +82,14 @@ def test_percentile_counts_ties_as_half(scored_answers):
 
 
 def test_too_few_peers_reports_insufficient_data(scored_answers):
-    scored_answers([6, 7])
+    scored_answers([6, 7] * 9 + [6])  # 19: one short of MIN_PEERS
     result = PeerComparisonEngine().get_percentile(your_score=9, difficulty=5)
     assert result["percentile"] is None and result["tier"] == "insufficient_data"
 
 
 def test_only_the_same_difficulty_band_is_compared(scored_answers):
-    scored_answers([1, 1, 1, 1, 1], difficulty=2)    # easy band: everyone scored 1
-    scored_answers([9, 9, 9, 9, 9], difficulty=8)    # hard band: everyone scored 9
+    scored_answers([1] * 20, difficulty=2)    # easy band: everyone scored 1
+    scored_answers([9] * 20, difficulty=8)    # hard band: everyone scored 9
     assert PeerComparisonEngine().get_percentile(your_score=5, difficulty=2)["percentile"] == 100
     assert PeerComparisonEngine().get_percentile(your_score=5, difficulty=8)["percentile"] == 0
 
