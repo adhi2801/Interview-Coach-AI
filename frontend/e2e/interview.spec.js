@@ -55,6 +55,35 @@ test.describe("interview room", () => {
     await expect.poll(() => backend.socket.received.some((m) => m.type === "reset")).toBe(true);
   });
 
+  test("the debrief ends on the strongest dimension; feedback and Ctrl+Enter next work", async ({ page, backend, signedIn: _ }) => {
+    await page.goto("/setup");
+    await page.getByRole("button", { name: "Start interview" }).click();
+    await page.getByRole("button", { name: /Skip/ }).click();
+    const answerBox = page.getByRole("textbox", { name: "Your answer" });
+    await answerBox.fill("A token bucket per key in Redis, refilled by elapsed time.");
+    await answerBox.press("Control+Enter");
+
+    // Verdict first, the question and answer as a script, and the end names
+    // the top-scoring dimension (Communication 8, tied with Confidence but
+    // the one with a sentence) and the one next step.
+    await expect(page.getByRole("heading", { name: "A strong answer." })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Your answer, full text" })).toHaveText("A token bucket per key in Redis, refilled by elapsed time.");
+    const end = page.getByRole("region", { name: "Where to go from here" });
+    await expect(end).toContainText("Where you were strongest");
+    await expect(end).toContainText("Communication, 8.0");
+    await expect(end).toContainText("Question 2 of 5 follows up on this answer.");
+    // No percentile today, so no peer line.
+    await expect(page.getByText(/of answers at this difficulty/)).toHaveCount(0);
+
+    await end.getByRole("button", { name: "Yes" }).click();
+    await expect(end.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => backend.calls.find((c) => c.path === "/feedback/rate")?.body).toEqual({ answer_id: 99, helpful: true });
+
+    // Ctrl/Cmd+Enter moves on to the follow-up.
+    await page.keyboard.press("Control+Enter");
+    await expect(page.getByRole("region", { name: "Interview question" })).toContainText("Now make it multi-region.");
+  });
+
   test("the end-early dialog is accessible and closes on Escape", async ({ page, backend: _, signedIn: __ }) => {
     await page.goto("/setup");
     await page.getByRole("button", { name: "Start interview" }).click();
