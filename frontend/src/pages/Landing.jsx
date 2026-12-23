@@ -27,7 +27,8 @@ import DotField from "../components/fx/DotField";
 import { cn } from "../lib/utils";
 import { FRAME, Iridescent, Label, Section } from "./landing/blueprint";
 import { useProblemCount } from "./landing/liveCounts";
-import HeroStage from "./landing/HeroStage";
+import MarkedAnswer from "./landing/MarkedAnswer";
+import LogoMark from "../components/app/LogoMark";
 
 // Same as LowerSections' GITHUB_URL; repeated so the hero's chunk stays small.
 const GITHUB_URL = "https://github.com/adhi2801/Interview-Coach-AI";
@@ -158,7 +159,7 @@ function TopNav({ onGetStarted, onSignIn, goTo }) {
       <div>
         <nav aria-label="Primary" className={cn(FRAME, "flex h-16 items-center justify-between border-x border-white/[0.08] px-5")}>
           <a href="#top" onClick={(e) => go(e, "top")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
-            <span className="grid h-7 w-7 place-items-center bg-white text-[10px] font-extrabold text-black">IC</span>
+            <LogoMark size={28} />
             <span className="text-[15px] font-semibold tracking-tight">InterviewCoach</span>
           </a>
           <ul className="hidden items-center gap-7 lg:flex">
@@ -215,7 +216,7 @@ function Hero({ onGetStarted }) {
 
         <h1 className="mt-7 max-w-5xl text-[44px] font-semibold leading-[0.98] tracking-[-0.045em] sm:text-7xl lg:text-[104px]">
           <MaskLine delay={0.15}>A real interview.</MaskLine>
-          <MaskLine delay={0.28}><Iridescent>Not a practice quiz.</Iridescent></MaskLine>
+          <MaskLine delay={0.28} className="font-display font-normal italic tracking-[-0.02em]"><Iridescent>Not a practice quiz.</Iridescent></MaskLine>
         </h1>
 
         <div
@@ -244,9 +245,9 @@ function Hero({ onGetStarted }) {
         </div>
       </div>
 
-      {/* The product itself, rising out of the field. */}
+      {/* The product's signature: an answer, marked by the grader's pen. */}
       <div className="fade-in relative px-4 pb-16 pt-4 md:px-12 md:pb-24" style={{ animationDelay: "0.75s" }}>
-        <HeroStage />
+        <MarkedAnswer />
       </div>
 
       {/* Stats: real counts, bordered like a spec sheet. */}
