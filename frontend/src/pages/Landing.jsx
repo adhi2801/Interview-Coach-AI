@@ -198,9 +198,14 @@ function Hero({ onGetStarted }) {
   const problems = useProblemCount();
   return (
     <Section id="top" rule={false} className="pt-16" innerClassName="overflow-clip">
-      <div className="absolute inset-0">
+      {/* The field covers the first screen only, not the whole hero: the
+          interview window below is opaque, and a canvas the height of the
+          hero redrew more than twice the pixels every frame for dots nobody
+          could see. It fades out where the window rises from it. */}
+      <div className="absolute inset-x-0 top-0 h-[100svh] max-h-[1000px]">
         <DotField className="opacity-90" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(5,5,7,0.2),#050507_75%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-[#050507]" />
       </div>
 
       <div className="relative px-6 pb-14 pt-20 md:px-12 md:pt-28">
