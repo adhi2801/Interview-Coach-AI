@@ -13,6 +13,8 @@
 // new object every render and would tear the split down on every parent
 // re-render). If the text genuinely changes, give the component a new `key`.
 //
+// The split itself waits until the heading is about to scroll into view.
+//
 // Only transform + opacity are animated (compositor-only).
 
 import React, { useRef } from "react";
@@ -88,14 +90,26 @@ export default function SplitReveal({
         });
       };
 
-      // Split after webfonts load, or line breaks are measured on the
-      // fallback font and land in the wrong places.
-      (document.fonts?.ready ?? Promise.resolve()).then(() => {
-        if (!cancelled) run();
-      });
+      // Split only when the heading comes within half a screen of the
+      // viewport: splitting every heading at once (they all wait on the same
+      // fonts promise) was one long main-thread task. Split after webfonts
+      // load, or line breaks are measured on the fallback font and land in
+      // the wrong places.
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          (document.fonts?.ready ?? Promise.resolve()).then(() => {
+            if (!cancelled) run();
+          });
+        },
+        { rootMargin: "0px 0px 50% 0px" }
+      );
+      io.observe(el);
 
       return () => {
         cancelled = true;
+        io.disconnect();
         st?.kill();
         split?.revert();
       };

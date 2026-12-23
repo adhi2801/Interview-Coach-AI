@@ -75,12 +75,25 @@ function hexToRgb(hex) {
 export default function DotField({ className, cell = 10, colorA = "#4f46e5", colorB = "#c7d2fe", intensity = 1 }) {
   const hostRef = useRef(null);
   const [failed, setFailed] = useState(false);
+  // WebGL set-up (context + shader compile) is one 100-200 ms task on a slow
+  // phone, so it waits for the first idle moment after the page has painted;
+  // the canvas then fades in over the dark backdrop.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const go = () => setReady(true);
+    if (!window.requestIdleCallback) {
+      const t = window.setTimeout(go, 1500);
+      return () => window.clearTimeout(t);
+    }
+    const id = window.requestIdleCallback(go, { timeout: 5000 });
+    return () => window.cancelIdleCallback(id);
+  }, []);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return undefined;
+    if (!host || !ready) return undefined;
     const canvas = document.createElement("canvas");
-    canvas.className = "absolute inset-0 block h-full w-full";
+    canvas.className = "absolute inset-0 block h-full w-full opacity-0 transition-opacity duration-700 ease-out";
     host.appendChild(canvas);
     const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "low-power" });
     if (!gl) {
@@ -158,6 +171,7 @@ export default function DotField({ className, cell = 10, colorA = "#4f46e5", col
     const start = performance.now();
     let raf = 0;
     let visible = false;
+    let shown = false;
     const draw = (now) => {
       mouse.x += (mouse.tx - mouse.x) * 0.08;
       mouse.y += (mouse.ty - mouse.y) * 0.08;
@@ -166,6 +180,10 @@ export default function DotField({ className, cell = 10, colorA = "#4f46e5", col
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (!shown) {
+        shown = true;
+        canvas.style.opacity = "1";
+      }
     };
     const loop = (now) => {
       draw(now);
@@ -194,7 +212,7 @@ export default function DotField({ className, cell = 10, colorA = "#4f46e5", col
       gl.getExtension("WEBGL_lose_context")?.loseContext();
       canvas.remove();
     };
-  }, [cell, colorA, colorB, intensity]);
+  }, [ready, cell, colorA, colorB, intensity]);
 
   return (
     <div
