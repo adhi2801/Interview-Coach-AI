@@ -1,12 +1,8 @@
-import json
-import time
-import structlog
-from llm import CLAUDE_MODEL, fence, make_client, strip_markdown_fence
+import llm
+from llm import fence, make_client
 from dotenv import load_dotenv
 
 load_dotenv()
-
-logger = structlog.get_logger()
 
 SOCRATIC_SYSTEM_PROMPT = """You are a senior pair programmer conducting a live coding interview.
 
@@ -46,51 +42,16 @@ class CodingEngine:
     def __init__(self):
         self.client = make_client()
 
-    def _call_claude_json(self, required_keys=None, **create_kwargs) -> dict:
-        """
-        Same retry pattern as scoring.py's score(), now with the same
-        contract-enforcement scoring.py already has: if Claude's response
-        is missing a key this call site actually needs, that's treated as
-        a failed attempt (triggers the same retry-then-raise path as a
-        malformed JSON response), not silently returned as a dict with a
-        hole in it. required_keys is deliberately per-call, not global —
-        get_hint and grade_submission need different fields present.
-        """
-        last_err = None
-        for attempt in range(2):
-            try:
-                response = self.client.messages.create(**create_kwargs)
-                if response.stop_reason in ("refusal", "max_tokens"):
-                    raise ValueError(f"Claude response ended with stop_reason={response.stop_reason}")
-                raw = next(b.text for b in response.content if b.type == "text").strip()
-                raw = strip_markdown_fence(raw)
-                result = json.loads(raw)
-
-                if required_keys:
-                    missing = [k for k in required_keys if result.get(k) is None]
-                    if missing:
-                        raise ValueError(f"Claude response missing required key(s): {missing}")
-
-                return result
-            except Exception as e:
-                last_err = e
-                logger.warning(
-                    "coding_engine_claude_call_failed",
-                    attempt=attempt + 1,
-                    error=str(e),
-                    error_type=type(e).__name__,
-                )
-                if attempt == 0:
-                    time.sleep(1.5)
-        logger.error("coding_engine_claude_call_all_attempts_failed", error=str(last_err))
-        raise last_err
-
     def get_hint(self, problem: str, current_code: str, language: str) -> dict:
-        return self._call_claude_json(
-            required_keys=["hint"],
-            model=CLAUDE_MODEL,
+        # The JSON shape is asked for in the prompt, not enforced: a reply
+        # without a hint is rejected and asked for once more.
+        return llm.complete_json(
+            self.client,
+            feature="coding_hint",
+            validate=llm.require_keys("hint"),
             max_tokens=200,
             system=SOCRATIC_SYSTEM_PROMPT,
+            cache_system=True,
             messages=[{
                 "role": "user",
                 "content": f"Problem: {problem}\n\nCandidate's current code ({language}):\n{current_code}\n\nGive one Socratic hint."
@@ -100,12 +61,14 @@ class CodingEngine:
     def grade_submission(self, problem: str, code: str, test_results: list) -> dict:
         passed_count = sum(1 for t in test_results if t["passed"])
 
-        quality = self._call_claude_json(
-            required_keys=["complexity_estimate", "cleanliness_score", "naming_score", "feedback"],
-            model=CLAUDE_MODEL,
+        quality = llm.complete_json(
+            self.client,
+            feature="coding_grade",
+            validate=llm.require_keys(*GRADING_SCHEMA["required"]),
             max_tokens=500,
             system=GRADING_SYSTEM_PROMPT,
-            output_config={"format": {"type": "json_schema", "schema": GRADING_SCHEMA}},
+            cache_system=True,
+            json_schema=GRADING_SCHEMA,
             messages=[{
                 "role": "user",
                 "content": (f"Problem: {problem}\n\n{fence('candidate_code', code)}\n\n"

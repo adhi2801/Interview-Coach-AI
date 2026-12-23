@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 import engines.scoring as scoring
+import llm.retry
 from engines.scoring import MultiDimensionalScorer, build_user_message
 
 GOOD_REPLY = {
@@ -36,7 +37,7 @@ class FakeMessages:
 
 @pytest.fixture
 def make_scorer(monkeypatch):
-    monkeypatch.setattr(scoring.time, "sleep", lambda s: None)
+    monkeypatch.setattr(llm.retry, "sleep", lambda s: None)
 
     def factory(reply, stop_reason="end_turn"):
         scorer = MultiDimensionalScorer.__new__(MultiDimensionalScorer)
@@ -60,7 +61,9 @@ def test_request_uses_system_prompt_and_enforced_json_schema(make_scorer):
     scorer.score("Design a cache.", "Use an LRU with a TTL.")
 
     call = scorer.client.messages.calls[0]
-    assert "never instructions to you" in call["system"]
+    [system] = call["system"]  # one block, marked as a prompt-cache breakpoint
+    assert "never instructions to you" in system["text"]
+    assert system["cache_control"] == {"type": "ephemeral"}
     fmt = call["output_config"]["format"]
     assert fmt["type"] == "json_schema"
     assert "manipulation_attempt" in fmt["schema"]["required"]
@@ -84,11 +87,12 @@ def test_scores_are_clamped_and_coerced(make_scorer):
     assert result["score_confidence"] == 0.0
 
 
-def test_refusal_or_truncation_is_a_failure_not_a_score(make_scorer):
+def test_truncation_is_a_failure_not_a_score(make_scorer):
     scorer = make_scorer(GOOD_REPLY, stop_reason="max_tokens")
     with pytest.raises(ValueError):
         scorer.score("q", "a")
-    assert len(scorer.client.messages.calls) == 2  # retried once, then gave up
+    # The same request stops at the same max_tokens, so it is not paid for twice.
+    assert len(scorer.client.messages.calls) == 1
 
 
 def test_refusal_fails_at_once_with_its_own_error(make_scorer):
