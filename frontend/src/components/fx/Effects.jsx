@@ -13,6 +13,7 @@ import React, { useEffect, useRef } from "react";
 import {
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -128,6 +129,18 @@ export function CursorSpotlight({ size = 680, color = "rgba(99,102,241,0.16)", c
 // VelocityMarquee — base drift plus scroll velocity; reverses with scroll
 // direction and skews slightly while moving fast.
 // ---------------------------------------------------------------------------
+function MarqueeDriver({ baseX, baseVelocity, velocityFactor, direction }) {
+  useAnimationFrame((_, delta) => {
+    let moveBy = direction.current * baseVelocity * (delta / 1000);
+    const f = velocityFactor.get();
+    if (f < 0) direction.current = -1;
+    else if (f > 0) direction.current = 1;
+    moveBy += direction.current * moveBy * f;
+    baseX.set(baseX.get() + moveBy);
+  });
+  return null;
+}
+
 export function VelocityMarquee({ children, baseVelocity = -2.2, className }) {
   const reduced = useReducedMotion();
   const baseX = useMotionValue(0);
@@ -138,19 +151,16 @@ export function VelocityMarquee({ children, baseVelocity = -2.2, className }) {
   const skewX = useTransform(smoothVelocity, [-2500, 0, 2500], [8, 0, -8]);
   const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`);
   const direction = useRef(1);
+  // Off-screen the marquee does nothing, so the frame loop goes idle with it.
+  const rootRef = useRef(null);
+  const inView = useInView(rootRef, { margin: "100px" });
 
-  useAnimationFrame((_, delta) => {
-    if (reduced) return;
-    let moveBy = direction.current * baseVelocity * (delta / 1000);
-    const f = velocityFactor.get();
-    if (f < 0) direction.current = -1;
-    else if (f > 0) direction.current = 1;
-    moveBy += direction.current * moveBy * f;
-    baseX.set(baseX.get() + moveBy);
-  });
 
   return (
-    <div className={cn("overflow-hidden whitespace-nowrap", className)}>
+    <div ref={rootRef} className={cn("overflow-hidden whitespace-nowrap", className)}>
+      {/* Mounted only while visible: a mounted useAnimationFrame keeps the
+          frame loop running even when its callback does nothing. */}
+      {inView && !reduced && <MarqueeDriver baseX={baseX} baseVelocity={baseVelocity} velocityFactor={velocityFactor} direction={direction} />}
       <motion.div className="flex w-max" style={reduced ? undefined : { x, skewX }}>
         <div className="flex shrink-0">{children}</div>
         <div className="flex shrink-0" aria-hidden="true">{children}</div>

@@ -79,7 +79,7 @@ export function stepFor(p) {
 }
 
 function Orb({ on }) {
-  return <span aria-hidden="true" className={cn("voice-orb shrink-0 scale-75 transition-opacity duration-500", on ? "opacity-100" : "opacity-50")} />;
+  return <span aria-hidden="true" className={cn("voice-orb shrink-0 scale-75 transition-opacity duration-500", on ? "opacity-100" : "orb-quiet opacity-50")} />;
 }
 
 export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
