@@ -27,6 +27,7 @@ import DotField from "../components/fx/DotField";
 import { cn } from "../lib/utils";
 import { FRAME, Iridescent, Label, Section } from "./landing/blueprint";
 import { useProblemCount } from "./landing/liveCounts";
+import HeroStage from "./landing/HeroStage";
 
 // Same as LowerSections' GITHUB_URL; repeated so the hero's chunk stays small.
 const GITHUB_URL = "https://github.com/adhi2801/Interview-Coach-AI";
@@ -196,7 +197,7 @@ function MaskLine({ children, delay, className }) {
 function Hero({ onGetStarted }) {
   const problems = useProblemCount();
   return (
-    <Section id="top" rule={false} className="pt-16" innerClassName="overflow-hidden">
+    <Section id="top" rule={false} className="pt-16" innerClassName="overflow-clip">
       <div className="absolute inset-0">
         <DotField className="opacity-90" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(5,5,7,0.2),#050507_75%)]" />
@@ -236,6 +237,11 @@ function Hero({ onGetStarted }) {
             </a>
           </div>
         </div>
+      </div>
+
+      {/* The product itself, rising out of the field. */}
+      <div className="fade-in relative px-4 pb-16 pt-4 md:px-12 md:pb-24" style={{ animationDelay: "0.75s" }}>
+        <HeroStage />
       </div>
 
       {/* Stats: real counts, bordered like a spec sheet. */}
