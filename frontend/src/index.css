@@ -4,6 +4,8 @@
    the font-preload plugin in vite.config.js. */
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono/index.css";
+@import "@fontsource/instrument-serif/latin-400.css";
+@import "@fontsource/instrument-serif/latin-400-italic.css";
 
 /* Arial/Roboto resized to Inter's metrics, so text keeps its size and line
    breaks when Inter arrives (no layout shift on the font swap). */
@@ -29,6 +31,40 @@
      400 (7.9:1) > 500 (6.4:1) > 600 (5.8:1). */
   --color-slate-500: #8391a7;
   --color-slate-600: #7b89a0;
+
+  /* ---- Stage: the one design system every page draws from ----
+     Night surfaces, four ink levels (all >= 4.5:1 on stage-2), the brand
+     violet, and the grader's red pen: the pen marks answers and nothing
+     else, so it always means "this is about what you said". */
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+
+  --color-stage-0: #050507;
+  --color-stage-1: #0a0a10;
+  --color-stage-2: #11111a;
+  --color-stage-3: #1a1a26;
+  --color-ink-1: #f5f5f7;
+  --color-ink-2: #c9cad6;
+  --color-ink-3: #9d9eb3;
+  --color-ink-4: #8385a0;
+  --color-line-1: rgb(255 255 255 / 0.08);
+  --color-line-2: rgb(255 255 255 / 0.15);
+  --color-brand: #8b8cf8;
+  --color-brand-deep: #6366f1;
+  --color-pen: #ff6a4d;
+  --color-good: #5ee0a0;
+  --color-warn: #ffc857;
+
+  --text-display-1: 6.5rem;
+  --text-display-1--line-height: 0.95;
+  --text-display-2: 4rem;
+  --text-display-2--line-height: 1;
+  --text-display-3: 2.5rem;
+  --text-display-3--line-height: 1.1;
+
+  --radius-panel: 1.25rem;
+  --radius-card: 0.875rem;
+  --shadow-stage: 0 40px 120px -40px rgb(79 70 229 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 12px 40px -16px rgb(0 0 0 / 0.8);
 
   --ease-apple: cubic-bezier(0.28, 0.11, 0.32, 1);
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -543,6 +579,42 @@
   from { transform: rotateX(26deg) scale(0.9) translateY(-3%); }
   to { transform: none; }
 }
+/* Landing hero: the marked answer. Pen strokes draw once (short, small
+   areas), notes and rubric rows fade in after them; under reduced motion
+   everything shows finished. The sheet flattens as it scrolls into view. */
+.marked { perspective: 1800px; }
+.marked-tilt { transform-origin: 50% 0%; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .marked-tilt { animation: hero-stage-flat linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+  }
+}
+.pen-mark { position: relative; white-space: normal; color: var(--color-ink-1); }
+.pen-svg { position: absolute; left: -8%; width: 116%; top: -32%; height: 165%; overflow: visible; pointer-events: none; }
+.pen-svg path { fill: none; stroke: var(--color-pen); stroke-width: 2.4px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-dasharray: 2400; stroke-dashoffset: 0; }
+.pen-line { color: var(--color-ink-1); -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; background-size: 100% 0.45em; }
+.pen-under { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 3, 60 8, 99 4' fill='none' stroke='%23ff6a4d' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); background-position: 0 100%; padding-bottom: 0.12em; }
+.pen-strike { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 4, 60 7, 99 4' fill='none' stroke='%23ff6a4d' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); background-position: 0 58%; }
+@media (prefers-reduced-motion: no-preference) {
+  .pen-line { animation: pen-line-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) both; }
+}
+@keyframes pen-line-draw { from { background-size: 0% 0.45em; } to { background-size: 100% 0.45em; } }
+.pen-note { display: block; font-size: 19px; line-height: 1.25; color: var(--color-pen); }
+@media (prefers-reduced-motion: no-preference) {
+  .pen-svg path { animation: pen-draw 0.55s cubic-bezier(0.65, 0, 0.35, 1) both; }
+  .pen-note, .rubric-row { animation: pen-note-in 0.5s var(--ease-expo) both; }
+}
+@keyframes pen-draw { from { stroke-dashoffset: 2400; } to { stroke-dashoffset: 0; } }
+@keyframes pen-note-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* The interviewer's voice: two rings breathing around a lit core. */
+.voice-orb { position: relative; width: 40px; height: 40px; border-radius: 9999px; background: radial-gradient(circle at 35% 30%, #fff 0%, #c7c8ff 22%, #6366f1 60%, #312e81 100%); box-shadow: 0 0 24px rgb(99 102 241 / 0.55); }
+.voice-orb::before, .voice-orb::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 1px solid rgb(139 140 248 / 0.45); }
+.voice-orb::after { inset: -13px; border-color: rgb(139 140 248 / 0.2); }
+@media (prefers-reduced-motion: no-preference) {
+  .voice-orb::before, .voice-orb::after { animation: orb-breathe 2.4s ease-in-out infinite; }
+  .voice-orb::after { animation-delay: 0.4s; }
+}
+@keyframes orb-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: 0.45; } }
 /* A thin lit edge along the top of the window, like light on glass. */
 .hero-stage-rim {
   background: linear-gradient(90deg, transparent, rgba(165, 180, 252, 0.7) 30%, rgba(216, 180, 254, 0.7) 70%, transparent) top / 100% 1px no-repeat;
