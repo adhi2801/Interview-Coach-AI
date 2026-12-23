@@ -23,7 +23,8 @@ import Magnetic from "../../components/fx/Magnetic";
 import { VelocityMarquee } from "../../components/fx/Effects";
 import { scrollToTarget } from "../../components/fx/SmoothScroll";
 import { cn } from "../../lib/utils";
-import { FRAME, Label, Section } from "./blueprint";
+import { FRAME, Section } from "./blueprint";
+import { Label } from "./ScrambleLabel";
 import { ARCHITECTURE_CARDS, COMPANY_SIM_DATA, DEMO_KEYS, KNOWLEDGE_CATEGORIES, TOTAL_KG_NODES } from "./content";
 
 export const GITHUB_URL = "https://github.com/adhi2801/Interview-Coach-AI";

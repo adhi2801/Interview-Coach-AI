@@ -6,7 +6,6 @@
 // Structure is information here — each marker sits on a real boundary.
 
 import React from "react";
-import { ScrambleText } from "../../components/fx/Effects";
 import { cn } from "../../lib/utils";
 
 import { FRAME } from "../../components/app/frame";
@@ -52,7 +51,9 @@ export function Hatch({ className }) {
 }
 
 // Section label: a small mark and the section's name.
-export function Label({ children, className }) {
+// Section label. Static here so the hero chunk stays free of GSAP; the
+// below-the-fold sections use ./ScrambleLabel, which scrambles the text in.
+export function Label({ children, className, Text = "span" }) {
   return (
     <div className={cn("flex items-center gap-2.5 text-[13px] font-medium text-indigo-300", className)}>
       <span aria-hidden="true" className="grid grid-cols-2 gap-[2px]">
@@ -61,7 +62,7 @@ export function Label({ children, className }) {
         <span className="h-[3px] w-[3px] bg-indigo-400/40" />
         <span className="h-[3px] w-[3px] bg-indigo-400" />
       </span>
-      <ScrambleText>{children}</ScrambleText>
+      <Text>{children}</Text>
     </div>
   );
 }

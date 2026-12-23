@@ -19,7 +19,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { cn } from "../../lib/utils";
 import { prefersReducedMotion } from "../../lib/motion";
-import { Label, Section } from "./blueprint";
+import { Section } from "./blueprint";
+import { Label } from "./ScrambleLabel";
 import { FILM_ELO, FILM_SCORES, PALETTE_HEX, buildShots } from "./filmShapes";
 
 export const CHAPTERS = [
