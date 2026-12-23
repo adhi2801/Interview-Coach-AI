@@ -18,6 +18,7 @@ from engines.peer_comparison import PeerComparisonEngine
 from engines.replay_system import ReplaySystem
 from engines.scoring import MultiDimensionalScorer
 from engines.transcriber import Transcriber
+from login_throttle import LoginThrottle
 from timeutil import utcnow
 
 load_dotenv()
@@ -27,6 +28,8 @@ try:
     redis_client.ping()
 except Exception:
     redis_client = None  # same fail-open pattern as company_dna.py — don't crash the app if Redis is down
+
+login_throttle = LoginThrottle(redis_client)
 
 difficulty_engine = AdaptiveDifficultyEngine()
 scorer = MultiDimensionalScorer()

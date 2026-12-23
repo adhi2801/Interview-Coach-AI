@@ -10,11 +10,12 @@ import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
 import mailer
-from api.deps import limiter, require_user_id
+from api import services
+from api.deps import limiter, require_user_id, revoke_token
 from api.errors import APIError
 from accounts import purge_expired_guests
 from api.schemas import ChangePasswordRequest, ClaimAccountRequest, ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, SignupRequest
-from api.session_cookie import clear_session_cookie, set_session_cookie, wants_cookie
+from api.session_cookie import COOKIE_NAME, clear_session_cookie, reject_cross_site_auth, set_session_cookie, wants_cookie
 from auth import (
     RESET_TOKEN_TTL_MINUTES, access_token_expires_at, create_access_token, create_reset_token, hash_password,
     read_reset_token, reset_token_matches, validate_password_strength, verify_password,
@@ -23,7 +24,8 @@ from database import db_session
 from models import User
 
 logger = structlog.get_logger()
-router = APIRouter(tags=["auth"])
+# Every auth route refuses a cross-site browser POST (see reject_cross_site_auth).
+router = APIRouter(tags=["auth"], dependencies=[Depends(reject_cross_site_auth)])
 
 # Checked when the email is unknown, so a missing account costs the same
 # bcrypt time as a wrong password — response timing no longer reveals which
@@ -82,7 +84,7 @@ def signup(payload: SignupRequest, request: Request, response: Response):
         db.add(user)
         db.commit()
         db.refresh(user)
-        logger.info("user_signed_up", user_id=user.id, email=user.email)
+        logger.info("user_signed_up", user_id=user.id)
         return _auth_response(user, request, response)
 
 
@@ -140,17 +142,35 @@ def claim_guest_account(payload: ClaimAccountRequest, request: Request, response
         return _auth_response(user, request, response)
 
 
+def _locked_out(retry_after: int) -> APIError:
+    minutes = max(1, round(retry_after / 60))
+    when = f"{retry_after} seconds" if retry_after < 90 else f"{minutes} minutes"
+    return APIError(429, f"Too many wrong passwords for this account. Try again in {when}, or reset your password.",
+                    headers={"Retry-After": str(retry_after)})
+
+
 @router.post("/auth/login")
 @limiter.limit("5/minute")
 def login(payload: LoginRequest, request: Request, response: Response):
     email = payload.email.strip().lower()
 
+    # Per-account backoff (login_throttle.py), checked before the password so
+    # a lock also stops correct guesses. Same for unknown emails.
+    wait = services.login_throttle.retry_after(email)
+    if wait:
+        raise _locked_out(wait)
+
     with db_session() as db:
         user = db.query(User).filter(User.email == email).first()
         password_ok = verify_password(payload.password, user.hashed_password if user else _DUMMY_HASH)
         if not user or not password_ok:
+            lock = services.login_throttle.record_failure(email)
+            if lock:
+                logger.warning("login_locked", lock_seconds=lock, user_id=user.id if user else None)
+                raise _locked_out(lock)
             raise APIError(401, "Invalid email or password")
 
+        services.login_throttle.reset(email)
         logger.info("user_logged_in", user_id=user.id)
         return _auth_response(user, request, response)
 
@@ -224,6 +244,7 @@ def reset_password(payload: ResetPasswordRequest, request: Request, response: Re
         user.token_version = (user.token_version or 0) + 1
         db.commit()
         db.refresh(user)
+        services.login_throttle.reset(user.email)  # proved control of the mailbox
         logger.info("password_reset", user_id=user.id)
         return _auth_response(user, request, response)
 
@@ -242,8 +263,16 @@ def change_password(payload: ChangePasswordRequest, request: Request, response: 
         user = db.query(User).filter(User.id == user_id).with_for_update().first()
         if not user:
             raise APIError(401, "Account not found. Please log in again.")
+        # A stolen session must not become a way to guess the password.
+        wait = services.login_throttle.retry_after(user.email)
+        if wait:
+            raise _locked_out(wait)
         if not verify_password(payload.current_password, user.hashed_password):
+            lock = services.login_throttle.record_failure(user.email)
+            if lock:
+                raise _locked_out(lock)
             raise APIError(400, "Current password is incorrect")
+        services.login_throttle.reset(user.email)
         if verify_password(payload.new_password, user.hashed_password):
             raise APIError(400, "New password must be different from the current one")
 
@@ -270,7 +299,13 @@ def logout_everywhere(request: Request, response: Response, user_id: int = Depen
 
 @router.post("/auth/logout")
 def logout(request: Request, response: Response):
-    """Signs this browser out by dropping its session cookie. Bearer tokens
-    have nothing to drop here; the client forgets them."""
+    """Signs this device out: its token (bearer header, else the session
+    cookie) is revoked until it would have expired, so a copy of it stops
+    working too, and the cookie is dropped. Never fails: a missing or
+    already-invalid token just means there is nothing left to revoke."""
+    auth = request.headers.get("authorization", "")
+    token = auth[7:].strip() if auth.lower().startswith("bearer ") else request.cookies.get(COOKIE_NAME)
+    if revoke_token(token):
+        logger.info("signed_out")
     clear_session_cookie(response, request)
     return {"status": "ok"}

@@ -7,3 +7,7 @@ extend-exclude = ["venv", "alembic/versions"]
 select = ["F", "E9", "B"]
 # FastAPI's dependency-injection idiom is Depends(...) in argument defaults.
 ignore = ["B008"]
+
+[lint.per-file-ignores]
+# Tests import shared pytest fixtures by name and receive them as arguments.
+"tests/**" = ["F811"]

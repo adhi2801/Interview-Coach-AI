@@ -5,6 +5,7 @@
 
 import hashlib
 import os
+import secrets
 import bcrypt
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
@@ -59,7 +60,9 @@ def validate_password_strength(password: str) -> str | None:
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
+    # jti names this one token, so logging out on one device can revoke it
+    # alone (api.deps checks the revoked_tokens table).
+    to_encode.update({"exp": expire, "jti": secrets.token_urlsafe(16)})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
