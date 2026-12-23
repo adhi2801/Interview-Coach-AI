@@ -1,0 +1,284 @@
+# Interview-Coach: world-class audit (2026-12-24)
+
+Every item below is something I found in the code, the 2026-12-18 baseline screenshots or the speed measurements; none is there to pad the count. Tags: **U** = upgrade (exists, made much better), **R** = rebuild (exists, replaced with a new design or architecture), **N** = new build. Layers: FE = frontend/UI/UX, AI, BE = backend, PERF, INFRA, SEC = safety/privacy, QA = testing/a11y, COPY = wording. Status: [x] done, [~] in progress, [ ] to do.
+
+Rule for every item: a before/after (screenshot, number or test) or it doesn't count as done.
+
+## Counts
+
+| Type | Total | Done | In progress | To do |
+|---|---|---|---|---|
+| Upgrade | 128 | 8 | 2 | 118 |
+| Rebuild | 11 | 0 | 0 | 11 |
+| New build | 74 | 7 | 0 | 67 |
+| **All** | **213** | **15** | **2** | **196** |
+
+| Layer | Upgrade | Rebuild | New | Total | Done |
+|---|---|---|---|---|---|
+| AI | 11 | 4 | 18 | 33 | 0 |
+| BE | 16 | 0 | 9 | 25 | 1 |
+| COPY | 12 | 0 | 1 | 13 | 0 |
+| FE | 50 | 6 | 32 | 88 | 3 |
+| INFRA | 4 | 1 | 6 | 11 | 2 |
+| PERF | 19 | 0 | 2 | 21 | 5 |
+| QA | 12 | 0 | 4 | 16 | 1 |
+| SEC | 4 | 0 | 2 | 6 | 3 |
+
+## Done before today (kept here so the count is honest)
+1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
+2. [x] **U** PERF · Signed-in pages: route chunk preload, overview phone LCP 6.56 -> 3.61 s
+3. [x] **U** PERF · Fonts self-hosted + metric-matched fallback (FCP 2.78 -> 1.7 s, signup CLS 0.079 -> 0)
+4. [x] **N** PERF · Per-route JS budget enforced in CI
+5. [x] **U** INFRA · CI green on every job; dependency batch applied by hand, PR noise off
+6. [x] **N** INFRA · Daily AI spend cap with hard cut-off
+7. [x] **N** FE · Guest mode (try without an account, claim progress later)
+8. [x] **N** SEC · Prompt-injection suite: 36/36 attacks caught, results in README
+9. [x] **U** SEC · Model refusals give a clear message instead of "Scoring failed", no paid retry
+10. [x] **N** SEC · Export my data
+11. [x] **U** BE · Peer percentiles hidden until 20 peers (no fake percentiles)
+12. [x] **U** FE · Interview room no longer flashes live coaching before preferences load
+13. [x] **N** QA · Browser test suite (56 tests) + axe a11y checks on key pages
+14. [x] **N** FE · Landing hero: interview room rising out of the field
+15. [x] **U** PERF · Hero lag fixed: dot field sized to first screen (phone idle 19 -> 31 fps)
+
+## 1. Design system (whole product)
+16. [ ] **R** FE · One token file (colour, type scale, spacing, radius, elevation, motion) used by every page; today each page picks raw Tailwind values
+17. [ ] **R** FE · One component library: Button, Input, Select, Tabs, Dialog, Toast, Tooltip, Card, Stat, ScoreBar, Badge, Skeleton, EmptyState, ErrorState
+18. [ ] **N** FE · /design living style guide route showing every component and state
+19. [ ] **U** FE · Typography system: display/body/mono roles, tabular numbers wherever scores and ratings show
+20. [ ] **U** FE · Motion system: shared enter/exit, linear() spring easings, reduced-motion twin for every animation
+21. [ ] **N** FE · Route changes with the View Transitions API (rating, score and title morph between pages)
+22. [ ] **U** FE · One icon set at fixed sizes; one focus ring style
+23. [ ] **U** FE · Skeletons that match the final layout on every data view (no bare spinners)
+24. [ ] **U** FE · One error state with plain cause + retry on every fetch
+25. [ ] **U** FE · Empty states with exactly one next action on every list
+26. [ ] **N** FE · Toast system for background events (score ready, save failed, reconnected)
+27. [ ] **U** FE · Every page designed at 360 / 768 / 1280 / 1440 widths; phone today is a squeezed desktop
+28. [ ] **N** COPY · Voice guide: banned phrases, tone per moment (calm in the room, direct in the debrief); applied to every string
+
+## 2. Landing
+29. [~] **U** PERF · Desktop scroll cost with the hero: verify on PageSpeed Insights / real device, fix if above pre-hero main
+30. [ ] **N** FE · Voice-reactive dot field (opt-in mic): the field answers when you speak
+31. [ ] **U** FE · Polish pass: cursor light, count-up stats, scroll-film transitions
+32. [ ] **U** FE · Phone version of the scroll film and hero stage designed for phone, not shrunk
+33. [ ] **N** FE · Answer one real question from the hero without signing up (inline guest flow)
+34. [ ] **N** FE · Proof that is real: a sample debrief, measured grader accuracy (once measured), source link
+35. [ ] **U** FE · Stats show their source on hover
+36. [ ] **U** COPY · Every landing string rewritten: specific, no slogans
+37. [ ] **U** BE · SEO: per-page meta, generated OG images, structured data, sitemap
+38. [ ] **U** PERF · Lighthouse mobile >= 95 on landing, measured on PSI against the live deploy
+
+## 3. Auth (login, signup, forgot, reset)
+39. [ ] **U** FE · Auth pages carry the landing's visual layer instead of a plain form
+40. [ ] **N** BE · Sign in with Google and GitHub
+41. [ ] **N** BE · Passkeys (WebAuthn)
+42. [ ] **U** FE · Inline validation, caps-lock warning, password strength
+43. [ ] **U** BE · Email verification with resend, rate-limited
+44. [ ] **U** SEC · Login throttling with backoff (verify and test what exists)
+45. [ ] **U** FE · Guest-to-account prompt at the peak moment (right after the first debrief), not at the start
+46. [ ] **U** COPY · Auth and email copy rewritten
+
+## 4. Onboarding (does not exist)
+47. [ ] **N** FE · 3 steps: role, company, level -> mic check -> 5-minute first interview
+48. [ ] **N** BE · Store target role, company and interview date; every page defaults from them
+49. [ ] **N** FE · Interview-date countdown that paces the plan
+50. [ ] **N** FE · Optional resume + job-description upload feeding tailored interviews
+
+## 5. Overview
+51. [ ] **R** FE · Rebuilt around "what do I do today": one session card, resume anything unfinished
+52. [ ] **U** FE · Rating chart: range switch, session markers, hover opens that session
+53. [ ] **N** FE · Progress radar by dimension against the target level band
+54. [ ] **N** FE · 53-week practice heatmap with streak freeze (replaces the 6-row rhythm grid)
+55. [ ] **U** FE · Each gap in "Work on next" opens a 10-minute drill
+56. [ ] **U** AI · "Pattern in your results" claims only patterns that pass a sample-size and CI gate
+57. [ ] **N** FE · Readiness per target company, with why
+58. [ ] **N** FE · Daily review cards (spaced repetition from your own mistakes), retention measured
+59. [ ] **U** FE · New-account overview designed (today mostly empty)
+
+## 6. Interview setup
+60. [ ] **U** FE · One screen, defaults from onboarding, one primary action
+61. [ ] **N** FE · Paste a job description -> interview tailored to it
+62. [ ] **N** FE · Interview type and length: behavioral / system design / coding / full loop; 15, 30, 45 min
+63. [ ] **U** FE · Interviewer persona with a spoken preview line
+64. [ ] **U** FE · "Preview the first question" inline instead of a separate trip
+65. [ ] **U** AI · Company profiles show sources and last-updated date; no unsourced claims
+66. [ ] **N** AI · Any company: profile generated, cached and reviewed
+
+## 7. Preflight
+67. [ ] **U** FE · Mic check with live level meter and playback
+68. [ ] **U** FE · Network check reported in plain words
+69. [ ] **U** FE · Skipped for users who passed in the last 7 days
+
+## 8. Interview room (rebuild)
+70. [ ] **R** FE · A conversation, not one big text box: interviewer turns and your turns as a live transcript
+71. [ ] **N** FE · Interviewer presence: voice orb that moves with its speech, persona name
+72. [ ] **N** AI · Voice interviewer: streamed speech for questions and follow-ups, < 800 ms per turn, measured per stage
+73. [ ] **N** AI · Streaming speech-to-text with live captions, semantic end of turn, barge-in
+74. [ ] **N** AI · Agentic follow-ups: the interviewer probes weak spots (2-3 per question), evaluated on a fixed answer set
+75. [ ] **N** FE · You can ask clarifying questions and the interviewer answers in character (Google expects them)
+76. [ ] **N** FE · Diagram pad for system design, sent to the grader as structure
+77. [ ] **U** FE · "The ask" at the top and always visible (today bottom-left)
+78. [ ] **U** FE · Live coaching shows only measured values; no rows of dashes; calmer layout
+79. [ ] **U** FE · Coaching modes: live / after each answer / off
+80. [ ] **U** FE · Per-question time budget with a gentle pacing cue
+81. [ ] **U** FE · Hint ladder (3 levels, cost shown) instead of one hint button
+82. [ ] **U** FE · Draft autosaved; refresh resumes exactly where you were
+83. [ ] **U** FE · Phone room designed for one-hand use
+84. [ ] **U** FE · End-early saves what was answered and says what will be scored
+85. [ ] **U** BE · Coaching socket reconnects with backoff and resyncs state
+86. [ ] **U** PERF · Typing stays < 50 ms per key with coaching on (INP measured)
+
+## 9. Debrief (rebuild)
+87. [ ] **R** FE · Rebuilt on peak-end: ends on your strongest moment and one next step
+88. [ ] **N** AI · Your answer annotated inline: highlighted spans for what landed and what was missing
+89. [ ] **N** AI · "What a 9/10 covers" checklist with ticks for what you covered
+90. [ ] **N** AI · Model answer outline at your level, unlocked after your attempt
+91. [ ] **U** AI · Each dimension cites your words and gives one fix; never one-word feedback ("Solid.", "Good.")
+92. [ ] **U** FE · Score explained against your level band and what moved your rating
+93. [ ] **N** FE · Retry compared with the first attempt, change shown per dimension
+94. [ ] **N** FE · End-of-session summary across all questions
+95. [ ] **N** BE · Shareable debrief link and PDF export
+96. [ ] **U** FE · "Useful feedback?" asks why and feeds the grader-eval set
+97. [ ] **U** FE · "What to study" items open drills
+
+## 10. Coding room
+98. [ ] **U** FE · Problem statement: constraints, several examples, follow-up variants
+99. [ ] **U** FE · Editor settings: font size, vim/emacs keys, theme matched to the app
+100. [ ] **U** FE · Test panel: custom input, expected-vs-actual diff, runtime and memory
+101. [ ] **N** AI · Complexity of your code vs the optimal, explained
+102. [ ] **N** AI · Code review tab: naming, edge cases, readability with line links
+103. [ ] **U** AI · Socratic hints point to lines in your code
+104. [ ] **N** FE · Talk-aloud mode: spoken explanation is graded too
+105. [ ] **N** FE · Problem browser: topic, company, difficulty, solved status
+106. [ ] **U** BE · Judge0: queue, timeouts and a fallback runner; outages shown honestly
+107. [ ] **U** BE · Every problem has verified hidden tests; difficulty calibrated from solve rates
+108. [ ] **U** FE · Phone coding room designed (read and plan; editing on desktop)
+109. [ ] **U** PERF · Editor loads behind a skeleton, never blocks the page
+
+## 11. Knowledge graph
+110. [ ] **U** FE · Dependency lines drawn on hover and select (today a grid of dots)
+111. [ ] **U** FE · Topic page: what it is, why it matters for your company, your evidence, a drill
+112. [ ] **N** AI · 5-minute topic drills, generated and graded
+113. [ ] **U** AI · Each gap shows how sure we are (number and recency of answers)
+114. [ ] **U** FE · Phone layout for the graph
+
+## 12. Sessions and replay
+115. [ ] **U** FE · Sessions list: search, filters, sort
+116. [ ] **U** FE · Replay: scrubbable timeline with transcript and scores
+117. [ ] **N** FE · Two sessions side by side
+118. [ ] **U** FE · Deep link to any question in a replay
+
+## 13. Study plan
+119. [ ] **R** FE · Rebuilt as a calendar plan counting down to the interview date
+120. [ ] **U** AI · Plan built from gaps with time estimates, refreshed weekly
+121. [ ] **N** BE · Undo for any AI change to the plan
+122. [ ] **N** BE · Calendar (.ics) export of study and mock blocks
+123. [ ] **U** FE · Plan browser redesigned
+
+## 14. Settings and account
+124. [ ] **U** FE · Settings: sections, instant save with confirmation
+125. [ ] **U** BE · Delete account end to end (export offered first), tested
+126. [ ] **N** BE · Opt-in weekly progress email and practice reminders
+127. [ ] **U** FE · Data page shows what is stored and for how long
+
+## 15. Global
+128. [ ] **U** FE · Ctrl+K search becomes a command palette with plain-English commands ("start a Meta system design interview")
+129. [ ] **N** FE · Keyboard shortcut sheet (?)
+130. [ ] **U** FE · 404 and error pages designed
+131. [ ] **N** FE · Offline / bad-network banner; answers queued, never lost
+132. [ ] **N** FE · Installable app (PWA) with icon
+133. [ ] **U** FE · Phone navigation: bottom tab bar
+134. [ ] **N** FE · Full loop mode: 3 rounds back to back, hiring-committee style verdict
+135. [ ] **N** FE · Story bank: your STAR stories saved and mapped to each company's values
+136. [ ] **N** FE · Interview-day warm-up: 10 minutes, easy to hard
+137. [ ] **U** COPY · About page rewritten with how it is built and measured
+138. [ ] **U** COPY · Privacy and terms updated for voice data, AI providers, retention
+139. [ ] **N** FE · Public "how the grader is measured" page
+
+## 16. AI core
+140. [ ] **R** AI · LLM layer rebuilt (today a 43-line helper): streaming, retries with jitter, per-call timeouts, structured output, cost tag per feature, tracing
+141. [ ] **U** AI · Default model claude-sonnet-4-6 -> current Claude 5 family, grader eval before/after
+142. [ ] **N** AI · Model routing: small model for hints and classification, large for grading; quality and cost measured
+143. [ ] **N** AI · Prompt caching on rubrics and system prompts (cost and latency measured)
+144. [ ] **R** AI · Scoring rebuilt: binary rubric items per question type (STAR, system design checklist), dimension scores derived from them, not one holistic 0-10 guess
+145. [ ] **N** AI · Level anchors: example answers per band (L3/L4/L5) so a 7 means the same thing every time
+146. [ ] **N** AI · Test-retest: same answer graded 5 times, spread reported, CI gate
+147. [~] **U** AI · Grader accuracy: kappa vs 2 humans with bootstrap CI (tooling built; needs 60 labelled answers)
+148. [ ] **N** AI · CI gate: a grader change that lowers agreement fails the build
+149. [ ] **U** AI · Length-bias check: longer answers must not score higher for being longer
+150. [ ] **N** AI · Every feedback claim must quote the answer (hallucination guard, tested)
+151. [ ] **R** AI · RAG rebuilt: pgvector instead of JSON rows with cosine in Python; hybrid keyword + vector search; reranking
+152. [ ] **N** AI · Retrieval over job description, rubrics and company sources
+153. [ ] **U** AI · Question generation: no repeats from your history, topic coverage tracked
+154. [ ] **R** AI · Adaptive difficulty rebuilt: rating per topic and dimension with uncertainty (Glicko-2), not one global number
+155. [ ] **U** AI · Delivery feedback from the transcript: pace, fillers, pauses, hedging, calibrated on real speech
+156. [ ] **U** SEC · Injection suite: 50 benign answers (today 5, false-alarm CI 0-43%)
+157. [ ] **N** AI · Grader quality dashboard over time
+
+## 17. Backend and API
+158. [ ] **U** BE · OpenAPI schema with a generated, typed frontend client
+159. [ ] **U** BE · Every endpoint validated with clear error bodies (schema audit)
+160. [ ] **N** BE · Background job queue for scoring, plans and email (off the request thread)
+161. [ ] **N** BE · Server-sent events for scoring progress (real stages only)
+162. [ ] **U** BE · Per-user and per-IP rate limits on AI endpoints
+163. [ ] **U** BE · Database: indexes, N+1 audit, connection pooling
+164. [ ] **U** BE · Speech-to-text: streaming provider option with faster-whisper fallback, latency measured
+165. [ ] **U** BE · Health and readiness checks that test each dependency
+166. [ ] **U** BE · One request id from browser to database in every log line
+167. [ ] **U** BE · Email: templates, SPF/DKIM, bounce handling
+168. [ ] **U** SEC · Refresh-token rotation and session revoke (verify and test)
+169. [ ] **U** BE · Repo hygiene: local db, debug audio, chroma_db and replay JSON files out of the backend folder
+
+## 18. Infra and ops
+170. [ ] **R** INFRA · Hosted backend back up (Railway service is gone), always on, health-checked, zero-downtime deploys
+171. [ ] **N** INFRA · Staging + preview deploy per branch
+172. [ ] **N** INFRA · Tracing (OpenTelemetry) + cost and p95 dashboard per AI feature
+173. [ ] **N** INFRA · Alerts: error rate, p95, daily AI spend
+174. [ ] **N** INFRA · k6 load test with published numbers
+175. [ ] **U** INFRA · Postgres backups with a tested restore
+176. [ ] **U** INFRA · Sentry releases, source maps, performance
+177. [ ] **N** INFRA · Uptime monitor + status line in the app
+178. [ ] **U** INFRA · Docker image size and cold start cut, measured
+
+## 19. Speed, page by page (phone: LCP < 2.5 s, INP < 200 ms, CLS < 0.1)
+179. [ ] **U** PERF · Auth pages
+180. [ ] **U** PERF · Overview
+181. [ ] **U** PERF · Setup
+182. [ ] **U** PERF · Interview room
+183. [ ] **U** PERF · Debrief
+184. [ ] **U** PERF · Coding room
+185. [ ] **U** PERF · Knowledge graph
+186. [ ] **U** PERF · Sessions and replay
+187. [ ] **U** PERF · Study plan
+188. [ ] **U** PERF · Settings
+189. [ ] **U** PERF · Prefetch on hover/intent (speculation rules)
+190. [ ] **N** PERF · Full no-slowdown gate in CI: every metric vs baseline
+
+## 20. Accessibility, page by page (axe clean + keyboard-only + screen reader pass)
+191. [ ] **U** QA · Landing
+192. [ ] **U** QA · Auth
+193. [ ] **U** QA · Overview
+194. [ ] **U** QA · Setup and preflight
+195. [ ] **U** QA · Interview room
+196. [ ] **U** QA · Debrief
+197. [ ] **U** QA · Coding room
+198. [ ] **U** QA · Knowledge graph
+199. [ ] **U** QA · Sessions, plan, settings
+200. [ ] **U** QA · Charts readable without colour; contrast AA
+
+## 21. Testing
+201. [ ] **U** QA · Browser tests stable under parallel load (today they time out when the machine is busy)
+202. [ ] **N** QA · Screenshot regression on every page in CI
+203. [ ] **N** QA · Backend contract tests against the OpenAPI schema
+204. [ ] **N** QA · AI regression set (golden answers) run in CI with cached responses
+205. [ ] **U** QA · Backend coverage target with the gaps listed
+
+## 22. Wording, page by page
+206. [ ] **U** COPY · Overview
+207. [ ] **U** COPY · Setup and preflight
+208. [ ] **U** COPY · Interview room
+209. [ ] **U** COPY · Debrief
+210. [ ] **U** COPY · Coding room
+211. [ ] **U** COPY · Knowledge graph
+212. [ ] **U** COPY · Sessions, plan, settings
+213. [ ] **U** COPY · Errors and empty states
