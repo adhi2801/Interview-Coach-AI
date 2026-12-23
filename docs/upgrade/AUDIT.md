@@ -282,3 +282,24 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 211. [ ] **U** COPY · Knowledge graph
 212. [ ] **U** COPY · Sessions, plan, settings
 213. [ ] **U** COPY · Errors and empty states
+
+## 23. Security (added 2026-12-24)
+- [ ] N SEC Threat model per surface (auth, AI grading, code runner, voice socket, data export) in docs/security/
+- [ ] N SEC Authorization tests: every endpoint checked for one user reading or changing another user's data (IDOR)
+- [ ] N SEC Static analysis in CI: bandit + semgrep (Python), eslint security rules (frontend); build fails on high findings
+- [ ] N SEC Dependency audit in CI: pip-audit and npm audit, fail on known high/critical CVEs
+- [ ] N SEC Secret scanning in CI (gitleaks) and on the full git history once
+- [ ] U SEC Security headers verified by test: CSP (exists), HSTS, frame-ancestors, referrer, permissions policy
+- [ ] U SEC Session cookies: HttpOnly, Secure, SameSite checked by test; CSRF protection on state-changing calls
+- [ ] U SEC Upload and audio limits: size, type and duration caps on the voice socket and any upload
+- [ ] U SEC Code runner isolation reviewed: no network, time and memory caps, output size cap, tested
+- [ ] N SEC Abuse limits: per-account and per-IP caps on guest creation and AI calls, tested
+- [ ] U SEC PII in logs: emails, answers and tokens redacted from every log line, tested
+- [ ] N SEC Fuzz tests on every request schema (hypothesis/schemathesis against the OpenAPI spec)
+
+## 24. Testing (added 2026-12-24)
+- [ ] N QA Property-based tests for scoring, ELO and budget maths (hypothesis)
+- [ ] N QA Mutation testing on the scoring and auth modules (mutmut), score tracked
+- [ ] N QA Load test in CI on staging (k6), p95 budget enforced
+- [ ] N QA Accessibility regression in CI on every page (axe), not only key pages
+- [ ] N QA Lighthouse CI on every page with budgets

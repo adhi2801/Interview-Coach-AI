@@ -20,7 +20,7 @@ function Pen({ kind, delay, children }) {
   // that never wraps.
   if (kind !== "circle") {
     return (
-      <span className={`pen-line pen-${kind}`} style={{ animationDelay: `${delay}s` }}>
+      <span className={`pen-line pen-${kind}`}>
         {children}
       </span>
     );
@@ -28,8 +28,8 @@ function Pen({ kind, delay, children }) {
   return (
     <span className="pen-mark whitespace-nowrap">
       {children}
-      <svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" className="pen-svg">
-        <path d="M55 4 C 82 3, 99 10, 97 21 C 95 33, 70 38, 47 37 C 21 36, 2 31, 3 20 C 4 9, 24 3, 62 5" style={{ animationDelay: `${delay}s` }} />
+      <svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" className="pen-svg" style={{ animationDelay: `${delay}s` }}>
+        <path d="M55 4 C 82 3, 99 10, 97 21 C 95 33, 70 38, 47 37 C 21 36, 2 31, 3 20 C 4 9, 24 3, 62 5" />
       </svg>
     </span>
   );

@@ -16,11 +16,11 @@ import { ScrollTrigger, useGSAP } from "../../lib/gsap";
 import { cn } from "../../lib/utils";
 import { Hatch, Section } from "./blueprint";
 import { Label } from "./ScrambleLabel";
-import InterviewDemo, { DEMO_STEPS, PH, stepFor } from "./InterviewDemo";
+import InterviewDemo, { DEMO_STEPS, stepFor } from "./InterviewDemo";
 import FeatureTabs from "./FeatureTabs";
 import ScrollFilm from "./ScrollFilm";
 import { useProblemCount } from "./liveCounts";
-import { FinalCta, Footer, Graph, How, Prompts } from "./LowerSections";
+import { FinalCta, Footer, Graph, Prompts } from "./LowerSections";
 
 export default function BelowFold({ nav, onGetStarted, onNavigatePrivacy, onNavigateTerms, onMounted }) {
   useEffect(() => {
@@ -36,8 +36,7 @@ export default function BelowFold({ nav, onGetStarted, onNavigatePrivacy, onNavi
       <DemoSection />
       <Hatch />
       <Features />
-      <NumbersBand />
-      <How />
+      <Proof />
       <Graph />
       <Prompts />
       <FinalCta onGetStarted={onGetStarted} />
@@ -56,7 +55,7 @@ function Manifesto() {
       <div className="px-6 py-24 md:px-12 md:py-32">
         <Label>Why this exists</Label>
         <ScrollFillText
-          className="mt-8 max-w-5xl text-3xl font-medium leading-[1.2] tracking-[-0.03em] md:text-5xl"
+          className="mt-8 max-w-5xl font-display text-[34px] leading-[1.15] tracking-[-0.01em] md:text-[56px]"
           text="Most interview prep is a list of questions and an answer key. Real interviews push back, change direction halfway, and judge how you think out loud. This one does too — then shows you exactly where you fell short."
           accentWords={MANIFESTO_ACCENTS}
         />
@@ -80,12 +79,7 @@ function useMediaQuery(q) {
 
 // Phase boundaries per step, so each step's rail fills exactly in time with
 // what the demo is showing.
-const STEP_RANGES = [
-  [PH.question[0], PH.answer[0]],
-  [PH.answer[0], PH.scores[0]],
-  [PH.scores[0], PH.outcome[0]],
-  [PH.outcome[0], PH.outcome[1]],
-];
+const STEP_RANGES = DEMO_STEPS.map((d) => d.range);
 
 function StepRail({ progress, i, on }) {
   const scaleY = useTransform(progress, STEP_RANGES[i], [0, 1], { clamp: true });
@@ -155,19 +149,19 @@ function DemoSection() {
           <div>
             <Label>One interview, start to finish</Label>
             <SplitReveal by="lines" pinned className="mt-6 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] md:text-5xl">
-              Watch it think with you.
+              Watch it <span className="serif-accent">think with you.</span>
             </SplitReveal>
           </div>
           {/* Desktop: the full step list, each rail filling in sync with the demo. */}
-          <ol className="mt-10 hidden space-y-1 lg:block">
+          <ol className="mt-8 hidden lg:block">
             {DEMO_STEPS.map((s, i) => {
               const on = i === step;
               return (
-                <li key={s.title} className="relative py-3 pl-5">
+                <li key={s.title} className="relative py-2.5 pl-5">
                   <StepRail progress={progress} i={i} on={on} />
                   <p className={cn("text-[13px] transition-colors duration-500", on ? "text-indigo-300" : "text-white/50")}>0{i + 1}</p>
-                  <p className={cn("mt-1 text-lg font-semibold tracking-[-0.02em] transition-colors duration-500", on ? "text-white" : "text-white/50")}>{s.title}</p>
-                  <p className={cn("mt-1 text-sm leading-relaxed transition-colors duration-500", on ? "text-white/60" : "text-white/25")}>{s.body}</p>
+                  <p className={cn("mt-0.5 text-[17px] font-semibold tracking-[-0.02em] transition-colors duration-500", on ? "text-ink-1" : "text-ink-4")}>{s.title}</p>
+                  <p className={cn("mt-0.5 text-[13.5px] leading-snug transition-colors duration-500", on ? "text-ink-2" : "text-ink-4/60")}>{s.body}</p>
                 </li>
               );
             })}
@@ -178,7 +172,7 @@ function DemoSection() {
           {/* Phones / tablets: the current step rides above the demo. */}
           <div className="sticky top-16 z-20 -mx-4 mb-4 border-y border-white/[0.08] bg-[#050507] px-4 py-3 md:-mx-8 md:px-8 lg:hidden">
             <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-white">
-              <span className="mr-2 font-mono text-[11px] text-indigo-300">0{step + 1} / 04</span>{DEMO_STEPS[step].title}
+              <span className="mr-2 font-mono text-[11px] text-indigo-300">0{step + 1} / 0{DEMO_STEPS.length}</span>{DEMO_STEPS[step].title}
             </p>
             <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/50">{DEMO_STEPS[step].body}</p>
             <div className="mt-2.5 flex gap-1.5">
@@ -202,7 +196,7 @@ function Features() {
       <div className="px-6 pb-10 pt-20 md:px-12">
         <Label>What's inside</Label>
         <SplitReveal by="lines" className="mt-6 max-w-3xl text-4xl font-semibold leading-[1.02] tracking-[-0.04em] md:text-6xl">
-          Four engines, one interview.
+          Four engines, <span className="serif-accent">one interview.</span>
         </SplitReveal>
       </div>
       <div className="border-t border-white/[0.08]">
@@ -212,59 +206,39 @@ function Features() {
   );
 }
 
-/* ------------------------------------------------ big type, scroll-linked */
+/* --------------------------------------------------------------- proof */
 
-const bandItems = (problems) => ["93 topics", `${problems} problems`, "5 dimensions", "4 languages", "7 companies", "4 personas"];
-
-function BandRow({ items, setRef }) {
+// Trust is earned with things a visitor can check, not adjectives. Every
+// line here is real and says where to verify it. (Isolation effect: the
+// pen colour marks the one number that is a result, not a size.)
+function Proof() {
+  const problems = useProblemCount();
+  const FACTS = [
+    ["36 / 36", "prompt-injection attacks caught", "Answers that try to talk the grader into a higher score get a zero. Suite and results in the README.", true],
+    [String(problems), "coding problems with hidden tests", "Each one checked against its tests before it is served. Count read live from the API.", false],
+    ["93", "topics in the prerequisite graph", "Every gap traces back to what you need to learn first.", false],
+    ["0", "ads, trackers or data sold", "Export everything you wrote, or delete the account, from Settings.", false],
+  ];
   return (
-    <>
-      {[0, 1, 2].map((copy) => (
-        <span key={copy} ref={copy === 0 ? setRef : undefined} className="flex shrink-0">
-          {items.map((t) => (
-            <span key={t} className="flex items-center gap-8 pr-8">
-              <span>{t}</span>
-              <span aria-hidden="true" className="h-3 w-3 shrink-0 bg-indigo-400/70" />
-            </span>
-          ))}
-        </span>
-      ))}
-    </>
-  );
-}
-
-// Two rows of the same words drifting in opposite directions. When the band
-// is in the middle of the viewport both rows start on a whole word at the
-// left edge and line up exactly, solid over outline.
-function NumbersBand() {
-  const ref = useRef(null);
-  const setRef = useRef(null);
-  const BAND = bandItems(useProblemCount());
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const el = setRef.current;
-    if (!el) return undefined;
-    const measure = () => setW(el.getBoundingClientRect().width);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const drift = useTransform(scrollYProgress, [0, 1], [1, -1]);
-  const x1 = useTransform(drift, (d) => -w + d * w * 0.35);
-  const x2 = useTransform(drift, (d) => -w - d * w * 0.35);
-  const row = "flex w-max whitespace-nowrap text-6xl font-semibold md:text-[128px]";
-  return (
-    <Section>
-      <div ref={ref} className="overflow-hidden py-14">
-        <p className="sr-only">{BAND.join(", ")}</p>
-        <motion.div style={{ x: x1 }} className={cn(row, "text-white")} aria-hidden="true">
-          <BandRow items={BAND} setRef={setRef} />
-        </motion.div>
-        <motion.div style={{ x: x2 }} className={cn(row, "mt-2 text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.28)]")} aria-hidden="true">
-          <BandRow items={BAND} />
-        </motion.div>
+    <Section id="proof">
+      <div className="px-6 pb-10 pt-20 md:px-12">
+        <Label>What you can check</Label>
+        <SplitReveal by="lines" className="mt-6 max-w-4xl text-4xl font-semibold leading-[1.02] tracking-[-0.04em] md:text-6xl">
+          Claims you can <span className="serif-accent">verify yourself.</span>
+        </SplitReveal>
+      </div>
+      <div className="grid grid-cols-1 border-t border-line-1 md:grid-cols-2 lg:grid-cols-4">
+        {FACTS.map(([n, what, how, pen], i) => (
+          <div key={what} className={cn("px-6 py-10 md:px-8", i > 0 && "border-t border-line-1 md:border-t-0", i % 2 === 1 && "md:border-l md:border-line-1", i >= 2 && "md:border-t lg:border-t-0", i === 2 && "lg:border-l lg:border-line-1")}>
+            <p className={cn("font-display text-[64px] leading-none tabular-nums", pen ? "text-pen" : "text-ink-1")}>{n}</p>
+            <p className="mt-3 text-[15px] font-medium text-ink-1">{what}</p>
+            <p className="mt-2 text-[14px] leading-relaxed text-ink-3">{how}</p>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-2 border-t border-line-1 px-6 py-6 text-[14px] text-ink-3 md:flex-row md:items-center md:justify-between md:px-8">
+        <p>The whole product is open source, built by one engineer. Read every line.</p>
+        <a href="https://github.com/adhi2801/Interview-Coach-AI" target="_blank" rel="noopener noreferrer" className="text-ink-1 underline decoration-line-2 underline-offset-4 hover:decoration-ink-1">Source on GitHub</a>
       </div>
     </Section>
   );

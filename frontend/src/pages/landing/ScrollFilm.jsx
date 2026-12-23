@@ -25,10 +25,10 @@ import { FILM_ELO, FILM_SCORES, PALETTE_HEX, buildShots } from "./filmShapes";
 
 export const CHAPTERS = [
   { k: "Voice", title: "You speak.", body: "Answer out loud. Pace, pauses and filler words are tracked while you talk." },
-  { k: "Transcript", title: "It hears what you meant.", body: "Every word is transcribed and read for the claim you actually made, not for keywords." },
+  { k: "Transcript", title: "It hears what you meant.", body: "Every word is transcribed, then read for what you actually claimed, not for keywords." },
   { k: "Graph", title: "It maps what you know.", body: "Each claim lands on the 93-topic graph. Gaps glow amber, traced back to the prerequisite you're missing." },
-  { k: "Scores", title: "Five scores, with reasons.", body: "Accuracy, problem solving, communication, culture fit and confidence — each graded with written feedback." },
-  { k: "Rating", title: "Then it raises the bar.", body: "Your rating moves and the next question is pitched just above where you are now." },
+  { k: "Scores", title: "Five scores, with reasons.", body: "Technical accuracy, problem solving, communication, culture fit and confidence. Every score comes with a sentence on why." },
+  { k: "Rating", title: "Then it raises the bar.", body: "Your rating moves, and the next question is pitched just above where you are now." },
 ];
 
 // Scroll progress -> shot position (0..4) with holds between the morphs, so
@@ -375,7 +375,7 @@ export default function ScrollFilm() {
               <p className="text-[13px] text-indigo-300">
                 <span className="text-white/50">{pad(chapter + 1)} / {pad(CHAPTERS.length)} ·</span> {c.k}
               </p>
-              <h3 className="mt-3 text-[34px] font-semibold leading-[1.02] tracking-[-0.04em] text-white md:text-5xl">{c.title}</h3>
+              <h3 className="mt-3 font-display text-[40px] leading-[1.02] tracking-[-0.01em] text-white md:text-[60px]">{c.title}</h3>
               <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-white/60">{c.body}</p>
               <ShotData chapter={chapter} />
             </motion.div>

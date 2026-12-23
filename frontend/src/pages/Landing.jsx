@@ -41,7 +41,7 @@ const NAV = [
   { id: "film", label: "Film" },
   { id: "demo", label: "Demo" },
   { id: "features", label: "Features" },
-  { id: "how", label: "How it works" },
+  { id: "proof", label: "Proof" },
   { id: "graph", label: "Knowledge graph" },
 ];
 
@@ -211,7 +211,7 @@ function Hero({ onGetStarted }) {
 
       <div className="relative px-6 pb-14 pt-20 md:px-12 md:pt-28">
         <div className="fade-in" style={{ animationDelay: "0.1s" }}>
-          <Label>Adaptive interview simulator · free</Label>
+          <Label>Mock interviews, marked like a real panel · free</Label>
         </div>
 
         <h1 className="mt-7 max-w-5xl text-[44px] font-semibold leading-[0.98] tracking-[-0.045em] sm:text-7xl lg:text-[104px]">
@@ -224,8 +224,8 @@ function Hero({ onGetStarted }) {
           className="fade-up mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between"
         >
           <p className="max-w-xl text-[17px] leading-relaxed text-white/60 md:text-lg">
-            An AI interviewer that asks what the company would ask, pushes back like a real panel, runs your code against hidden tests,
-            and tells you exactly what to study next.
+            An AI interviewer that asks what the company would ask, pushes back when your answer is thin, runs your code against hidden tests,
+            and tells you what to study next.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Magnetic>
