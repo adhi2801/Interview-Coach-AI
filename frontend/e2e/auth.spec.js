@@ -57,7 +57,10 @@ test("a login close to expiry is renewed while the app is open", async ({ page, 
 test("a guest tries it without an account, then keeps their progress", async ({ page, backend }) => {
   await page.goto("/signup");
   await page.getByRole("button", { name: "Try it without an account" }).click();
-  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening|night), Guest/ })).toBeVisible();
+  // First entry into the dashboard loads its chart chunks cold; with the
+  // whole suite running in parallel that took over 5 s locally. Speed has
+  // its own gate (bundle budget, baseline), this test checks the flow.
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening|night), Guest/ })).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole("button", { name: "Account menu" }).click();
   await expect(page.getByText("Guest: kept for 7 days")).toBeVisible();
