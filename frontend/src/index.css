@@ -579,6 +579,9 @@
   from { transform: rotateX(26deg) scale(0.9) translateY(-3%); }
   to { transform: none; }
 }
+/* Display accent: the serif half of a headline (sans states, serif speaks). */
+.serif-accent { font-family: var(--font-display); font-weight: 400; font-style: italic; letter-spacing: -0.01em; }
+
 /* Landing hero: the marked answer. Pen strokes draw once (short, small
    areas), notes and rubric rows fade in after them; under reduced motion
    everything shows finished. The sheet flattens as it scrolls into view. */
@@ -595,16 +598,16 @@
 .pen-line { color: var(--color-ink-1); -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; background-size: 100% 0.45em; }
 .pen-under { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 3, 60 8, 99 4' fill='none' stroke='%23ff6a4d' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); background-position: 0 100%; padding-bottom: 0.12em; }
 .pen-strike { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 4, 60 7, 99 4' fill='none' stroke='%23ff6a4d' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); background-position: 0 58%; }
-@media (prefers-reduced-motion: no-preference) {
-  .pen-line { animation: pen-line-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) both; }
-}
-@keyframes pen-line-draw { from { background-size: 0% 0.45em; } to { background-size: 100% 0.45em; } }
+.pen-svg-static { animation: none !important; transition: opacity 0.3s ease, transform 0.35s var(--ease-spring); }
 .pen-note { display: block; font-size: 19px; line-height: 1.25; color: var(--color-pen); }
 @media (prefers-reduced-motion: no-preference) {
-  .pen-svg path { animation: pen-draw 0.55s cubic-bezier(0.65, 0, 0.35, 1) both; }
+  /* Stamped on, not drawn: transform + opacity only, so the tilted sheet
+     never repaints. (A drawn stroke repainted the whole 3D sheet each
+     frame: +0.85 s main-thread work on desktop, measured.) */
+  .pen-svg { animation: pen-stamp 0.45s var(--ease-spring) both; animation-delay: inherit; }
   .pen-note, .rubric-row { animation: pen-note-in 0.5s var(--ease-expo) both; }
 }
-@keyframes pen-draw { from { stroke-dashoffset: 2400; } to { stroke-dashoffset: 0; } }
+@keyframes pen-stamp { from { opacity: 0; transform: scale(1.12) rotate(-2deg); } to { opacity: 1; transform: none; } }
 @keyframes pen-note-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* The interviewer's voice: two rings breathing around a lit core. */
 .voice-orb { position: relative; width: 40px; height: 40px; border-radius: 9999px; background: radial-gradient(circle at 35% 30%, #fff 0%, #c7c8ff 22%, #6366f1 60%, #312e81 100%); box-shadow: 0 0 24px rgb(99 102 241 / 0.55); }

@@ -13,11 +13,12 @@
 //   Prompts    — sample questions drifting with scroll velocity
 //   FinalCta / Footer — a closing headline and a wordmark that fills in
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useInView, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
-import { ArrowRight, ArrowUpRight, BarChart3, BrainCircuit, Mic, Sparkles } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
+import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import DotField from "../../components/fx/DotField";
 import SplitReveal from "../../components/fx/SplitReveal";
+import LogoMark from "../../components/app/LogoMark";
 import Reveal from "../../components/fx/Reveal";
 import Magnetic from "../../components/fx/Magnetic";
 import { VelocityMarquee } from "../../components/fx/Effects";
@@ -37,128 +38,6 @@ function useSectionProgress(ref, offset) {
 }
 
 /* ================================================================ How */
-
-const HOW = [
-  { icon: BrainCircuit, title: "Configure", body: "Pick a company, a role and how hostile the interviewer should be." },
-  { icon: Mic, title: "Execute", body: "Answer out loud with live coaching, or solve it in the sandboxed editor." },
-  { icon: BarChart3, title: "Diagnose", body: "Five scores, a rating change, and the exact prerequisite to study next." },
-];
-
-function ConfigurePreview({ on }) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (!on) return undefined;
-    const t = setInterval(() => setI((x) => (x + 1) % DEMO_KEYS.length), 1600);
-    return () => clearInterval(t);
-  }, [on]);
-  const d = COMPANY_SIM_DATA[DEMO_KEYS[i]];
-  const rows = [["Company", d.badge], ["Role", d.role], ["Persona", d.persona]];
-  return (
-    <div className="space-y-1.5 text-[12.5px]">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex items-center justify-between gap-3 border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5">
-          <span className="text-white/50">{k}</span>
-          <motion.span key={v} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="truncate text-white/85">{v}</motion.span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ExecutePreview({ on }) {
-  return (
-    <div className="border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
-      <div className="flex items-center justify-between text-[12px]">
-        <span className="flex items-center gap-1.5 text-rose-300"><span className="rec-dot h-1.5 w-1.5 rounded-full bg-rose-400" />Listening</span>
-        <span className="tabular-nums text-white/50">138 wpm · example</span>
-      </div>
-      <div className="mt-2 flex h-7 items-center gap-[3px]" aria-hidden="true">
-        {Array.from({ length: 30 }).map((_, k) => (
-          <span key={k} className="voice-bar w-[3px] rounded-full bg-indigo-400/80" style={{ animationDelay: `${(k * 97) % 900}ms`, animationPlayState: on ? "running" : "paused" }} />
-        ))}
-      </div>
-      <p className="mt-2 truncate font-mono text-[11px] text-white/60">
-        <span className="text-indigo-300">def</span> allow(user):<span className="caret ml-0.5 inline-block h-3 w-[2px] translate-y-[2px] bg-indigo-300" />
-      </p>
-    </div>
-  );
-}
-
-function DiagnosePreview({ progress }) {
-  const vals = [8.2, 7.6, 6.9, 7.8, 6.4];
-  return (
-    <div className="space-y-1.5">
-      <p className="text-[9.5px] text-white/50">Example scores</p>
-      {vals.map((v, k) => (
-        <Bar key={k} v={v} k={k} progress={progress} />
-      ))}
-    </div>
-  );
-}
-
-function Bar({ v, k, progress }) {
-  const scaleX = useTransform(progress, [0.55 + k * 0.05, 0.85 + k * 0.03], [0, v / 10], { clamp: true });
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-5 font-mono text-[10px] text-white/50">0{k + 1}</span>
-      <div className="h-1.5 flex-1 overflow-hidden bg-white/[0.06]">
-        <motion.div style={{ scaleX }} className="h-full origin-left bg-linear-to-r from-indigo-500 to-violet-300" />
-      </div>
-      <span className="w-7 text-right font-mono text-[10.5px] tabular-nums text-white/70">{v.toFixed(1)}</span>
-    </div>
-  );
-}
-
-export function How() {
-  const ref = useRef(null);
-  const progress = useSectionProgress(ref, ["start 75%", "end 55%"]);
-  const inView = useInView(ref, { amount: 0.2 });
-  const [step, setStep] = useState(-1);
-  useMotionValueEvent(progress, "change", (p) => {
-    const s = p < 0.08 ? -1 : p < 0.4 ? 0 : p < 0.7 ? 1 : 2;
-    setStep((x) => (x === s ? x : s));
-  });
-  const rail = useTransform(progress, [0.05, 0.95], [0, 1]);
-
-  return (
-    <Section id="how">
-      <div className="px-6 pb-10 pt-20 md:px-12">
-        <Label>How it works</Label>
-        <SplitReveal by="lines" className={H2}>Under five minutes, start to scored.</SplitReveal>
-      </div>
-      <div ref={ref} className="relative grid grid-cols-1 border-t border-white/[0.08] md:grid-cols-3">
-        {/* Rail: horizontal on desktop, vertical on phones */}
-        <div aria-hidden="true" className="absolute left-0 top-0 hidden h-px w-full bg-white/[0.06] md:block">
-          <motion.div style={{ scaleX: rail }} className="h-full origin-left bg-linear-to-r from-indigo-500 via-violet-400 to-emerald-300" />
-        </div>
-        <div aria-hidden="true" className="absolute left-6 top-0 h-full w-px bg-white/[0.06] md:hidden">
-          <motion.div style={{ scaleY: rail }} className="h-full w-full origin-top bg-linear-to-b from-indigo-500 via-violet-400 to-emerald-300" />
-        </div>
-        {HOW.map((h, i) => {
-          const on = step >= i;
-          return (
-            <div key={h.title} className={cn("relative flex flex-col py-10 pl-12 pr-6 md:px-10", i < 2 && "border-b border-white/[0.08] md:border-b-0 md:border-r")}>
-              <span aria-hidden="true" className={cn("absolute left-[21px] top-11 h-[7px] w-[7px] border transition-all duration-500 md:-top-[4px] md:left-10", on ? "border-indigo-300 bg-indigo-400 shadow-[0_0_14px_rgba(129,140,248,0.9)]" : "border-white/25 bg-[#050507]")} />
-              <div className="flex items-center justify-between">
-                <span className={cn("text-[13px] transition-colors duration-500", on ? "text-indigo-300" : "text-white/50")}>Step 0{i + 1}</span>
-                <h.icon size={18} className={cn("transition-colors duration-500", on ? "text-indigo-300" : "text-white/25")} />
-              </div>
-              <p className={cn("mt-10 text-2xl font-semibold tracking-[-0.03em] transition-colors duration-500", on ? "text-white" : "text-white/55")}>{h.title}</p>
-              <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-white/55">{h.body}</p>
-              <div className={cn("mt-8 transition-opacity duration-700", on ? "opacity-100" : "opacity-35")}>
-                {i === 0 && <ConfigurePreview on={inView && step === 0} />}
-                {i === 1 && <ExecutePreview on={inView && step === 1} />}
-                {i === 2 && <DiagnosePreview progress={progress} />}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Section>
-  );
-}
-
-/* ============================================================== Graph */
 
 const ALL_NODES = KNOWLEDGE_CATEGORIES.flatMap((c) => c.nodes);
 
@@ -200,7 +79,7 @@ export function Graph() {
           <div className="px-6 py-16 md:px-10 lg:sticky lg:top-16">
             <Label>The map</Label>
             <SplitReveal by="lines" className="mt-6 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] md:text-5xl">
-              {`${TOTAL_KG_NODES} topics. Every prerequisite.`}
+              {TOTAL_KG_NODES} topics. <span className="serif-accent">Every prerequisite.</span>
             </SplitReveal>
             <p className="mt-5 text-[15px] leading-relaxed text-white/55">
               Each answer is tagged against the graph. Gaps trace back to what you need first, so you never study the wrong thing.
@@ -535,9 +414,9 @@ export function FinalCta({ onGetStarted }) {
       <div ref={ref} className="relative px-6 py-28 text-center md:py-40">
         <Label className="justify-center">Your move</Label>
         <motion.h2 style={{ scale, opacity }} className="mx-auto mt-8 max-w-4xl text-5xl font-semibold leading-[0.98] tracking-[-0.045em] will-change-transform md:text-8xl">
-          Stop reading.<br /><span className="text-iridescent">Start answering.</span>
+          Stop reading.<br /><span className="serif-accent text-iridescent">Start answering.</span>
         </motion.h2>
-        <p className="mx-auto mt-6 max-w-md text-[17px] text-white/60">Free account, one real question. See how you actually do under pressure.</p>
+        <p className="mx-auto mt-6 max-w-md text-balance text-[17px] text-ink-2">One real question, marked the way a panel would mark it. See where you actually stand.</p>
         <div className="mt-10 flex justify-center">
           <Magnetic>
             <button onClick={onGetStarted} className={cn("btn-liquid flex items-center gap-2 rounded-full px-9 py-4 text-sm font-semibold", FOCUS)}>
@@ -545,6 +424,7 @@ export function FinalCta({ onGetStarted }) {
             </button>
           </Magnetic>
         </div>
+        <p className="mx-auto mt-6 w-fit rounded-full border border-line-1 bg-stage-0/85 px-4 py-1.5 text-[13px] text-ink-2">No card. No account for the first question. About five minutes.</p>
       </div>
     </Section>
   );
@@ -553,18 +433,12 @@ export function FinalCta({ onGetStarted }) {
 /* ============================================================= Footer */
 
 export function Footer({ nav, onNavigatePrivacy, onNavigateTerms }) {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const clip = useTransform(scrollYProgress, (p) => {
-    const t = Math.min(1, Math.max(0, (p - 0.1) / 0.85));
-    return `inset(${((1 - t) * 100).toFixed(2)}% 0% 0% 0%)`;
-  });
   return (
     <footer>
       <div className={cn(FRAME, "grid grid-cols-1 gap-8 border-x border-t border-white/[0.08] px-6 py-12 md:grid-cols-4 md:px-10")}>
         <div className="md:col-span-2">
           <p className="flex items-center gap-3 text-[15px] font-semibold">
-            <span className="grid h-7 w-7 place-items-center bg-white text-[10px] font-extrabold text-black">IC</span>
+            <LogoMark size={28} />
             InterviewCoach
           </p>
           <p className="mt-3 max-w-sm text-sm text-white/50">Interview practice that asks what the company would ask, and scores you like the panel would.</p>
@@ -583,10 +457,6 @@ export function Footer({ nav, onNavigatePrivacy, onNavigateTerms }) {
           <button onClick={() => onNavigatePrivacy?.()} className="block text-white/60 hover:text-white">Privacy</button>
           <button onClick={() => onNavigateTerms?.()} className="block text-white/60 hover:text-white">Terms</button>
         </div>
-      </div>
-      <div ref={ref} className={cn(FRAME, "relative select-none overflow-hidden border-x border-t border-white/[0.08] px-4 pb-2 pt-8 md:px-8")} aria-hidden="true">
-        <p className="whitespace-nowrap text-center text-[clamp(44px,13.4vw,172px)] font-semibold leading-[0.85] tracking-[-0.06em] text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.14)]">InterviewCoach</p>
-        <motion.p style={{ clipPath: clip }} className="text-iridescent absolute inset-x-4 bottom-2 whitespace-nowrap text-center text-[clamp(44px,13.4vw,172px)] font-semibold leading-[0.85] tracking-[-0.06em] md:inset-x-8">InterviewCoach</motion.p>
       </div>
       <div className={cn(FRAME, "flex flex-col justify-between gap-2 border-x border-t border-white/[0.08] px-6 py-5 text-[12.5px] text-white/50 md:flex-row md:px-10")}>
         <p>© 2026 InterviewCoach</p>
