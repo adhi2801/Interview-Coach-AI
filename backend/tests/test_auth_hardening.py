@@ -5,9 +5,9 @@
 
 from datetime import datetime, timedelta, timezone
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
-from jose import jwt
 
 import main
 from api import services
@@ -19,6 +19,10 @@ from tests.test_api import ADA, WEB_APP, client, db_factory, signup  # noqa: F40
 
 LOGIN = {"email": "ada@example.com", "password": "correct-horse"}
 WRONG = {"email": "ada@example.com", "password": "wrong-password"}
+
+
+def _claims(token):
+    return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 
 
 class FakeClock:
@@ -211,7 +215,7 @@ def test_every_token_is_distinct(client):  # noqa: F811
     signup(client)
     a = client.post("/auth/login", json=LOGIN).json()["access_token"]
     b = client.post("/auth/login", json=LOGIN).json()["access_token"]
-    assert jwt.get_unverified_claims(a)["jti"] != jwt.get_unverified_claims(b)["jti"]
+    assert _claims(a)["jti"] != _claims(b)["jti"]
 
 
 # ---------- cross-site requests to the auth routes ----------
@@ -277,7 +281,7 @@ def test_session_cookie_flags(db_factory, base_url, secure):  # noqa: F811
 
 def test_reset_tokens_expire_after_30_minutes(client):  # noqa: F811
     _, user_id = signup(client)
-    claims = jwt.get_unverified_claims(create_reset_token(user_id, "hash"))
+    claims = _claims(create_reset_token(user_id, "hash"))
     lifetime = claims["exp"] - datetime.now(timezone.utc).timestamp()
     assert RESET_TOKEN_TTL_MINUTES == 30
     assert 29 * 60 < lifetime <= 30 * 60
@@ -289,7 +293,7 @@ def test_an_expired_reset_token_is_refused(client, db_factory):  # noqa: F811
     db = db_factory()
     hashed = db.query(User).filter(User.id == user_id).one().hashed_password
     db.close()
-    good = jwt.get_unverified_claims(create_reset_token(user_id, hashed))
+    good = _claims(create_reset_token(user_id, hashed))
     expired = jwt.encode({**good, "exp": datetime.now(timezone.utc) - timedelta(seconds=1)}, SECRET_KEY, algorithm=ALGORITHM)
     res = client.post("/auth/reset-password", json={"token": expired, "new_password": "a-new-password"})
     assert res.status_code == 400
@@ -300,3 +304,12 @@ def test_a_reset_token_is_not_a_login_token(client):  # noqa: F811
     _, user_id = signup(client)
     token = create_reset_token(user_id, "hash")
     assert client.get("/user/sessions", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+
+
+def test_unsigned_and_wrongly_signed_tokens_are_refused():
+    from auth import decode_access_token
+    claims = {"user_id": 1, "exp": datetime.now(timezone.utc) + timedelta(hours=1)}
+    assert decode_access_token(jwt.encode(claims, SECRET_KEY, algorithm=ALGORITHM))["user_id"] == 1
+    assert decode_access_token(jwt.encode(claims, None, algorithm="none")) is None
+    assert decode_access_token(jwt.encode(claims, SECRET_KEY, algorithm="HS512")) is None
+    assert decode_access_token(jwt.encode(claims, "x" * 40, algorithm=ALGORITHM)) is None

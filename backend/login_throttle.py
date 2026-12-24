@@ -54,7 +54,7 @@ class LoginThrottle:
             try:
                 data = self.redis.hgetall(key)
                 return int(data.get("n", 0)), float(data.get("until", 0))
-            except Exception:  # Redis down: fall through to the local table
+            except Exception:  # noqa: S110 (Redis down: fall through to the local table)
                 pass
         with self._lock:
             n, until, last = self._local.get(key, (0, 0.0, 0.0))
@@ -71,7 +71,7 @@ class LoginThrottle:
                 pipe.expire(key, FAILURE_MEMORY_SECONDS)
                 pipe.execute()
                 return
-            except Exception:
+            except Exception:  # noqa: S110 (Redis down: the local table still counts)
                 pass
         with self._lock:
             self._local[key] = (failures, until, self.clock())
@@ -93,7 +93,7 @@ class LoginThrottle:
         if self.redis is not None:
             try:
                 failures = int(self.redis.hincrby(key, "n", 1)) - 1  # atomic across workers
-            except Exception:
+            except Exception:  # noqa: S110 (Redis down: the local table still counts)
                 pass
         failures += 1
         lock = lock_seconds(failures)
@@ -105,7 +105,7 @@ class LoginThrottle:
         if self.redis is not None:
             try:
                 self.redis.delete(key)
-            except Exception:
+            except Exception:  # noqa: S110 (Redis down: the local table still counts)
                 pass
         with self._lock:
             self._local.pop(key, None)
