@@ -17,7 +17,7 @@ const SECTIONS = [
 ];
 
 const PREFERENCES = [
-  { key: "live_coaching_telemetry", label: "Live coaching", description: "Show a confidence estimate and filler words as you type, and your pace after a voice answer. Scoring is the same either way." },
+  { key: "live_coaching_telemetry", label: "Live coaching", description: "Show filler words as you type, and your pace after a voice answer. Scoring is the same either way." },
   { key: "high_contrast_editor", label: "High-contrast code editor", description: "Use a high-contrast theme in the coding room." },
 ];
 
