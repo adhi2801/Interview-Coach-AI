@@ -31,6 +31,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [currentElo, setCurrentElo] = useState(sessionData?.elo || 1200);
   const [difficulty, setDifficulty] = useState(sessionData?.difficulty || 4);
   const [loading, setLoading] = useState(false);
+  const [scored, setScored] = useState(false); // the score is in; the rest is still being worked out
   const [phase, setPhase] = useState("answering");
   const [questionNum, setQuestionNum] = useState(1);
   // Bumped by "Retry this node": restarts the countdown for the same question.
@@ -152,6 +153,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     if (isRecording) stopRecording();
 
     setLoading(true);
+    setScored(false);
     setScoringError("");
     clearInterval(timerRef.current);
     try {
@@ -236,6 +238,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           return;
         }
 
+        setScored(res.data.stage === "scored");
         if (Date.now() < deadline) {
           setTimeout(poll, nextDelay);
         } else {
@@ -356,7 +359,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               isBehavioral={isBehavioral} constraints={constraints}
               isRecording={isRecording} waveLevels={waveLevels} onStartRecording={startRecording} onStopRecording={stopRecording} micError={micError}
               scoringError={scoringError} onDismissError={() => setScoringError("")}
-              showHint={showHint} onToggleHint={() => setShowHint((v) => !v)} loading={loading} onSubmit={() => submitAnswer()}
+              showHint={showHint} onToggleHint={() => setShowHint((v) => !v)} loading={loading} scored={scored} onSubmit={() => submitAnswer()}
             />
             </div>
 

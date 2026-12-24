@@ -7,7 +7,7 @@ import { MOD_KEY } from "../../lib/utils";
 export default function AnswerCanvas({
   personaMeta, answer, onAnswerChange, timeUp, isBehavioral, constraints,
   isRecording, waveLevels, onStartRecording, onStopRecording, micError,
-  scoringError, onDismissError, showHint, onToggleHint, loading, onSubmit,
+  scoringError, onDismissError, showHint, onToggleHint, loading, scored, onSubmit,
 }) {
   const words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
   const notice = "mx-5 mt-4 rounded-lg px-4 py-3 text-[15px] leading-snug md:mx-9";
@@ -57,6 +57,10 @@ export default function AnswerCanvas({
           className="answer-text min-h-[240px] w-full flex-1 resize-none bg-transparent px-5 py-4 outline-none placeholder:text-[#6b6990] md:px-9 lg:min-h-0"
           style={{ caretColor: "#5a3fd6" }}
         />
+
+        <p role="status" className="shrink-0 px-5 text-[15px] font-medium text-[color:var(--ink)] md:px-9 [&:not(:empty)]:pb-3">
+          {loading && (scored ? "Your answer is scored. Choosing the next question…" : "Reading your answer…")}
+        </p>
 
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#1b1938]/12 px-4 py-3.5 md:px-8">
           <div className="flex items-center gap-2">
