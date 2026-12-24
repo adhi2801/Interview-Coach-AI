@@ -223,12 +223,12 @@ export const SIM_ELO_BANDS = {
 
 
 export const ARCHITECTURE_CARDS = [
-  { title: "FastAPI Backend", desc: "Async Python API handling session orchestration, ELO computation, and the scoring pipeline.", tag: "Python", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" },
-  { title: "Claude — Question & Scoring", desc: "Claude generates every scenario, Socratic follow-up, and 5-dimension score.", tag: "Claude API", color: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
-  { title: "Custom RAG & Graph", desc: "Cosine similarity retrieval runs in-process in Python against PostgreSQL — no vector database.", tag: "PostgreSQL + cosine similarity", color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20" },
-  { title: "Judge0 Execution", desc: "Coding problems are generated, then actually executed against hidden test cases in an isolated sandbox before being trusted.", tag: "Judge0 CE", color: "text-rose-400 bg-rose-500/10 border-rose-500/20" },
-  { title: "Voice Telemetry", desc: "Recordings go over a WebSocket, are transcribed with Whisper on the server, then checked for pace and filler words.", tag: "WebSockets", color: "text-blue-400 bg-blue-500/10 border-blue-500/20" },
-  { title: "Auth & Security", desc: "Sessions, ELO history, and profiles stored per-user. JWT tokens, bcrypt password hashing.", tag: "JWT + bcrypt", color: "text-slate-300 bg-white/5 border-white/10" }
+  { title: "FastAPI backend", desc: "Runs the interview: sessions, ratings, the scoring pipeline and the daily AI budget." },
+  { title: "Claude for questions and scores", desc: "Writes the questions and follow-ups, grades each answer on five dimensions, and marks quotes from it." },
+  { title: "Retrieval without a vector database", desc: "Embeddings live in PostgreSQL and are compared in Python. At this size that is enough." },
+  { title: "Code runs in Judge0", desc: "Your code runs in a separate sandbox against hidden tests. Each problem's own solution has to pass them first." },
+  { title: "Voice over a WebSocket", desc: "A recording goes up when you stop, Whisper transcribes it on the server, then pace and filler words are counted." },
+  { title: "Sign-in and storage", desc: "Passwords are hashed with bcrypt. The session token sits in a cookie that page scripts can't read." },
 ];
 
 // The 93 topics of the real prerequisite graph, exactly as seeded by

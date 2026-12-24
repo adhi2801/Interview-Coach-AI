@@ -77,7 +77,12 @@ function WorkOnNext({ gaps, loading, company, companies, onCompany, onStudy }) {
         </label>
       </SectionHead>
       {loading ? (
-        <div className="space-y-2" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-[#1b1938]/[0.06]" />)}</div>
+        // As tall as the list that replaces it, so the page below doesn't jump.
+        <div aria-busy="true" aria-label="Loading your gaps">
+          {["h-[8.75rem] md:h-[7rem]", "h-[4.75rem]", "h-[4.75rem]", "h-[4.75rem]"].map((h, i) => (
+            <div key={i} className={`${h} py-2`}><div className="h-full animate-pulse rounded-lg bg-[#1b1938]/[0.06]" /></div>
+          ))}
+        </div>
       ) : gaps.length === 0 ? (
         <p className="max-w-[46ch] text-[17px] leading-relaxed text-[#55537a]">
           No gaps recorded for {capitalize(company)} interviews yet. They appear here after your answers are scored.
@@ -237,14 +242,12 @@ export default function Overview({ user, onStartNew, onStartCoding, onNavigateHi
     api.get("/companies").then((res) => {
       if (Array.isArray(res.data?.companies) && res.data.companies.length) setCompanies(res.data.companies);
     }).catch(() => {});
-    api.get("/user/activity").then((res) => setRows(toRows(res.data?.activity || []))).catch(() => setRows([]));
+    // The company defaults to the one practised for most. Set together with
+    // the rows, so the "Work on next" sheet is never drawn empty first.
+    const show = (list) => { setRows(list); setCompany((c) => c || mostPractisedCompany(list) || companies[0]); };
+    api.get("/user/activity").then((res) => show(toRows(res.data?.activity || []))).catch(() => show([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Default the company to the one this candidate practises for most.
-  useEffect(() => {
-    if (rows && !company) setCompany(mostPractisedCompany(rows) || companies[0]);
-  }, [rows, company, companies]);
 
   useEffect(() => {
     if (!company) return;
@@ -277,7 +280,7 @@ export default function Overview({ user, onStartNew, onStartCoding, onNavigateHi
 
       <PageIntro
         title={`${greeting()}, ${user?.name?.split(" ")[0] || "there"}.`}
-        subtitle={rows ? summarySentence({ elo, change, topGap: gaps.queue[0] ? humanize(gaps.queue[0].gap) : null, weakest: weakest && capitalize(weakest), hasHistory }) : " "}
+        subtitle={<span className="block min-h-[5.1em] md:min-h-[1.7em]">{rows ? summarySentence({ elo, change, topGap: gaps.queue[0] ? humanize(gaps.queue[0].gap) : null, weakest: weakest && capitalize(weakest), hasHistory }) : "\u00a0"}</span>}
         aside={<Actions onStartNew={onStartNew} onStartCoding={onStartCoding} />}
       />
 

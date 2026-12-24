@@ -47,11 +47,11 @@ export default function Login({ onAuth, onSwitchToSignup, onForgotPassword, onBa
             <PasswordInput id="login-password" value={password} onChange={setPassword} autoComplete="current-password" autoFocus={Boolean(remembered)} />
           </Field>
           {onForgotPassword && (
-            <p className="mt-2 text-[14px]"><TextLink onClick={onForgotPassword}>Forgot your password?</TextLink></p>
+            <p className="mt-2 text-[16px]"><TextLink onClick={onForgotPassword}>Forgot your password?</TextLink></p>
           )}
         </div>
-        <label className="flex cursor-pointer select-none items-center gap-2.5 text-[14px] text-white/70">
-          <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-4 w-4 accent-indigo-400" />
+        <label className="flex cursor-pointer select-none items-center gap-2.5 text-[16px] text-[#55537a]">
+          <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-4 w-4 accent-[#5a3fd6]" />
           Remember my email on this device
         </label>
         <FormError>{error}</FormError>

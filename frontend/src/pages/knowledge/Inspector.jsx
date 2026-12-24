@@ -31,7 +31,7 @@ function TopicRow({ topic, ready, onSelect, children }) {
   return (
     <li>
       <button type="button" onClick={() => onSelect(topic.name)}
-        className="flex w-full items-start gap-2.5 py-2 text-left text-[13.5px] text-white/80 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-300">
+        className="flex w-full items-start gap-2.5 py-2 text-left text-[17px] text-[#1b1938] hover:text-[#1b1938] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#5a3fd6]">
         <StatusMark status={topic.status} ready={ready} className="mt-[5px]" />
         <span className="min-w-0">
           <span className="block">{humanize(topic.name)}</span>
@@ -54,18 +54,18 @@ function StartHere({ graph, readySet, onSelect }) {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-white">Where to start</h2>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/55">
+        <h2 className="font-headline text-[30px] font-extrabold leading-none tracking-[-0.03em] text-[#1b1938]">Where to start</h2>
+        <p className="mt-1.5 text-[17px] leading-relaxed text-[#1b1938]">
           Select any topic on the map to trace what it depends on and what it unlocks.
         </p>
       </div>
       {gaps.length > 0 && (
         <section>
-          <h3 className="text-[13px] font-medium text-amber-200">Fix these gaps first</h3>
-          <ul className="mt-1 divide-y divide-white/[0.06]">
+          <h3 className="font-headline text-[19px] font-bold">Fix these gaps first</h3>
+          <ul className="mt-1 divide-y divide-[#1b1938]/15">
             {gaps.map(({ t, blocks }) => (
               <TopicRow key={t.name} topic={t} onSelect={onSelect}>
-                {blocks > 0 && <span className="block text-[12px] text-white/50">Holds back {blocks} later {blocks === 1 ? "topic" : "topics"}</span>}
+                {blocks > 0 && <span className="block text-[14px] text-[#55537a]">Holds back {blocks} later {blocks === 1 ? "topic" : "topics"}</span>}
               </TopicRow>
             ))}
           </ul>
@@ -73,8 +73,8 @@ function StartHere({ graph, readySet, onSelect }) {
       )}
       {ready.length > 0 && (
         <section>
-          <h3 className="text-[13px] font-medium text-indigo-200">Ready to learn now</h3>
-          <ul className="mt-1 divide-y divide-white/[0.06]">
+          <h3 className="font-headline text-[19px] font-bold">Ready to learn now</h3>
+          <ul className="mt-1 divide-y divide-[#1b1938]/15">
             {ready.map((t) => <TopicRow key={t.name} topic={t} ready onSelect={onSelect} />)}
           </ul>
         </section>
@@ -109,15 +109,15 @@ export default function Inspector({ graph, selected, readySet, onSelect }) {
     <div>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[12.5px] text-white/50">{humanize(topic.category)}, level {topic.difficulty ?? "–"} of 10</p>
-          <h2 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-white">{humanize(topic.name)}</h2>
+          <p className="text-[15px] text-[#55537a]">{humanize(topic.category)}, level {topic.difficulty ?? "–"} of 10</p>
+          <h2 className="mt-1 font-headline text-[32px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[#1b1938]">{humanize(topic.name)}</h2>
         </div>
         <button type="button" onClick={() => onSelect(null)} aria-label="Close topic"
-          className="mt-1 shrink-0 p-1 text-white/55 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-300">
+          className="mt-1 shrink-0 p-1 text-[#55537a] hover:text-[#1b1938] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#5a3fd6]">
           <X size={16} />
         </button>
       </div>
-      <p className="mt-3 flex items-start gap-2.5 text-[14px] leading-relaxed text-white/75">
+      <p className="mt-3 flex items-start gap-2.5 text-[17px] leading-relaxed text-[#1b1938]">
         <StatusMark status={topic.status} ready={readySet.has(selected)} className="mt-[6px]"
           urgent={topic.urgency === "critical" || topic.urgency === "high"} />
         <span>{statusSentence(topic, graph, readySet.has(selected))}</span>
@@ -125,24 +125,24 @@ export default function Inspector({ graph, selected, readySet, onSelect }) {
 
       {path.length > 1 && (
         <section className="mt-8">
-          <h3 className="text-[13px] font-medium text-white/85">Learn in this order</h3>
+          <h3 className="font-headline text-[19px] font-bold">Learn in this order</h3>
           <ol className="mt-3">
             {path.map((name, i) => {
               const step = graph.byName.get(name);
               const last = i === path.length - 1;
               return (
                 <li key={name} className="relative flex gap-3 pb-4 last:pb-0">
-                  {!last && <span aria-hidden="true" className="absolute left-[9px] top-6 bottom-0 w-px bg-white/[0.12]" />}
-                  <span className={`relative z-10 grid h-[19px] w-[19px] shrink-0 place-items-center border font-mono text-[10.5px] ${last ? "border-indigo-300 text-indigo-200" : "border-white/25 text-white/60"} bg-[#050507]`}>
+                  {!last && <span aria-hidden="true" className="absolute left-[11px] top-7 bottom-0 w-px bg-[#1b1938]/[0.07]" />}
+                  <span className={`relative z-10 grid h-[24px] w-[24px] rounded-full shrink-0 place-items-center border text-[14px] ${last ? "border-[#1b1938] bg-[#1b1938] text-white" : "border-[#1b1938]/35 bg-[#f4f5fb] text-[#55537a]"}`}>
                     {i + 1}
                   </span>
                   <button type="button" onClick={() => onSelect(name)} disabled={last}
-                    className="min-w-0 text-left disabled:cursor-default focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-300">
-                    <span className={`flex items-center gap-2 text-[13.5px] ${last ? "text-white" : "text-white/80 hover:text-white"}`}>
+                    className="min-w-0 text-left disabled:cursor-default focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#5a3fd6]">
+                    <span className={`flex items-center gap-2 text-[17px] text-[#1b1938] ${last ? "font-semibold" : "hover:underline"}`}>
                       <StatusMark status={step.status} ready={readySet.has(name)} />
                       {humanize(name)}
                     </span>
-                    {descriptions[name] && <span className="mt-0.5 block text-[12.5px] leading-snug text-white/50">{descriptions[name]}</span>}
+                    {descriptions[name] && <span className="mt-0.5 block text-[15px] leading-snug text-[#55537a]">{descriptions[name]}</span>}
                   </button>
                 </li>
               );
@@ -153,8 +153,8 @@ export default function Inspector({ graph, selected, readySet, onSelect }) {
 
       {unlocks.length > 0 && (
         <section className="mt-8">
-          <h3 className="text-[13px] font-medium text-white/85">Unlocks</h3>
-          <ul className="mt-1 divide-y divide-white/[0.06]">
+          <h3 className="font-headline text-[19px] font-bold">Unlocks</h3>
+          <ul className="mt-1 divide-y divide-[#1b1938]/15">
             {unlocks.map((t) => <TopicRow key={t.name} topic={t} ready={readySet.has(t.name)} onSelect={onSelect} />)}
           </ul>
         </section>

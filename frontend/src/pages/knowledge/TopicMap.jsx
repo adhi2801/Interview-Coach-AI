@@ -9,19 +9,12 @@ const COLUMN_LABELS = ["No prerequisites", "1 step in", "2 steps in", "3 steps i
 const columnLabel = (d) => COLUMN_LABELS[d] ?? `${d} steps in`;
 
 // A status dot per topic (see the legend on the page): filled when your
-// answers settled it — green shown, amber gap — a ring when it's open to
-// you, and a faint dot when its prerequisites aren't shown yet. Round, so
-// it reads as a status and not as a checkbox to tick.
+// answers settled it, a ring when it's open to you, a faint dot when its
+// prerequisites aren't shown yet. Colours live in desk.css, since the same
+// dot sits on the dark map and on paper.
 export function StatusMark({ status, ready, urgent, className = "" }) {
-  const base = "inline-block h-[9px] w-[9px] shrink-0 rounded-full";
-  if (status === STATUS.passed) return <span aria-hidden="true" className={`${base} bg-emerald-400 ${className}`} />;
-  if (status === STATUS.gap) {
-    return (
-      <span aria-hidden="true" className={`${base} bg-amber-400 ${urgent ? "outline outline-1 outline-offset-2 outline-amber-400/70" : ""} ${className}`} />
-    );
-  }
-  if (status === STATUS.locked) return <span aria-hidden="true" className={`${base} scale-[0.6] bg-white/35 ${className}`} />;
-  return <span aria-hidden="true" className={`${base} border-[1.5px] ${ready ? "border-indigo-300" : "border-white/45"} ${className}`} />;
+  const kind = status === STATUS.passed ? "passed" : status === STATUS.gap ? "gap" : status === STATUS.locked ? "locked" : ready ? "ready" : "open";
+  return <span aria-hidden="true" className={`km-dot km-dot--${kind} ${urgent ? "outline outline-2 outline-offset-2 outline-[#ff8a70]" : ""} ${className}`} />;
 }
 
 const STATUS_WORDS = {
@@ -115,16 +108,16 @@ export default function TopicMap({ graph, selected, onSelect, readySet, matches,
   const columns = graph.maxDepth + 1;
   // Names wrap rather than truncate, so all six depths fit beside the
   // inspector on a laptop without scrolling sideways.
-  const grid = { gridTemplateColumns: `8.5rem repeat(${columns}, minmax(7.25rem, 1fr))` };
+  const grid = { gridTemplateColumns: `8.25rem repeat(${columns}, minmax(8rem, 1fr))` };
 
   return (
     <div
       ref={containerRef}
-      className="relative bg-[#050507] md:overflow-x-auto"
+      className="relative overflow-hidden rounded-2xl bg-[#17103d] md:overflow-x-auto"
       data-lenis-prevent
       onMouseLeave={() => setHovered(null)}
     >
-      <div className="relative md:min-w-[52rem]">
+      <div className="relative md:min-w-[58rem]">
         <svg aria-hidden="true" className="pointer-events-none absolute left-0 top-0" width={size.w} height={size.h}>
           {traces.map((t) => (
             <path
@@ -132,18 +125,18 @@ export default function TopicMap({ graph, selected, onSelect, readySet, matches,
               d={t.d}
               pathLength="1"
               fill="none"
-              className={t.kind === "chain" ? "km-trace stroke-indigo-300" : "stroke-white/35"}
-              strokeWidth={t.kind === "chain" ? 1.25 : 1}
+              className={t.kind === "chain" ? "km-trace stroke-[#ffe14d]" : "stroke-[#cdc9ec]/70"}
+              strokeWidth={t.kind === "chain" ? 2 : 1.5}
               strokeDasharray={t.kind === "unlocks" ? "0.012 0.012" : undefined}
             />
           ))}
         </svg>
 
         {/* Column heads: how many prerequisites deep. Phones stack instead. */}
-        <div className="relative z-20 hidden border-b border-white/[0.08] bg-[#050507] md:grid" style={grid}>
-          <div className="sticky left-0 z-10 bg-[#050507] px-4 py-3 text-[12px] text-white/50">Subject</div>
+        <div className="relative z-20 hidden border-b border-white/[0.08] bg-[#17103d] md:grid" style={grid}>
+          <div className="sticky left-0 z-10 bg-[#17103d] px-4 py-3 text-[14px] text-[#cdc9ec]">Subject</div>
           {Array.from({ length: columns }, (_, d) => (
-            <div key={d} className="whitespace-nowrap border-l border-white/[0.06] px-2.5 py-3 font-mono text-[11px] text-white/55">
+            <div key={d} className="whitespace-nowrap border-l border-white/[0.06] px-2.5 py-3 text-[14px] text-[#cdc9ec]">
               {columnLabel(d)}
             </div>
           ))}
@@ -151,14 +144,14 @@ export default function TopicMap({ graph, selected, onSelect, readySet, matches,
 
         {lanes.map((lane, laneIndex) => !isOpen(lane) ? (
           <div key={lane.category} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 ${laneIndex ? "border-t border-white/[0.06]" : ""}`}>
-            <p className="text-[13.5px] font-medium text-white/80">{humanize(lane.category)}</p>
-            <p className="text-[13px] text-white/50">
+            <p className="font-headline text-[17px] font-bold leading-tight text-white">{humanize(lane.category)}</p>
+            <p className="text-[15px] text-[#cdc9ec]">
               {lane.count} topics, none tried yet
               {(() => { const n = lane.columns.flat().filter((t) => readySet.has(t.name)).length; return n ? `; ${n} ready to start` : ""; })()}
             </p>
             <button type="button" onClick={() => setUnfolded((s) => new Set(s).add(lane.category))}
               aria-expanded="false" aria-label={`Show ${humanize(lane.category)} topics`}
-              className="ml-auto rounded-md px-2 py-1 text-[13px] text-indigo-200 hover:bg-white/[0.05] hover:text-white">
+              className="ml-auto rounded-md px-2 py-1 text-[15px] text-[#c9bcff] hover:bg-white/[0.05] hover:text-white">
               Show topics
             </button>
           </div>
@@ -168,13 +161,13 @@ export default function TopicMap({ graph, selected, onSelect, readySet, matches,
             className={`relative md:grid ${laneIndex ? "border-t border-white/[0.06]" : ""}`}
             style={grid}
           >
-            <div className="bg-[#050507] px-4 pb-1 pt-4 md:sticky md:left-0 md:z-20 md:pb-4">
-              <p className="text-[13.5px] font-medium text-white/85">{humanize(lane.category)}</p>
-              <p className="mt-0.5 font-mono text-[11px] text-white/50">{lane.count} topics</p>
+            <div className="bg-[#17103d] px-4 pb-1 pt-4 md:sticky md:left-0 md:z-20 md:pb-4">
+              <p className="font-headline text-[17px] font-bold leading-tight text-white">{humanize(lane.category)}</p>
+              <p className="mt-0.5 text-[14px] text-[#cdc9ec]">{lane.count} topics</p>
             </div>
             {lane.columns.map((topics, d) => (
-              <div key={d} className={`relative z-10 px-4 md:border-l md:border-white/[0.06] md:px-2.5 md:py-4 ${topics.length ? "py-1.5" : "hidden md:block"}`}>
-                <p className="mb-1 font-mono text-[10.5px] text-white/50 md:hidden">{columnLabel(d)}</p>
+              <div key={d} className={`relative z-10 px-4 md:border-l md:border-white/[0.06] md:px-1.5 md:py-4 ${topics.length ? "py-1.5" : "hidden md:block"}`}>
+                <p className="mb-1 text-[14px] text-[#cdc9ec] md:hidden">{columnLabel(d)}</p>
                 <ul className="flex flex-wrap gap-1.5 md:flex-col md:flex-nowrap md:items-start">
                   {topics.map((t, i) => {
                     const dim = isDimmed(t.name, t.status);
@@ -193,14 +186,15 @@ export default function TopicMap({ graph, selected, onSelect, readySet, matches,
                           aria-pressed={active}
                           data-dimmed={dim}
                           aria-label={`${humanize(t.name)}, ${ready ? "ready to learn" : STATUS_WORDS[t.status]}`}
-                          className={`flex max-w-full items-start gap-2 bg-[#050507] py-1 pl-1.5 pr-2 text-left text-[13px] leading-snug transition-colors duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-300 ${
-                            active ? "text-white shadow-[inset_0_0_0_1px_rgba(165,180,252,0.9)]"
-                              : dim ? "text-white/50 hover:text-white" : "text-white/90 hover:text-white"}`}
+                          className={`flex max-w-full items-start gap-[7px] rounded-md py-1 pl-1.5 pr-1.5 text-left text-[15px] leading-snug transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffe14d] ${
+                            active ? "bg-[#f4f5fb] font-semibold text-[#1b1938]"
+                              : t.status === STATUS.gap && !dim ? "bg-[#ffe14d] font-semibold text-[#1b1938]"
+                              : dim ? "bg-[#17103d] text-[#a49fd0] hover:text-white" : "bg-[#17103d] text-white hover:bg-[#2b2160]"}`}
                         >
                           {/* Dimmed by colour, not opacity: labels stay readable (WCAG AA)
                               and the chip's opaque ground keeps traces tucked behind it. */}
                           <StatusMark status={t.status} ready={ready} urgent={urgent}
-                            className={`mt-[4px] transition-opacity duration-200 ${dim ? "opacity-30" : ""}`} />
+                            className={`mt-[5px] ${t.status === STATUS.gap && !dim ? "km-dot--on-mark" : ""} transition-opacity duration-200 ${dim ? "opacity-30" : ""}`} />
                           <span>{humanize(t.name)}</span>
                         </button>
                       </li>
@@ -213,15 +207,15 @@ export default function TopicMap({ graph, selected, onSelect, readySet, matches,
         ))}
 
         {(folded > 0 || showAll) && (
-          <div className="border-t border-white/[0.08] px-4 py-3 text-[13px] text-white/55">
+          <div className="border-t border-white/[0.08] px-4 py-3 text-[15px] text-[#cdc9ec]">
             {showAll ? (
-              <button type="button" onClick={() => { setShowAll(false); setUnfolded(new Set()); }} className="text-indigo-200 hover:text-white">
+              <button type="button" onClick={() => { setShowAll(false); setUnfolded(new Set()); }} className="text-[#c9bcff] hover:text-white">
                 Fold the subjects you haven't tried yet
               </button>
             ) : (
               <>
                 {folded} {folded === 1 ? "subject you haven't tried is" : "subjects you haven't tried are"} folded.{" "}
-                <button type="button" onClick={() => setShowAll(true)} className="text-indigo-200 hover:text-white">Show every subject</button>
+                <button type="button" onClick={() => setShowAll(true)} className="text-[#c9bcff] hover:text-white">Show every subject</button>
               </>
             )}
           </div>

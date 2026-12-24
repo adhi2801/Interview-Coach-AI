@@ -7,8 +7,8 @@ import { Check, Key, LogOut } from "lucide-react";
 import api, { saveAuth } from "../../lib/api";
 
 const inputClass =
-  "w-full border border-white/15 rounded-lg bg-[#07070b] px-3 py-2.5 text-[14px] text-white outline-none focus:border-indigo-400";
-const labelClass = "mb-1.5 block text-[13px] text-white/60";
+  "w-full rounded-lg border border-[#1b1938]/35 bg-white px-3 py-2.5 text-[16px] text-[#1b1938] focus:border-[#5a3fd6]";
+const labelClass = "mb-1.5 block text-[15px] text-[#55537a]";
 
 export default function SecurityPanel({ Card, onLogout }) {
   const [form, setForm] = useState({ current: "", next: "", confirm: "" });
@@ -49,8 +49,8 @@ export default function SecurityPanel({ Card, onLogout }) {
   return (
     <>
       <Card>
-        <h3 className="mb-4 flex items-center gap-2 text-[15px] font-medium text-white">
-          <Key size={15} className="text-indigo-300" aria-hidden="true" /> Change password
+        <h3 className="mb-4 flex items-center gap-2 text-[19px] font-semibold text-[#1b1938]">
+          <Key size={15} className="text-[#5a3fd6]" aria-hidden="true" /> Change password
         </h3>
         <form onSubmit={changePassword} className="space-y-4 max-w-md" noValidate>
           <div>
@@ -62,56 +62,56 @@ export default function SecurityPanel({ Card, onLogout }) {
             <label htmlFor="new-password" className={labelClass}>New password</label>
             <input id="new-password" type="password" autoComplete="new-password" aria-describedby="new-password-hint"
               value={form.next} onChange={update("next")} className={inputClass} />
-            <p id="new-password-hint" className="text-[11px] text-slate-500 mt-1.5">At least 8 characters.</p>
+            <p id="new-password-hint" className="text-[14px] text-[#55537a] mt-1.5">At least 8 characters.</p>
           </div>
           <div>
             <label htmlFor="confirm-password" className={labelClass}>Confirm new password</label>
             <input id="confirm-password" type="password" autoComplete="new-password"
               aria-invalid={mismatch} aria-describedby={mismatch ? "confirm-password-error" : undefined}
               value={form.confirm} onChange={update("confirm")} className={inputClass} />
-            {mismatch && <p id="confirm-password-error" className="text-[11px] text-rose-400 mt-1.5">Passwords don't match.</p>}
+            {mismatch && <p id="confirm-password-error" className="text-[14px] text-[#b3202f] mt-1.5">Passwords don't match.</p>}
           </div>
 
           <div role="status" aria-live="polite">
-            {status.state === "error" && <p className="text-xs font-semibold text-rose-400">{status.message}</p>}
+            {status.state === "error" && <p className="text-[15px] font-semibold text-[#b3202f]">{status.message}</p>}
             {status.state === "saved" && (
-              <p className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+              <p className="text-[15px] font-semibold text-[#0a7547] flex items-center gap-1.5">
                 <Check size={13} aria-hidden="true" /> {status.message}
               </p>
             )}
           </div>
 
           <button type="submit" disabled={!canSubmit}
-            className="btn-liquid px-5 py-2.5 text-[14px] font-semibold disabled:cursor-not-allowed disabled:opacity-40">
+            className="rounded-full bg-[#1b1938] text-white transition-colors hover:bg-[#3a3570] px-5 py-2.5 text-[16px] font-semibold disabled:cursor-not-allowed disabled:opacity-40">
             {status.state === "saving" ? "Changing…" : "Change password"}
           </button>
         </form>
       </Card>
 
       <Card>
-        <h3 className="mb-4 flex items-center gap-2 text-[15px] font-medium text-white">
-          <LogOut size={15} className="text-indigo-300" aria-hidden="true" /> Other devices
+        <h3 className="mb-4 flex items-center gap-2 text-[19px] font-semibold text-[#1b1938]">
+          <LogOut size={15} className="text-[#5a3fd6]" aria-hidden="true" /> Other devices
         </h3>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-white mb-1">Sign out everywhere</p>
-            <p className="text-xs text-slate-400">Ends every login on every device, including this one. Use it if you signed in on a shared computer.</p>
-            {signOutError && <p role="alert" className="text-xs font-semibold text-rose-400 mt-2">{signOutError}</p>}
+            <p className="text-[16px] font-semibold text-[#1b1938] mb-1">Sign out everywhere</p>
+            <p className="text-[15px] text-[#55537a]">Ends every login on every device, including this one. Use it if you signed in on a shared computer.</p>
+            {signOutError && <p role="alert" className="text-[15px] font-semibold text-[#b3202f] mt-2">{signOutError}</p>}
           </div>
           {confirmingSignOut ? (
             <div className="flex gap-2 shrink-0">
               <button onClick={() => setConfirmingSignOut(false)}
-                className="px-4 py-2.5 glass-control rounded-lg text-slate-300 text-sm font-bold hover:bg-white/[0.05]">
+                className="px-4 py-2.5 rounded-full border border-[#1b1938]/35 text-[#55537a] text-[16px] font-semibold hover:bg-[#1b1938]/[0.07]">
                 Cancel
               </button>
               <button onClick={signOutEverywhere}
-                className="px-4 py-2.5 bg-indigo-500 text-white text-sm font-bold hover:bg-indigo-400">
+                className="rounded-full px-5 py-2.5 bg-[#5a3fd6] text-white text-[16px] font-semibold hover:bg-[#452db3]">
                 Yes, sign out everywhere
               </button>
             </div>
           ) : (
             <button onClick={() => setConfirmingSignOut(true)}
-              className="shrink-0 flex items-center gap-2 px-5 py-2.5 bg-white/[0.04] glass-control rounded-lg text-white text-sm font-bold hover:bg-white/10">
+              className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#1b1938]/35 text-[#1b1938] text-[16px] font-semibold hover:bg-[#1b1938]/[0.07]">
               <LogOut size={14} aria-hidden="true" /> Sign out everywhere
             </button>
           )}

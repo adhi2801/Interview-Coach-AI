@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/adhi2801/Interview-Coach-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/adhi2801/Interview-Coach-AI/actions/workflows/ci.yml)
 
-> An AI-powered mock interview platform that adapts to a user's skill level, simulates company-specific interview styles, and provides real-time coaching during technical and coding interviews.
+> An AI-powered mock interview platform that adapts to a user's skill level, asks questions in the style of a chosen company, marks quotes from each answer, and coaches while you type.
 
 ### Hosted demo
 The app was deployed with the frontend on Vercel and the API on Railway. The Railway API is offline at the moment,
@@ -42,7 +42,6 @@ flowchart TB
     API --> Cache
     API --> Claude
     WS --> Whisper
-    WS --> Claude
     API --> Judge0
 
     style User fill:#1a1a2e,stroke:#6366f1,color:#fff
@@ -55,11 +54,12 @@ flowchart TB
 ## Features
 
 ### Adaptive Interview Engine
-- ELO-based difficulty adjustment.
+- Elo-based difficulty adjustment.
 - Company-specific interview simulation.
 - Knowledge gap detection with prerequisite recommendations.
-- Real-time confidence and communication coaching.
-- Peer percentile comparison.
+- Coaching while you type (a confidence estimate and filler words); voice answers are recorded, transcribed after you stop, then checked for pace and filler words.
+- The grader's marks on your own words: quotes that landed, need backing up, or are wrong.
+- Peer percentile, shown once at least 20 answers exist in the same difficulty band.
 - Session replay and diagnostics.
 
 ### Coding Interview Engine
@@ -76,12 +76,12 @@ flowchart TB
 
 | Engine | Description |
 |-------|-------|
-| Adaptive Difficulty | Dynamically adjusts question difficulty using an ELO rating system. |
-| Company DNA | Simulates interviewing styles of top tech companies. |
+| Adaptive Difficulty | Dynamically adjusts question difficulty using an Elo rating system. |
+| Company DNA | Our own profiles of how companies interview; not information from, or endorsed by, those companies. |
 | Knowledge Graph | Identifies prerequisite topics and recommends study paths. |
-| Confidence Coach | Tracks communication metrics in real time. |
+| Confidence Coach | Confidence estimate and filler words while typing; pace after a voice answer. |
 | 5-Dimension Scoring | Evaluates technical and behavioral performance. |
-| Peer Comparison | Benchmarks performance against other users. |
+| Peer Comparison | Percentile against other stored answers, hidden below 20. |
 | Replay System | Reconstructs complete interview sessions. |
 
 ---
@@ -148,7 +148,7 @@ frontend/            React + Vite SPA
 A candidate's answer decides their rating and feeds everyone else's percentiles, so grading is treated as an attack surface:
 
 - **Prompt-injection hardening.** Answers are fenced in delimiters they cannot close, the grader returns a JSON-schema-enforced result, and any answer that tries to instruct the grader is scored zero by the server.
-- **Server-side truth.** Answers are graded against the question the server actually asked, and ELO uses the server's difficulty and rating, never values the client sends.
+- **Server-side truth.** Answers are graded against the question the server actually asked, and Elo uses the server's difficulty and rating, never values the client sends.
 - **Ownership checks** on every session, job, replay and submission route; the same 404 whether a record is missing or someone else's.
 - **WebSocket tickets.** The live-coaching socket takes a one-minute ticket bound to one session, so the login token never appears in a URL or access log.
 - Rate limits per IP plus a per-user daily token budget in front of every paid API call; generating a profile for an unknown company needs an account.
@@ -245,16 +245,16 @@ fall back to a bearer token kept in localStorage.
 ## Testing
 
 ```bash
-cd backend && ruff check . && pytest               # 107 tests, ~25s, no network or real database needed
-cd frontend && npm run lint && npm test             # ESLint + 41 Vitest unit tests
-cd frontend && npm run build && npm run test:e2e    # 48 Playwright browser tests (axe, CSP and phone-width checks), API mocked
+cd backend && ruff check . && pytest               # 327 tests, no network or real database needed
+cd frontend && npm run lint && npm test             # ESLint + 70 Vitest unit tests
+cd frontend && npm run build && npm run test:e2e    # 57 Playwright browser tests (axe, CSP and phone-width checks), API mocked
 ```
 
 The mocked API is held to the real one: `contracts/api-responses.json` lists the fields of the core responses, and both the backend tests and a frontend unit test check against it.
 
 CI runs all of the above on every push and pull request (Dependabot keeps dependencies current), and also applies every Alembic migration to a fresh Postgres and fails if `models.py` has drifted from them.
 
-Backend coverage includes the Judge0 client against a fake Judge0 (verdicts, polling, failure reasons), peer percentiles, company profiles, request tracing, auth and ownership on every user-data route, the atomic scoring/ELO pipeline, grading-integrity and prompt-injection defences, the live-coaching socket and its tickets, filler/pace detection in the confidence coach, ELO math, category classification, and knowledge-graph traversal and gap extraction.
+Backend coverage includes the Judge0 client against a fake Judge0 (verdicts, polling, failure reasons), peer percentiles, company profiles, request tracing, auth and ownership on every user-data route, the atomic scoring/Elo pipeline, grading-integrity and prompt-injection defences, the live-coaching socket and its tickets, filler/pace detection in the confidence coach, Elo math, category classification, and knowledge-graph traversal and gap extraction.
 
 ---
 

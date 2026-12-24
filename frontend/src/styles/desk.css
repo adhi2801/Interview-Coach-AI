@@ -72,3 +72,18 @@
 @keyframes shape-open { from { transform: scale(0.2); opacity: 0; } }
 
 @media (max-width: 767px) { .answer-text { font-size: 1.1875rem; line-height: 1.75; } }
+
+/* Topic status, on the dark map and on paper alike. */
+.km-dot { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 999px; border: 2px solid transparent; }
+.km-dot--passed { background: #34d399; }
+.km-dot--gap { background: var(--hilite, #ffe14d); }
+.km-dot--locked { background: rgb(205 201 236 / 0.55); transform: scale(0.65); }
+.km-dot--open { border-color: rgb(205 201 236 / 0.75); }
+.km-dot--ready { border-color: #b7a6ff; box-shadow: 0 0 0 3px rgb(183 166 255 / 0.25); }
+.sheet-face .km-dot--passed { background: #0a7547; }
+.sheet-face .km-dot--gap { border-color: var(--ink); }
+.sheet-face .km-dot--locked { background: #8d8bae; }
+.sheet-face .km-dot--open { border-color: #77759a; }
+.sheet-face .km-dot--ready { border-color: #5a3fd6; }
+.sheet-face { color-scheme: light; }
+.km-dot--on-mark { background: var(--ink, #1b1938); }
