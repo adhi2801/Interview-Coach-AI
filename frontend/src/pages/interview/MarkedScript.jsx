@@ -1,73 +1,102 @@
-// The answer as a marked script: the question in the interviewer's voice
-// (serif), then what the candidate said, on a Stage sheet.
+// The answer as a marked exam script on paper: the question, what the
+// candidate said, the grader's marks on the words themselves, and their
+// notes in the margin on the same line, so feedback never has to be matched
+// up with the sentence it is about.
 //
-// `annotations` is for span-level marking ({ start, end, kind, note? }, see
-// segmentAnswer in debriefModel.js). The grader doesn't return spans yet,
-// so today it is absent and the answer shows unmarked: no pen marks are
-// ever drawn that the grader didn't make. The pen colour appears here only
-// when real marks exist.
-//
-// Marks are static (no stroke-drawing animation), so the sheet never
-// repaints after it appears.
+// `annotations` are span-level marks ({ start, end, kind, note? }, see
+// segmentAnswer in debriefModel.js). When the grader sent none, the sheet is
+// plain: no mark is ever drawn that the grader didn't make.
 
+import { useLayoutEffect, useRef, useState } from "react";
 import { ANNOTATION_KINDS, segmentAnswer } from "./debriefModel";
 
-const MARK_CLASS = {
-  good: "pen-line pen-under",
-  wrong: "pen-line pen-strike",
-  query: "script-query",
-};
+const GAP = 10;
 
-export default function MarkedScript({ question, answer, annotations }) {
-  const text = answer?.trim() || "";
+// Each note sits level with its mark, pushed down only as far as it must be
+// to clear the note above.
+function useNoteTops(bodyRef, notes, text) {
+  const [tops, setTops] = useState(null);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body || !notes.length) return undefined;
+    const place = () => {
+      const base = body.getBoundingClientRect().top;
+      let floor = 0;
+      const next = {};
+      for (const m of notes) {
+        const mark = body.querySelector(`[data-mark="${m.n}"]`);
+        const note = body.querySelector(`[data-note="${m.n}"]`);
+        const line = mark?.getClientRects()[0];
+        if (!line || !note) continue;
+        const top = Math.max(floor, line.top - base);
+        next[m.n] = top;
+        floor = top + note.offsetHeight + GAP;
+      }
+      next.height = floor;
+      setTops((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+    };
+    place();
+    document.fonts?.ready.then(place);
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(place);
+    ro.observe(body);
+    return () => ro.disconnect();
+  }, [bodyRef, notes, text]);
+  return tops;
+}
+
+export default function MarkedScript({ question, answer, annotations, corner, summary }) {
+  const raw = answer || "";
+  const lead = raw.length - raw.trimStart().length;
+  const text = raw.trim();
   const words = text ? text.split(/\s+/).length : 0;
-  const { segments, marks } = segmentAnswer(text, annotations);
+  // Offsets arrive against the answer as sent; the sheet shows it trimmed.
+  const shifted = lead && Array.isArray(annotations) ? annotations.map((a) => ({ ...a, start: a.start - lead, end: a.end - lead })) : annotations;
+  const { segments, marks } = segmentAnswer(text, shifted);
+  const notes = marks.filter((m) => m.note);
+  const bodyRef = useRef(null);
+  const tops = useNoteTops(bodyRef, notes, text);
 
   return (
-    <figure className="script overflow-hidden rounded-panel border border-line-2 bg-stage-1 shadow-card" aria-labelledby="script-title">
-      <div className="flex items-center justify-between gap-4 border-b border-line-1 px-5 py-3 text-[12.5px] text-ink-3">
-        <span id="script-title" className="text-ink-2">Your answer</span>
-        {words > 0 && <span className="font-mono tabular-nums">{words} {words === 1 ? "word" : "words"}</span>}
-      </div>
-
-      <div className="grid gap-6 px-5 pb-6 pt-5 md:px-7">
-        {question && (
-          <div>
-            <p className="text-[12px] text-ink-3">The question</p>
-            <p className="mt-1.5 text-pretty font-display text-[21px] leading-[1.3] text-ink-1 md:text-[23px]">{question}</p>
+    <figure className="sheet" aria-labelledby="script-title">
+      <div className="sheet-face px-5 pb-8 pt-6 sm:px-8 md:px-11 md:pb-11 md:pt-10">
+        <div className="flex items-start justify-between gap-5">
+          <div className="min-w-0 pt-1">
+            <p id="script-title" className="text-[14px] text-[color:var(--ink-soft)]">Your answer{words > 0 && `, ${words} ${words === 1 ? "word" : "words"}`}</p>
+            {question && <p className="mt-2 text-balance font-headline text-[24px] font-bold leading-[1.15] tracking-[-0.02em] md:text-[32px]">{question}</p>}
           </div>
-        )}
+          {corner}
+        </div>
 
-        <div>
-          {question && <p className="text-[12px] text-ink-3">What you said</p>}
+        <div ref={bodyRef} className={`relative mt-7 ${notes.length ? "md:pr-[15.5rem]" : ""}`} style={{ minHeight: tops?.height || undefined }}>
           {text ? (
-            <div tabIndex={0} role="region" aria-label="Your answer, full text" data-lenis-prevent
-              className="mt-1.5 max-h-[26rem] overflow-y-auto whitespace-pre-wrap rounded-sm text-[15.5px] leading-[1.8] text-ink-2">
+            <div tabIndex={0} role="region" aria-label="Your answer, full text" className="answer-text max-w-[66ch] whitespace-pre-wrap rounded-sm">
               {segments.map((s, i) => s.mark ? (
-                <span key={i} className={MARK_CLASS[s.mark.kind]}>
-                  <span className="sr-only">{`[mark ${s.mark.n}, ${ANNOTATION_KINDS[s.mark.kind].toLowerCase()}: `}</span>
+                <mark key={i} data-mark={s.mark.n} className={`mark mark-${s.mark.kind} text-inherit ${s.mark.kind === "query" ? "" : "bg-transparent"}`}>
+                  <span className="sr-only">{`[${ANNOTATION_KINDS[s.mark.kind].toLowerCase()}: `}</span>
                   {s.text}
                   <span className="sr-only">]</span>
-                  <sup aria-hidden="true" className="ml-0.5 font-sans text-[10px] font-semibold text-pen">{s.mark.n}</sup>
-                </span>
+                </mark>
               ) : <span key={i}>{s.text}</span>)}
             </div>
           ) : (
-            <p className="mt-1.5 text-[15px] text-ink-3">No answer was recorded.</p>
+            <p className="text-[16px] text-[color:var(--ink-soft)]">No answer was recorded.</p>
+          )}
+
+          {notes.length > 0 && (
+            <ol aria-label="Grader's margin notes" className="mt-6 grid gap-2.5 md:absolute md:inset-y-0 md:right-0 md:mt-0 md:block md:w-[13.5rem] sheet-margin pl-4">
+              {notes.map((m) => (
+                <li key={m.n} data-note={m.n} style={{ "--top": `${tops?.[m.n] ?? 0}px` }}
+                  className="hand text-[21px] leading-[1.15] md:absolute md:left-4 md:right-0 md:top-[var(--top)]">
+                  <span className="sr-only">{`${ANNOTATION_KINDS[m.kind]}: `}</span>{m.note}
+                </li>
+              ))}
+            </ol>
           )}
         </div>
 
-        {marks.some((m) => m.note) && (
-          <ol aria-label="Grader's margin notes" className="grid gap-2 border-t border-line-1 pt-4">
-            {marks.filter((m) => m.note).map((m) => (
-              <li key={m.n} className="flex gap-3">
-                <span className="mt-1 font-sans text-[11px] font-semibold tabular-nums text-pen">{m.n}</span>
-                <span className="font-display text-[18px] italic leading-snug text-pen">
-                  <span className="sr-only">{`${ANNOTATION_KINDS[m.kind]}: `}</span>{m.note}
-                </span>
-              </li>
-            ))}
-          </ol>
+        {summary && (
+          <p className="hand mt-8 max-w-[40ch] text-balance text-[25px] leading-[1.2] md:text-[29px]">{summary}</p>
         )}
       </div>
     </figure>

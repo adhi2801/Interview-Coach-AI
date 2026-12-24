@@ -4,6 +4,7 @@
    the font-preload plugin in vite.config.js. */
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono/index.css";
+@import "@fontsource-variable/bricolage-grotesque/index.css";
 @import "@fontsource/instrument-serif/latin-400.css";
 @import "@fontsource/instrument-serif/latin-400-italic.css";
 
@@ -36,6 +37,7 @@
      Night surfaces, four ink levels (all >= 4.5:1 on stage-2), the brand
      violet, and the grader's red pen: the pen marks answers and nothing
      else, so it always means "this is about what you said". */
+  --font-headline: "Bricolage Grotesque Variable", "Inter Variable", "Inter Fallback", ui-sans-serif, sans-serif;
   --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
 
   --color-stage-0: #050507;
