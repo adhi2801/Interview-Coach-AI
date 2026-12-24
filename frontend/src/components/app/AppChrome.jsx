@@ -58,7 +58,7 @@ export function AppHeader({ children, back }) {
               <ArrowLeft size={12} /> {back.label || "Back"}
             </button>
           )}
-          <button onClick={() => navigate("/")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
+          <button aria-label="InterviewCoach, go to Overview" onClick={() => navigate("/")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
             <Mark />
             <span className="hidden font-headline text-[18px] font-bold tracking-[-0.02em] sm:inline">InterviewCoach</span>
           </button>

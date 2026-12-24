@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-The ticks and this table are from the morning of 2026-12-24 and are out of date: much has been built since. Sections 23 to 25 are not in the table.
+The ticks and this table are from the morning of 2026-12-24 and are out of date: much has been built since. Sections 23 to 27 are not in the table.
 
 | Type | Total | Done | In progress | To do |
 |---|---|---|---|---|
@@ -326,3 +326,35 @@ Build first: 1, 10, the voice interviewer (72) and grader vs human scores (147).
 16. [ ] **N** BE · Every score stores its prompt and model version; prompts can be rolled back
 17. [ ] **N** BE · A second AI provider takes over when the first is down
 18. [ ] **N** INFRA · Real cost per interview, measured and published
+
+## 26. New technical features (added 2026-12-24 at the user's request)
+1. [ ] **N** AI · Interviewer as an agent with tools and saved state: a crash or refresh resumes mid-interview
+2. [ ] **N** AI · Code index for own-code interviews: parse the repo (tree-sitter), so questions cite real files and lines
+3. [ ] **N** AI · Question difficulty learned from answers (item response theory), not set by hand
+4. [ ] **N** AI · Knowledge tracing: estimated chance of knowing each topic, with forgetting over time
+5. [ ] **N** AI · New grader runs silently beside the old one on real answers before it replaces it
+6. [ ] **N** AI · Answers the grader is least sure about go first to human review
+7. [ ] **N** AI · Speech-to-text in the browser (WebGPU) option: audio never leaves the device
+8. [ ] **N** BE · Own code-running sandbox, replacing the rented Judge0; isolation tested by attack
+9. [ ] **N** BE · Sessions stored as an event log: any interview replays exactly
+10. [ ] **N** BE · Retry-safe requests (idempotency keys): a double click or retry never scores or charges twice
+11. [ ] **N** BE · Circuit breakers, with a failure test that switches off AI, Redis and the code runner in turn
+12. [ ] **N** BE · Feature flags with gradual rollout and instant switch-off
+13. [ ] **N** BE · MCP server: practise from Claude or a code editor
+14. [ ] **N** INFRA · Published reliability targets (uptime, p95) with error budgets
+
+## 27. Coding room, new features (added 2026-12-24 at the user's request)
+1. [ ] **N** AI · Live coding interviewer: watches the code change, asks why, reacts to the approach
+2. [ ] **N** FE · Step through your code: variables, arrays, trees and pointers drawn at each step
+3. [ ] **N** AI · Finds the smallest input that breaks your code, by testing it against the verified solution
+4. [ ] **N** BE · Measured growth: run at rising input sizes and plot time against size
+5. [ ] **N** FE · Coding replay: scrub through how the solution was written, with pauses and failed runs marked
+6. [ ] **N** AI · Plan first: explain the approach and edge cases before the editor unlocks (optional mode)
+7. [ ] **N** AI · Follow-up twists after a pass: less memory, streaming input, a million times more data
+8. [ ] **N** BE · Debugging round: a small multi-file project with failing tests to fix
+9. [ ] **N** BE · Build-a-feature round: extend an existing codebase over staged requirements
+10. [ ] **N** BE · SQL round on a real database, with the query plan shown
+11. [ ] **N** BE · Concurrency round: races and deadlocks found by repeated runs
+12. [ ] **N** BE · Machine-learning coding round: k-means, attention, metrics from scratch
+13. [ ] **N** AI · You write the tests: scored by how many planted bugs they catch
+14. [ ] **N** FE · Pattern trainer: name the technique before coding; missed patterns come back later
