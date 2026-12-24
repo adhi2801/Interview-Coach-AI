@@ -1,33 +1,44 @@
 // frontend/src/pages/landing/filmShapes.js
 //
-// Point clouds for the scroll film. Each "shot" is a set of N target points
-// (x, y in a unit box, y up) plus a palette index per point. The film's
-// particles morph shot-to-shot, so every shot must produce exactly N points.
+// Point clouds for the scroll film, in 3D. Each shape is N points
+// [x, y, z, colour]; the film's particles fly from one to the next, so every
+// shape has exactly N. Units: y runs -1..1 over the frame's height, z = 0 is
+// the plane the paper lies in, negative z is further away.
 //
-// Shots, in story order:
-//   0 voice  — a live voice meter: vertical bars under a speech envelope
-//   1 words  — the transcript: a phrase from the answer, rasterised to dots
-//   2 graph  — the 93-topic prerequisite graph, gaps in amber
-//   3 rings  — five score dimensions as concentric arcs
-//   4 climb  — the rating curve rising session over session
+//   0 voice  - rows of a sound wave receding into the distance (the shader
+//              moves them, see terrain() in filmRenderer.js)
+//   1 sheet  - the sheet of paper the words land on
+//   2 dust   - loose light drifting behind the sheet while it is marked
+//   3 graph  - the 93-topic prerequisite graph with one gap's chain lit
+//   4 climb  - the rating, session by session, as a ridge
 
 import { KNOWLEDGE_CATEGORIES } from "./content";
 
-// Palette indices (the shader holds the colours).
-export const PAL = {
-  indigo: 0,
-  lavender: 1,
-  emerald: 2,
-  amber: 3,
-  dim: 4,
-  white: 5,
-  violet: 6,
-  rose: 7,
-};
+export const PAL = { violet: 0, lavender: 1, green: 2, yellow: 3, dim: 4, white: 5, magenta: 6, coral: 7 };
+export const PALETTE_HEX = ["#8566ff", "#d9d2ff", "#3ddc9f", "#ffe14d", "#5646b8", "#ffffff", "#d45aa8", "#ff8a70"];
 
-export const PALETTE_HEX = ["#6366f1", "#c7d2fe", "#34d399", "#fbbf24", "#312e81", "#ffffff", "#a78bfa", "#fb7185"];
+// Where the gap's three topics sit on the stage, as fractions of its half
+// size. The labels are placed from the same numbers.
+export const CHAIN = [
+  { name: "Hash maps", x: -0.62, y: -0.5 },
+  { name: "Caching", x: 0.02, y: 0.02 },
+  { name: "Rate limiting", x: 0.56, y: 0.56 },
+];
 
-// Deterministic PRNG so shapes don't reshuffle on every resize.
+export const FILM_SCORES = [
+  ["Technical accuracy", 8.2],
+  ["Problem solving", 7.6],
+  ["Communication", 6.9],
+  ["Culture fit", 7.8],
+  ["Confidence", 6.4],
+];
+export const FILM_OVERALL = FILM_SCORES.reduce((sum, [, v]) => sum + v, 0) / FILM_SCORES.length;
+
+// The last step is what update_elo() gives for a 7.4 on a difficulty-4
+// question from 1284 (backend/engines/adaptive_difficulty.py).
+export const FILM_ELO = [1188, 1204, 1197, 1231, 1226, 1259, 1284, 1288];
+
+// Deterministic, so shapes don't reshuffle on a resize.
 function rng(seed) {
   let s = seed >>> 0;
   return () => {
@@ -39,223 +50,132 @@ function rng(seed) {
   };
 }
 
-// Fit a list of samples to exactly n points by cycling / subsampling.
+// Exactly n points, shuffled: any first part of the list is an even sample of
+// the whole shape, which lets the renderer draw fewer on a slow device.
 function fit(points, n, rand) {
-  const out = new Array(n);
-  if (!points.length) {
-    for (let i = 0; i < n; i++) out[i] = [0, 0, PAL.dim];
-    return out;
-  }
-  // Shuffle a copy so subsampling is uniform.
   const src = points.slice();
   for (let i = src.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [src[i], src[j]] = [src[j], src[i]];
   }
+  return Array.from({ length: n }, (_, i) => src[i % src.length]);
+}
+
+const inDisc = (rand, r) => {
+  const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r;
+  return [Math.cos(a) * d, Math.sin(a) * d];
+};
+
+// Rows from just in front of you to the horizon, each exactly as wide as the
+// frame at its distance. The voice peaks at the middle of the stage (x = 0).
+function voice(n, { aspect, cx }, rand) {
+  const rows = n > 5000 ? 34 : 26;
+  const cols = Math.ceil(n / rows);
+  const pts = [];
+  for (let r = 0; r < rows; r++) {
+    const z = 0.7 - (r / (rows - 1)) * 2.9;
+    const wide = ((2.6 - z) / 2.6) * aspect;
+    for (let c = 0; c < cols; c++) pts.push([(((c + 0.5) / cols * 2 - 1) * 1.08 - cx) * wide, 0, z, PAL.violet]);
+  }
+  return fit(pts, n, rand);
+}
+
+function sheet(n, { page }, rand) {
+  const { x, y, hw, hh } = page;
+  const pts = [];
+  const lines = 9;
+  while (pts.length < n) {
+    const k = rand();
+    if (k < 0.22) { // the edge
+      const t = rand() * 2 - 1, side = Math.floor(rand() * 4);
+      pts.push([x + (side < 2 ? t : side === 2 ? 1 : -1) * hw, y + (side < 2 ? (side ? 1 : -1) : t) * hh, 0, PAL.white]);
+    } else if (k < 0.62) { // lines of writing
+      const l = Math.floor(rand() * lines);
+      const len = l % 3 === 2 ? 0.55 : 0.86;
+      pts.push([x + (-0.86 + rand() * (len + 0.86)) * hw, y + (0.66 - (l / (lines - 1)) * 1.4) * hh + (rand() - 0.5) * 0.012, 0.01, PAL.lavender]);
+    } else pts.push([x + (rand() * 2 - 1) * hw, y + (rand() * 2 - 1) * hh, 0, PAL.dim]);
+  }
+  return fit(pts, n, rand);
+}
+
+function dust(n, { w, h, page }, rand) {
+  const pts = [];
   for (let i = 0; i < n; i++) {
-    const p = src[i % src.length];
-    // Repeats get a hair of jitter so they don't stack on one pixel.
-    const j = i >= src.length ? 0.006 : 0;
-    out[i] = [p[0] + (rand() - 0.5) * j, p[1] + (rand() - 0.5) * j, p[2]];
+    const a = rand() * Math.PI * 2;
+    const r = 1.02 + Math.pow(rand(), 1.7) * 1.1;
+    const c = rand();
+    pts.push([page.x + Math.cos(a) * r * Math.max(page.hw, w * 0.55), page.y + Math.sin(a) * r * Math.max(page.hh, h * 0.6), -0.15 - rand() * 1.3,
+      c < 0.5 ? PAL.dim : c < 0.78 ? PAL.violet : c < 0.92 ? PAL.magenta : PAL.lavender]);
   }
-  return out;
+  return pts;
 }
 
-// --- 0: voice meter -------------------------------------------------------
-function voice(n, w, h, rand) {
-  const bars = w > h ? 56 : 32;
-  const pts = [];
-  for (let b = 0; b < bars; b++) {
-    const t = b / (bars - 1);
-    const x = (t * 2 - 1) * w;
-    // Envelope of a spoken phrase: a few syllable bumps under a soft hull.
-    const env = 0.18 + 0.82 * Math.pow(Math.sin(Math.PI * t), 0.8) * (0.55 + 0.45 * Math.abs(Math.sin(t * 17.3 + 1.2)));
-    const bh = env * h * 0.62;
-    const per = Math.round(n / bars) + 4;
-    for (let k = 0; k < per; k++) {
-      const y = (rand() * 2 - 1) * bh;
-      const edge = Math.abs(y) > bh * 0.8;
-      pts.push([x + (rand() - 0.5) * (w / bars) * 0.35, y, edge ? PAL.lavender : PAL.indigo]);
-    }
-  }
-  return fit(pts, n, rand);
-}
-
-// --- 1: words -------------------------------------------------------------
-function words(n, w, h, rand, portrait) {
-  const lines = portrait ? ["token bucket", "per region"] : ["“a token bucket", "per region”"];
-  const cw = 1200;
-  const ch = 520;
-  const c = document.createElement("canvas");
-  c.width = cw;
-  c.height = ch;
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = "#fff";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  let size = 190;
-  ctx.font = `700 ${size}px Inter, ui-sans-serif, system-ui, sans-serif`;
-  const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
-  size = Math.floor(size * Math.min(1, (cw * 0.94) / widest));
-  ctx.font = `700 ${size}px Inter, ui-sans-serif, system-ui, sans-serif`;
-  lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * size * 1.08));
-  const data = ctx.getImageData(0, 0, cw, ch).data;
-  const pts = [];
-  const step = 4;
-  const accentLine = lines.length - 1;
-  for (let y = 0; y < ch; y += step) {
-    for (let x = 0; x < cw; x += step) {
-      if (data[(y * cw + x) * 4 + 3] > 140) {
-        const nx = (x / cw) * 2 - 1;
-        const ny = -((y / ch) * 2 - 1) * (ch / cw);
-        const onAccent = y > ch / 2 + (accentLine - (lines.length - 1) / 2) * size * 1.08 - size * 0.5;
-        pts.push([nx * w, ny * w, onAccent ? PAL.violet : PAL.white]);
-      }
-    }
-  }
-  return fit(pts, n, rand);
-}
-
-// --- 2: knowledge graph ---------------------------------------------------
-function statusColor(s) {
-  if (s === "passed") return PAL.emerald;
-  if (s === "gap") return PAL.amber;
-  return PAL.dim;
-}
-
-function graph(n, w, h, rand) {
+function graph(n, { w, h }, rand) {
   const cats = KNOWLEDGE_CATEGORIES;
-  const nodes = [];
-  const edges = [];
+  const nodes = [], edges = [];
+  const small = Math.min(w, h);
   cats.forEach((cat, ci) => {
     const a = (ci / cats.length) * Math.PI * 2 - Math.PI / 2;
-    const cx = Math.cos(a) * w * 0.62;
-    const cy = Math.sin(a) * h * 0.58;
+    const cx = Math.cos(a) * w * 0.82, cy = Math.sin(a) * h * 0.82, cz = -0.25 - 0.75 * Math.abs(Math.sin(a * 1.5 + 0.6));
     const first = nodes.length;
     cat.nodes.forEach((node, i) => {
-      // Golden-angle spiral inside the cluster.
-      const r = Math.sqrt((i + 0.6) / cat.nodes.length) * Math.min(w, h) * 0.3;
-      const t = i * 2.39996;
-      nodes.push({ x: cx + Math.cos(t) * r, y: cy + Math.sin(t) * r, c: statusColor(node.status), gap: node.status === "gap" });
+      const r = Math.sqrt((i + 0.6) / cat.nodes.length) * small * 0.36, t = i * 2.39996;
+      nodes.push({ x: cx + Math.cos(t) * r, y: cy + Math.sin(t) * r, z: cz + Math.sin(t * 1.7) * 0.28,
+        c: node.status === "passed" ? PAL.green : node.status === "gap" ? PAL.coral : PAL.dim });
       if (i > 0) edges.push([first + Math.floor(i / 2), first + i]);
     });
-    // Hub-to-hub links: domains depend on each other.
-    const nextFirst = first + cat.nodes.length;
     if (ci > 0) edges.push([first, first - cats[ci - 1].nodes.length]);
     if (ci === cats.length - 1) edges.push([first, 0]);
-    if (ci % 2 === 0 && ci + 2 < cats.length) edges.push([first + 1, nextFirst + cats[ci + 1].nodes.length + 1]);
   });
   const pts = [];
-  // Node blobs (gaps bigger), then edges as sparse dotted lines.
-  const nodeShare = Math.floor(n * 0.5);
-  const weights = nodes.map((nd) => (nd.gap ? 2.6 : 1));
-  const wsum = weights.reduce((s, x) => s + x, 0);
-  nodes.forEach((nd, i) => {
-    const k = Math.max(3, Math.round((nodeShare * weights[i]) / wsum));
-    const rad = (nd.gap ? 0.028 : 0.017) * Math.min(w, h) * 1.6;
-    for (let j = 0; j < k; j++) {
-      const a = rand() * Math.PI * 2;
-      const r = Math.sqrt(rand()) * rad;
-      pts.push([nd.x + Math.cos(a) * r, nd.y + Math.sin(a) * r, nd.c]);
+  const chainShare = Math.floor(n * 0.2), nodeShare = Math.floor(n * 0.42);
+  // The chain is the subject: dense, in the paper's plane, highlighter yellow.
+  const C = CHAIN.map((p) => ({ x: p.x * w, y: p.y * h }));
+  for (let i = 0; i < chainShare; i++) {
+    if (i % 2) {
+      const s = i % 4 === 1 ? 0 : 1, t = rand();
+      pts.push([C[s].x + (C[s + 1].x - C[s].x) * t, C[s].y + (C[s + 1].y - C[s].y) * t + (rand() - 0.5) * 0.008, 0, PAL.yellow]);
+    } else {
+      const p = C[(i / 2) % 3], [dx, dy] = inDisc(rand, small * 0.075);
+      pts.push([p.x + dx, p.y + dy, 0, PAL.yellow]);
     }
+  }
+  const per = Math.max(3, Math.round(nodeShare / nodes.length));
+  nodes.forEach((nd) => {
+    for (let j = 0; j < per; j++) { const [dx, dy] = inDisc(rand, small * 0.034); pts.push([nd.x + dx, nd.y + dy, nd.z, nd.c]); }
   });
-  const valid = edges.filter(([a, b]) => nodes[a] && nodes[b]);
-  const lens = valid.map(([a, b]) => Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y));
-  const lsum = lens.reduce((s, x) => s + x, 0) || 1;
-  const edgeShare = n - pts.length;
-  valid.forEach(([a, b], i) => {
-    const k = Math.max(2, Math.round((edgeShare * lens[i]) / lsum));
-    const A = nodes[a];
-    const B = nodes[b];
-    const c = A.gap || B.gap ? PAL.amber : PAL.indigo;
-    for (let j = 0; j < k; j++) {
-      const t = rand();
-      pts.push([A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t, c === PAL.amber && rand() < 0.5 ? PAL.dim : c]);
-    }
-  });
-  return fit(pts, n, rand);
-}
-
-// --- 3: score rings -------------------------------------------------------
-export const FILM_SCORES = [
-  ["Technical accuracy", 8.2],
-  ["Problem solving", 7.6],
-  ["Communication", 6.9],
-  ["Culture fit", 7.8],
-  ["Confidence", 6.4],
-];
-const RING_COLORS = [PAL.lavender, PAL.violet, PAL.indigo, PAL.emerald, PAL.rose];
-
-function rings(n, w, h, rand) {
-  const R = Math.min(w, h) * 0.98;
-  const radii = FILM_SCORES.map((_, i) => R * (1 - i * 0.16));
-  const arcs = FILM_SCORES.map(([, v], i) => ({ r: radii[i], sweep: (v / 10) * Math.PI * 2, c: RING_COLORS[i] }));
-  const total = arcs.reduce((s, a) => s + a.r * a.sweep, 0);
-  const trackShare = Math.floor(n * 0.14);
-  const pts = [];
-  arcs.forEach((a) => {
-    const k = Math.round(((n - trackShare) * a.r * a.sweep) / total);
-    for (let j = 0; j < k; j++) {
-      const t = (j / k) * a.sweep;
-      const ang = Math.PI / 2 - t; // clockwise from 12 o'clock
-      const rr = a.r + (rand() - 0.5) * R * 0.05;
-      pts.push([Math.cos(ang) * rr, Math.sin(ang) * rr, a.c]);
-    }
-  });
-  // Faint remainder of each track.
-  for (let j = 0; j < trackShare; j++) {
-    const a = arcs[j % arcs.length];
-    const t = a.sweep + rand() * (Math.PI * 2 - a.sweep);
-    const ang = Math.PI / 2 - t;
-    pts.push([Math.cos(ang) * a.r, Math.sin(ang) * a.r, PAL.dim]);
+  while (pts.length < n) {
+    const [a, b] = edges[Math.floor(rand() * edges.length)], A = nodes[a], B = nodes[b], t = rand();
+    pts.push([A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t, A.z + (B.z - A.z) * t, PAL.violet]);
   }
   return fit(pts, n, rand);
 }
 
-// --- 4: rating climb ------------------------------------------------------
-export const FILM_ELO = [1188, 1204, 1197, 1231, 1226, 1259, 1284, 1288];
-
-function climb(n, w, h, rand) {
-  const lo = Math.min(...FILM_ELO) - 20;
-  const hi = Math.max(...FILM_ELO) + 10;
-  const P = FILM_ELO.map((v, i) => [(i / (FILM_ELO.length - 1) * 2 - 1) * w, ((v - lo) / (hi - lo) * 2 - 1) * h * 0.8]);
+function climb(n, { w, h }, rand) {
+  const lo = Math.min(...FILM_ELO) - 16, hi = Math.max(...FILM_ELO) + 22;
+  const P = FILM_ELO.map((v, i) => [(i / (FILM_ELO.length - 1) * 2 - 1) * w * 0.92, ((v - lo) / (hi - lo) * 2 - 1) * h * 0.72]);
+  const at = (f) => { const i = Math.min(P.length - 2, Math.floor(f)), t = f - i; return [P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t]; };
+  const span = P.length - 1;
   const pts = [];
-  const lineShare = Math.floor(n * 0.42);
-  const segLens = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1]));
-  const L = segLens.reduce((s, x) => s + x, 0);
-  segLens.forEach((len, i) => {
-    const k = Math.round((lineShare * len) / L);
-    for (let j = 0; j < k; j++) {
-      const t = j / k;
-      pts.push([P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t + (rand() - 0.5) * 0.01, i === segLens.length - 1 ? PAL.emerald : PAL.lavender]);
-    }
-  });
-  // Session markers; the latest one big and bright.
   P.forEach((p, i) => {
     const last = i === P.length - 1;
-    const k = last ? 160 : 40;
-    const rad = (last ? 0.07 : 0.03) * Math.min(w, h);
-    for (let j = 0; j < k; j++) {
-      const a = rand() * Math.PI * 2;
-      const r = Math.sqrt(rand()) * rad;
-      pts.push([p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, last ? PAL.white : PAL.violet]);
+    for (let j = 0; j < (last ? n * 0.06 : n * 0.012); j++) {
+      const [dx, dy] = inDisc(rand, (last ? 0.085 : 0.034) * Math.min(w, h));
+      pts.push([p[0] + dx, p[1] + dy, 0.02, last ? PAL.yellow : PAL.white]);
     }
   });
-  // Soft fill under the curve.
-  const floor = -h * 0.95;
   while (pts.length < n) {
-    const x = (rand() * 2 - 1) * w;
-    const f = ((x / w + 1) / 2) * (P.length - 1);
-    const i = Math.min(P.length - 2, Math.floor(f));
-    const yTop = P[i][1] + (P[i + 1][1] - P[i][1]) * (f - i);
-    const y = floor + Math.pow(rand(), 1.8) * (yTop - floor);
-    pts.push([x, y, PAL.dim]);
+    const k = rand(), f = rand() * span, [x, y] = at(f);
+    if (k < 0.34) pts.push([x, y + (rand() - 0.5) * 0.012, 0, f > span - 1 ? PAL.yellow : PAL.white]);
+    else if (k < 0.82) { // the same line, again and again into the distance
+      const layer = 1 + Math.floor(rand() * 13);
+      pts.push([x, y - layer * 0.012, -layer * 0.13, layer < 5 ? PAL.lavender : PAL.violet]);
+    } else pts.push([x, y - Math.pow(rand(), 0.7) * (y + h * 0.95), 0, PAL.dim]);
   }
   return fit(pts, n, rand);
 }
 
-// Build every shot for a box of half-size (w, h) in GL units.
-export function buildShots(n, w, h, portrait) {
-  const rand = rng(1301);
-  return [voice(n, w, h, rand), words(n, w, h, rand, portrait), graph(n, w, h, rand), rings(n, w, h, rand), climb(n, w, h, rand)];
-}
+// box: { w, h } half size of the stage, { cx, aspect } where it sits in the
+// frame, and page: where the sheet of paper lies.
+export const SHAPES = [voice, sheet, dust, graph, climb];
+export const buildShape = (k, n, box) => SHAPES[k](n, box, rng(1301 + k * 97));

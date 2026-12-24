@@ -11,6 +11,7 @@ import { COMPANY_SIM_DATA, DEMO_KEYS } from "./content";
 import { cn } from "../../lib/utils";
 import { ease } from "../../lib/motion";
 import { useProblemCount } from "./liveCounts";
+import StudyPath from "./StudyPath";
 
 const DURATION = 7000;
 
@@ -22,7 +23,7 @@ const TABS = [
     label: "Adaptive interviewer",
     title: "Questions in their style.",
     body: "Seven company profiles and four interviewer personas shape every question. Scenarios are generated fresh for your role and rating, never a list you can memorise.",
-    tags: ["7 company profiles", "4 personas", "ELO-matched"],
+    tags: ["7 company profiles", "4 personas", "Matched to your rating"],
   },
   {
     id: "coding",
@@ -48,8 +49,8 @@ const TABS = [
     icon: Network,
     label: "Knowledge graph",
     title: "Know exactly what to study next.",
-    body: "A missed answer is traced back through 93 connected topics to the prerequisite you're actually missing, ordered by what your target company weighs most.",
-    tags: ["93 topics", "Prerequisite chains", "Company-weighted"],
+    body: "Miss a topic and you see everything it builds on, down to the one to start with. Gaps that matter more to your target company are marked more urgent.",
+    tags: ["93 connected topics", "The same graph the app uses", "Try it: pick another topic"],
   },
 ];
 
@@ -128,7 +129,7 @@ export default function FeatureTabs() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.45, ease: ease.expo }}
-            className="grid grid-cols-1 lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+            className={cn("grid grid-cols-1 lg:min-h-[560px]", tab.id === "graph" ? "lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.4fr)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]")}
           >
             <div className="flex flex-col justify-between p-6 sm:p-9 lg:p-12">
               <div>
@@ -143,7 +144,7 @@ export default function FeatureTabs() {
               {tab.id === "adaptive" && <AdaptiveDemo />}
               {tab.id === "coding" && <CodeDemo />}
               {tab.id === "voice" && <VoiceDemo />}
-              {tab.id === "graph" && <GraphDemo />}
+              {tab.id === "graph" && <StudyPath />}
             </div>
           </motion.div>
         </AnimatePresence>
@@ -165,7 +166,6 @@ function useTicker(stepMs, steps) {
 
 function AdaptiveDemo() {
   const n = useTicker(1700, DEMO_KEYS.length);
-  const sim = COMPANY_SIM_DATA[DEMO_KEYS[n]];
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex flex-wrap gap-1.5">
@@ -173,20 +173,21 @@ function AdaptiveDemo() {
           <span key={k} className={cn("rounded-full border px-3 py-1 text-[14px] transition-colors duration-300", i === n ? "border-white bg-white text-[#1b1938]" : "border-white/30 text-white")}>{k}</span>
         ))}
       </div>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={n}
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -12 }}
-          transition={{ duration: 0.35, ease: ease.expo }}
-          className="flex flex-1 flex-col justify-center rounded-xl bg-[#130c36] p-6 shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)] sm:p-9"
-        >
-          <p className="text-[14px] text-[#cdc9ec]">{sim.role.replace(" · ", ", ")}, {sim.persona}</p>
-          <p className="mt-3 text-[16px] leading-relaxed text-[#e3dffb]">{sim.context}</p>
-          <p className="mt-6 text-balance font-headline text-[24px] font-bold leading-[1.15] tracking-[-0.02em] text-white sm:text-[32px]">{sim.ask}</p>
-        </motion.div>
-      </AnimatePresence>
+      {/* Every scenario shares one cell, so the panel keeps the tallest one's
+          height and the page below never moves. */}
+      <div className="grid flex-1 rounded-xl bg-[#130c36] p-6 shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)] sm:p-9">
+        {DEMO_KEYS.map((k, i) => {
+          const sim = COMPANY_SIM_DATA[k];
+          const on = i === n;
+          return (
+            <div key={k} aria-hidden={!on} className={cn("col-start-1 row-start-1 flex flex-col justify-center transition-[opacity,transform,visibility] duration-300", on ? "delay-200" : "invisible translate-x-3 opacity-0")}>
+              <p className="text-[14px] text-[#cdc9ec]">{sim.role.replace(" · ", ", ")}, {sim.persona}</p>
+              <p className="mt-3 text-[16px] leading-relaxed text-[#e3dffb]">{sim.context}</p>
+              <p className="mt-6 text-balance font-headline text-[24px] font-bold leading-[1.15] tracking-[-0.02em] text-white sm:text-[32px]">{sim.ask}</p>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -212,10 +213,9 @@ function CodeDemo() {
           <span>solution.py</span><span className="text-emerald-300/80">Python 3.11</span>
         </div>
         <pre className="p-3 leading-[1.75] text-white/80">
-          {CODE.slice(0, lines).map((l, i) => (
-            <div key={i}><span className="mr-3 inline-block w-4 text-right text-white/50">{i + 1}</span>{l}</div>
+          {CODE.map((l, i) => (
+            <div key={i} className={cn(i >= lines && "invisible")}><span className="mr-3 inline-block w-4 text-right text-white/50">{i + 1}</span>{l}</div>
           ))}
-          {lines < CODE.length && <span className="inline-block h-[1em] w-[7px] translate-y-[2px] bg-indigo-400" />}
         </pre>
       </div>
       <div className="rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)] p-3">
@@ -262,59 +262,8 @@ function VoiceDemo() {
         {shown.split(/(\bum\b|\blike\b)/g).map((part, i) =>
           /^(um|like)$/.test(part) ? <mark key={i} className="bg-[#ffe14d] px-0.5 text-[#1b1938]">{part}</mark> : <span key={i}>{part}</span>
         )}
-        <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-rose-400" />
+        <span className="invisible">{TRANSCRIPT.slice(chars)}</span>
       </p>
-    </div>
-  );
-}
-
-// Real edges from the seeded prerequisite graph (seed_topics.py):
-// dynamic_programming <- recursion, complexity_analysis;
-// topological_sort <- graph_traversal <- graphs.
-const GRAPH = [
-  { id: "rec", label: "Recursion", x: 14, y: 16 },
-  { id: "cx", label: "Complexity analysis", x: 14, y: 44 },
-  { id: "dp", label: "Dynamic programming", x: 76, y: 30 },
-  { id: "graphs", label: "Graphs", x: 14, y: 76 },
-  { id: "bfs", label: "Graph traversal", x: 46, y: 88 },
-  { id: "topo", label: "Topological sort", x: 78, y: 70 },
-];
-const EDGES = [["rec", "dp"], ["cx", "dp"], ["graphs", "bfs"], ["bfs", "topo"]];
-const PATH = ["rec", "cx", "dp"];
-
-function GraphDemo() {
-  const n = useTicker(800, PATH.length + 3);
-  const lit = new Set(PATH.slice(0, Math.min(PATH.length, n)));
-  const byId = Object.fromEntries(GRAPH.map((g) => [g.id, g]));
-  return (
-    <div className="relative h-full min-h-[340px] rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)]">
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        {EDGES.map(([a, b]) => {
-          const on = lit.has(a) && lit.has(b);
-          return <line key={a + b} x1={byId[a].x} y1={byId[a].y} x2={byId[b].x} y2={byId[b].y} stroke={on ? "#818cf8" : "rgba(255,255,255,0.12)"} strokeWidth={on ? 0.6 : 0.3} vectorEffect="non-scaling-stroke" style={{ transition: "stroke 0.4s" }} />;
-        })}
-      </svg>
-      {GRAPH.map((g) => {
-        const on = lit.has(g.id);
-        const gap = g.id === "dp";
-        return (
-          // Right-hand nodes anchor on their right edge so long labels never
-          // run off a phone-width panel.
-          <div key={g.id} className={cn("absolute -translate-y-1/2", g.x > 60 ? "-translate-x-[88%]" : g.x < 20 ? "-translate-x-[20%]" : "-translate-x-1/2")} style={{ left: `${g.x}%`, top: `${g.y}%` }}>
-            <span
-              className={cn(
-                "block whitespace-nowrap rounded-md border px-2 py-1.5 text-[12px] transition-all duration-500 sm:px-2.5 sm:text-[14px]",
-                gap && on ? "border-amber-400/60 bg-amber-500/15 text-amber-200 shadow-[0_0_24px_rgba(245,158,11,0.35)]"
-                  : on ? "border-indigo-400/60 bg-indigo-500/15 text-indigo-100"
-                  : "border-white/10 bg-[#241a5c] text-[#cdc9ec]"
-              )}
-            >
-              {g.label}{gap && on ? " · gap" : ""}
-            </span>
-          </div>
-        );
-      })}
-      <p className="absolute bottom-2 left-3 text-[14px] text-[#cdc9ec]">Example study path</p>
     </div>
   );
 }
