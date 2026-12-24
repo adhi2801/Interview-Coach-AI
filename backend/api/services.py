@@ -15,6 +15,7 @@ from coding_engine import CodingEngine
 from engines.adaptive_difficulty import AdaptiveDifficultyEngine
 from engines.company_dna import CompanyDNAEngine
 from engines.knowledge_graph import KnowledgeGapGraph
+from engines.marking import AnswerMarker
 from engines.peer_comparison import PeerComparisonEngine
 from engines.replay_system import ReplaySystem
 from engines.scoring import MultiDimensionalScorer
@@ -34,6 +35,7 @@ login_throttle = LoginThrottle(redis_client)
 
 difficulty_engine = AdaptiveDifficultyEngine()
 scorer = MultiDimensionalScorer()
+marker = AnswerMarker()
 company_engine = CompanyDNAEngine()
 gap_engine = KnowledgeGapGraph()
 peer_engine = PeerComparisonEngine()

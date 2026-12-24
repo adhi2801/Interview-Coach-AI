@@ -135,7 +135,7 @@ function YourData() {
     <>
       <p className="max-w-xl text-[14px] leading-relaxed text-white/70">
         Download everything stored about you as one JSON file: your profile, every interview, answer and score, replays and
-        coding submissions. Voice is never stored; it is turned into text as you speak, so only the text is kept.
+        coding submissions. Voice is never stored; each recording is turned into text on the server, and only the text is kept.
       </p>
       <button type="button" onClick={download} disabled={state.busy}
         className="mt-5 flex items-center gap-2 glass-control rounded-lg px-4 py-2 text-[13.5px] text-white hover:bg-white/[0.06] disabled:opacity-50">

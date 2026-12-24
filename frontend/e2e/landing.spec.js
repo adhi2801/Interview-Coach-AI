@@ -11,7 +11,7 @@ test("the hero shows at once and the rest of the page loads by itself", async ({
   await expect(page.getByRole("heading", { level: 1 })).toContainText("A real interview.");
   await expect(page.getByRole("button", { name: /Try your first question/ })).toBeVisible();
   // No scrolling or clicking: the lower sections still mount.
-  for (const id of ["film", "demo", "features", "how", "graph"]) {
+  for (const id of ["film", "demo", "features", "proof", "graph"]) {
     await expect(page.locator(`#${id}`)).toHaveCount(1, { timeout: 8000 });
   }
 });

@@ -13,17 +13,18 @@
 //   Prompts    — sample questions drifting with scroll velocity
 //   FinalCta / Footer — a closing headline and a wordmark that fills in
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useInView, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
-import { ArrowRight, ArrowUpRight, BarChart3, BrainCircuit, Mic, Sparkles } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
+import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import DotField from "../../components/fx/DotField";
 import SplitReveal from "../../components/fx/SplitReveal";
+import LogoMark from "../../components/app/LogoMark";
 import Reveal from "../../components/fx/Reveal";
 import Magnetic from "../../components/fx/Magnetic";
 import { VelocityMarquee } from "../../components/fx/Effects";
 import { scrollToTarget } from "../../components/fx/SmoothScroll";
 import { cn } from "../../lib/utils";
-import { FRAME, Section } from "./blueprint";
+import { Band, HEADLINE, Section, WIDE } from "./blueprint";
 import { Label } from "./ScrambleLabel";
 import { ARCHITECTURE_CARDS, COMPANY_SIM_DATA, DEMO_KEYS, KNOWLEDGE_CATEGORIES, TOTAL_KG_NODES } from "./content";
 
@@ -38,135 +39,13 @@ function useSectionProgress(ref, offset) {
 
 /* ================================================================ How */
 
-const HOW = [
-  { icon: BrainCircuit, title: "Configure", body: "Pick a company, a role and how hostile the interviewer should be." },
-  { icon: Mic, title: "Execute", body: "Answer out loud with live coaching, or solve it in the sandboxed editor." },
-  { icon: BarChart3, title: "Diagnose", body: "Five scores, a rating change, and the exact prerequisite to study next." },
-];
-
-function ConfigurePreview({ on }) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (!on) return undefined;
-    const t = setInterval(() => setI((x) => (x + 1) % DEMO_KEYS.length), 1600);
-    return () => clearInterval(t);
-  }, [on]);
-  const d = COMPANY_SIM_DATA[DEMO_KEYS[i]];
-  const rows = [["Company", d.badge], ["Role", d.role], ["Persona", d.persona]];
-  return (
-    <div className="space-y-1.5 text-[12.5px]">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex items-center justify-between gap-3 border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5">
-          <span className="text-white/50">{k}</span>
-          <motion.span key={v} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="truncate text-white/85">{v}</motion.span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ExecutePreview({ on }) {
-  return (
-    <div className="border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
-      <div className="flex items-center justify-between text-[12px]">
-        <span className="flex items-center gap-1.5 text-rose-300"><span className="rec-dot h-1.5 w-1.5 rounded-full bg-rose-400" />Listening</span>
-        <span className="tabular-nums text-white/50">138 wpm · example</span>
-      </div>
-      <div className="mt-2 flex h-7 items-center gap-[3px]" aria-hidden="true">
-        {Array.from({ length: 30 }).map((_, k) => (
-          <span key={k} className="voice-bar w-[3px] rounded-full bg-indigo-400/80" style={{ animationDelay: `${(k * 97) % 900}ms`, animationPlayState: on ? "running" : "paused" }} />
-        ))}
-      </div>
-      <p className="mt-2 truncate font-mono text-[11px] text-white/60">
-        <span className="text-indigo-300">def</span> allow(user):<span className="caret ml-0.5 inline-block h-3 w-[2px] translate-y-[2px] bg-indigo-300" />
-      </p>
-    </div>
-  );
-}
-
-function DiagnosePreview({ progress }) {
-  const vals = [8.2, 7.6, 6.9, 7.8, 6.4];
-  return (
-    <div className="space-y-1.5">
-      <p className="text-[9.5px] text-white/50">Example scores</p>
-      {vals.map((v, k) => (
-        <Bar key={k} v={v} k={k} progress={progress} />
-      ))}
-    </div>
-  );
-}
-
-function Bar({ v, k, progress }) {
-  const scaleX = useTransform(progress, [0.55 + k * 0.05, 0.85 + k * 0.03], [0, v / 10], { clamp: true });
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-5 font-mono text-[10px] text-white/50">0{k + 1}</span>
-      <div className="h-1.5 flex-1 overflow-hidden bg-white/[0.06]">
-        <motion.div style={{ scaleX }} className="h-full origin-left bg-linear-to-r from-indigo-500 to-violet-300" />
-      </div>
-      <span className="w-7 text-right font-mono text-[10.5px] tabular-nums text-white/70">{v.toFixed(1)}</span>
-    </div>
-  );
-}
-
-export function How() {
-  const ref = useRef(null);
-  const progress = useSectionProgress(ref, ["start 75%", "end 55%"]);
-  const inView = useInView(ref, { amount: 0.2 });
-  const [step, setStep] = useState(-1);
-  useMotionValueEvent(progress, "change", (p) => {
-    const s = p < 0.08 ? -1 : p < 0.4 ? 0 : p < 0.7 ? 1 : 2;
-    setStep((x) => (x === s ? x : s));
-  });
-  const rail = useTransform(progress, [0.05, 0.95], [0, 1]);
-
-  return (
-    <Section id="how">
-      <div className="px-6 pb-10 pt-20 md:px-12">
-        <Label>How it works</Label>
-        <SplitReveal by="lines" className={H2}>Under five minutes, start to scored.</SplitReveal>
-      </div>
-      <div ref={ref} className="relative grid grid-cols-1 border-t border-white/[0.08] md:grid-cols-3">
-        {/* Rail: horizontal on desktop, vertical on phones */}
-        <div aria-hidden="true" className="absolute left-0 top-0 hidden h-px w-full bg-white/[0.06] md:block">
-          <motion.div style={{ scaleX: rail }} className="h-full origin-left bg-linear-to-r from-indigo-500 via-violet-400 to-emerald-300" />
-        </div>
-        <div aria-hidden="true" className="absolute left-6 top-0 h-full w-px bg-white/[0.06] md:hidden">
-          <motion.div style={{ scaleY: rail }} className="h-full w-full origin-top bg-linear-to-b from-indigo-500 via-violet-400 to-emerald-300" />
-        </div>
-        {HOW.map((h, i) => {
-          const on = step >= i;
-          return (
-            <div key={h.title} className={cn("relative flex flex-col py-10 pl-12 pr-6 md:px-10", i < 2 && "border-b border-white/[0.08] md:border-b-0 md:border-r")}>
-              <span aria-hidden="true" className={cn("absolute left-[21px] top-11 h-[7px] w-[7px] border transition-all duration-500 md:-top-[4px] md:left-10", on ? "border-indigo-300 bg-indigo-400 shadow-[0_0_14px_rgba(129,140,248,0.9)]" : "border-white/25 bg-[#050507]")} />
-              <div className="flex items-center justify-between">
-                <span className={cn("text-[13px] transition-colors duration-500", on ? "text-indigo-300" : "text-white/50")}>Step 0{i + 1}</span>
-                <h.icon size={18} className={cn("transition-colors duration-500", on ? "text-indigo-300" : "text-white/25")} />
-              </div>
-              <p className={cn("mt-10 text-2xl font-semibold tracking-[-0.03em] transition-colors duration-500", on ? "text-white" : "text-white/55")}>{h.title}</p>
-              <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-white/55">{h.body}</p>
-              <div className={cn("mt-8 transition-opacity duration-700", on ? "opacity-100" : "opacity-35")}>
-                {i === 0 && <ConfigurePreview on={inView && step === 0} />}
-                {i === 1 && <ExecutePreview on={inView && step === 1} />}
-                {i === 2 && <DiagnosePreview progress={progress} />}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Section>
-  );
-}
-
-/* ============================================================== Graph */
-
 const ALL_NODES = KNOWLEDGE_CATEGORIES.flatMap((c) => c.nodes);
 
 function chipClass(status, done) {
-  if (!done) return "border-white/[0.06] text-white/20";
-  if (status === "passed") return "border-emerald-400/25 text-emerald-200/90";
-  if (status === "gap") return "border-amber-400/40 bg-amber-500/10 text-amber-200 shadow-[0_0_18px_-6px_rgba(251,191,36,0.6)]";
-  return "border-white/10 text-white/50";
+  if (!done) return "border-white/15 text-[#a49fd0]";
+  if (status === "passed") return "border-emerald-300/50 bg-emerald-400/15 text-emerald-100";
+  if (status === "gap") return "border-[#ffe14d] bg-[#ffe14d] font-semibold text-[#1b1938]";
+  return "border-white/25 bg-white/5 text-[#cdc9ec]";
 }
 
 // A real chain from the seeded prerequisite graph (seed_topics.py):
@@ -174,7 +53,7 @@ function chipClass(status, done) {
 const TRACE = [
   { name: "Distributed Systems", note: "missed in your answer", status: "gap" },
   { name: "Concurrency", note: "prerequisite", status: "locked" },
-  { name: "Processes & Threads", note: "prerequisite · study first", status: "locked" },
+  { name: "Processes & Threads", note: "prerequisite, study this first", status: "locked" },
 ];
 
 export function Graph() {
@@ -194,35 +73,34 @@ export function Graph() {
 
   let idx = 0;
   return (
-    <Section id="graph">
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="border-b border-white/[0.08] lg:col-span-4 lg:border-b-0 lg:border-r">
-          <div className="px-6 py-16 md:px-10 lg:sticky lg:top-16">
-            <Label>The map</Label>
-            <SplitReveal by="lines" className="mt-6 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] md:text-5xl">
-              {`${TOTAL_KG_NODES} topics. Every prerequisite.`}
+    <Band id="graph">
+      <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <div className="px-5 pb-10 pt-20 sm:px-8 lg:sticky lg:top-16 lg:py-14 xl:pl-12">
+            <SplitReveal by="lines" className="text-balance font-headline text-[42px] font-extrabold leading-[0.96] tracking-[-0.04em] sm:text-[60px] xl:text-[68px]">
+              {TOTAL_KG_NODES} topics. Every prerequisite.
             </SplitReveal>
-            <p className="mt-5 text-[15px] leading-relaxed text-white/55">
-              Each answer is tagged against the graph. Gaps trace back to what you need first, so you never study the wrong thing.
+            <p className="mt-5 max-w-[44ch] text-[18px] leading-relaxed text-[#e3dffb]">
+              Each answer is tagged against the graph. Gaps trace back to what you need first, so you know where to start.
             </p>
-            <div className="mt-8 grid grid-cols-3 border border-white/[0.08]">
-              {[["Solid", tally.passed, "text-emerald-300", "bg-emerald-400"], ["Gaps", tally.gap, "text-amber-300", "bg-amber-400"], ["Not yet", tally.locked, "text-white/50", "bg-white/25"]].map(([k, v, c, dot], i) => (
-                <div key={k} className={cn("px-3 py-3", i < 2 && "border-r border-white/[0.08]")}>
-                  <p className={cn("text-3xl font-semibold tabular-nums tracking-[-0.04em]", c)}>{v}</p>
-                  <p className="mt-1 flex items-center gap-1.5 text-[12px] text-white/55"><span className={cn("h-1.5 w-1.5", dot)} />{k}</p>
+            <div className="mt-8 grid grid-cols-3 gap-3">
+              {[["Solid", tally.passed, "text-emerald-300", "bg-emerald-400"], ["Gaps", tally.gap, "text-[#ffe14d]", "bg-[#ffe14d]"], ["Not yet", tally.locked, "text-[#cdc9ec]", "bg-white/40"]].map(([k, v, c, dot]) => (
+                <div key={k} className={"rounded-xl bg-white/10 px-4 py-3"}>
+                  <p className={cn("font-headline text-[44px] font-extrabold leading-none tabular-nums tracking-[-0.04em]", c)}>{v}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-[14px] text-[#cdc9ec]"><span className={cn("h-1.5 w-1.5", dot)} />{k}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-[12px] text-white/50">
-              Scanned {done} / {TOTAL_KG_NODES} · example diagnostic
+            <p className="mt-2 text-[14px] text-[#cdc9ec]">
+              Scanned {done} of {TOTAL_KG_NODES}, example diagnostic
             </p>
 
             {/* Gap trace */}
             <div className="mt-8">
-              <p className="text-[12.5px] text-white/55">Gap trace</p>
+              <p className="text-[15px] text-[#cdc9ec]">Gap trace</p>
               <div className="relative mt-4 pl-6">
                 <span aria-hidden="true" className="absolute left-[3px] top-2 h-[calc(100%-16px)] w-px bg-white/[0.08]" />
-                <motion.span aria-hidden="true" style={{ scaleY: trace }} className="absolute left-[3px] top-2 h-[calc(100%-16px)] w-px origin-top bg-linear-to-b from-amber-400 to-indigo-400" />
+                <motion.span aria-hidden="true" style={{ scaleY: trace }} className="absolute left-[3px] top-2 h-[calc(100%-16px)] w-px origin-top bg-linear-to-b from-[#ffe14d] to-indigo-400" />
                 {TRACE.map((t, i) => (
                   <TraceStep key={t.name} t={t} i={i} progress={trace} />
                 ))}
@@ -230,23 +108,23 @@ export function Graph() {
             </div>
           </div>
         </div>
-        <div ref={chipsRef} className="grid grid-cols-1 sm:grid-cols-2 lg:col-span-8">
+        <div ref={chipsRef} className="grid grid-cols-1 content-start gap-x-8 gap-y-8 px-5 pb-20 sm:grid-cols-2 sm:px-8 lg:col-span-7 lg:py-16 xl:pr-12">
           {/* Phones: the tallies ride along with the chips. */}
-          <div className="sticky top-16 z-10 flex items-center justify-between gap-3 border-b border-white/[0.08] bg-[#050507]/92 px-6 py-3 text-[12.5px] backdrop-blur-sm sm:col-span-2 lg:hidden">
+          <div className="sticky top-16 z-10 flex items-center justify-between gap-3 -mx-5 border-y border-white/15 bg-[#1a1344] px-5 py-3 sm:-mx-8 sm:px-8 text-[15px] sm:col-span-2 lg:hidden">
             <span className="flex items-center gap-1.5 text-emerald-300"><span className="h-1.5 w-1.5 bg-emerald-400" />{tally.passed} solid</span>
-            <span className="flex items-center gap-1.5 text-amber-300"><span className="h-1.5 w-1.5 bg-amber-400" />{tally.gap} gaps</span>
-            <span className="tabular-nums text-white/55">{done}/{TOTAL_KG_NODES}</span>
+            <span className="flex items-center gap-1.5 text-[#ffe14d]"><span className="h-1.5 w-1.5 bg-[#ffe14d]" />{tally.gap} gaps</span>
+            <span className="tabular-nums text-[#cdc9ec]">{done}/{TOTAL_KG_NODES}</span>
           </div>
-          {KNOWLEDGE_CATEGORIES.map((cat, ci) => (
-            <div key={cat.title} className={cn("border-b border-white/[0.08] p-6", ci % 2 === 0 && "sm:border-r")}>
-              <p className="mb-3 text-[12.5px] text-white/50">
-                {cat.title} <span className="text-white/50">· {cat.nodes.length}</span>
+          {KNOWLEDGE_CATEGORIES.map((cat) => (
+            <div key={cat.title}>
+              <p className="mb-3 font-headline text-[19px] font-bold text-white">
+                {cat.title} <span className="font-medium text-[#cdc9ec]">{cat.nodes.length}</span>
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {cat.nodes.map((n) => {
                   const d = idx++ < done;
                   return (
-                    <span key={n.name} className={cn("border px-2 py-0.5 text-[11px] transition-[color,background-color,border-color,box-shadow] duration-500", chipClass(n.status, d))}>
+                    <span key={n.name} className={cn("rounded-md border px-2.5 py-1 text-[14px] transition-[color,background-color,border-color,box-shadow] duration-500", chipClass(n.status, d))}>
                       {n.name}
                     </span>
                   );
@@ -256,7 +134,7 @@ export function Graph() {
           ))}
         </div>
       </div>
-    </Section>
+    </Band>
   );
 }
 
@@ -265,9 +143,9 @@ function TraceStep({ t, i, progress }) {
   const x = useTransform(progress, [i * 0.3, i * 0.3 + 0.2], [-8, 0]);
   return (
     <motion.div style={{ opacity, x }} className="relative pb-4 last:pb-0">
-      <span aria-hidden="true" className={cn("absolute -left-6 top-1.5 h-[7px] w-[7px] border", t.status === "gap" ? "border-amber-300 bg-amber-400" : "border-indigo-300 bg-[#050507]")} />
-      <p className={cn("text-[15px] font-semibold tracking-[-0.01em]", t.status === "gap" ? "text-amber-200" : "text-white")}>{t.name}</p>
-      <p className="text-[12px] text-white/55">{i === 0 ? t.note : `← ${t.note}`}</p>
+      <span aria-hidden="true" className={cn("absolute -left-6 top-1.5 h-[7px] w-[7px] border", t.status === "gap" ? "border-[#ffe14d] bg-[#ffe14d]" : "border-indigo-300 bg-[#1a1344]")} />
+      <p className={cn("text-[18px] font-semibold tracking-[-0.01em]", t.status === "gap" ? "text-[#ffe14d]" : "text-white")}>{t.name}</p>
+      <p className="text-[14px] text-[#cdc9ec]">{i === 0 ? t.note : t.note}</p>
     </motion.div>
   );
 }
@@ -414,7 +292,7 @@ export function Stack() {
           <Sparkles size={13} /> Powered by Claude
         </span>
         <p className="text-sm leading-relaxed text-white/55">
-          Question generation and scoring run on Claude — disclosed on purpose, no “proprietary AI”. This codebase wraps it with rubric enforcement, company context and a prerequisite graph.
+          Question generation and scoring run on Claude, disclosed on purpose, no “proprietary AI”. This codebase wraps it with fixed scoring dimensions, company context and a prerequisite graph.
         </p>
       </div>
     </Section>
@@ -493,12 +371,12 @@ const PROMPTS = DEMO_KEYS.map((k) => ({ badge: COMPANY_SIM_DATA[k].badge, text: 
 
 function PromptCard({ p }) {
   return (
-    <div className="mr-4 w-[300px] shrink-0 whitespace-normal border border-white/[0.08] bg-[#07070b] p-5 md:w-[380px]">
-      <div className="flex items-center justify-between text-[12px]">
-        <span className="text-white/80">{p.badge}</span>
-        <span className="border border-indigo-400/30 bg-indigo-500/10 px-1.5 py-0.5 text-indigo-300">{p.persona}</span>
+    <div className="index-card mr-5 min-h-[12.5rem] w-[300px] shrink-0 whitespace-normal px-5 pb-5 pt-3 md:w-[400px]">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-headline text-[18px] font-bold">{p.badge}</span>
+        <span className="text-[14px] text-[#55537a]">{p.persona}</span>
       </div>
-      <p className="mt-3 line-clamp-3 text-[14px] leading-relaxed text-white/70">{p.text}</p>
+      <p className="mt-6 line-clamp-4 text-[17px] leading-normal">{p.text}</p>
     </div>
   );
 }
@@ -506,16 +384,16 @@ function PromptCard({ p }) {
 export function Prompts() {
   const half = Math.ceil(PROMPTS.length / 2);
   return (
-    <Section>
-      <div className="px-6 pb-8 pt-16 md:px-12">
-        <Label>Sample prompts</Label>
-        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/55">Example prompts from the seven company profiles. Real sessions generate a fresh scenario every time. Scroll faster and they move faster.</p>
+    <Band className="overflow-hidden">
+      <div className={cn(WIDE, "grid items-end gap-x-16 gap-y-5 pb-12 pt-20 md:pt-28 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]")}>
+        <SplitReveal by="lines" className={HEADLINE}>The kind of thing it asks.</SplitReveal>
+        <p className="max-w-[46ch] text-[18px] leading-relaxed text-[#e3dffb]">Example prompts from the seven company profiles. Real sessions generate a fresh scenario every time. Scroll faster and they move faster.</p>
       </div>
-      <div className="space-y-4 border-t border-white/[0.08] py-8 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+      <div className="-rotate-[1.2deg] space-y-5 pb-28 pt-6">
         <VelocityMarquee baseVelocity={-1.6}>{PROMPTS.slice(0, half).concat(PROMPTS.slice(0, half)).map((p, i) => <PromptCard key={i} p={p} />)}</VelocityMarquee>
         <VelocityMarquee baseVelocity={1.6}>{PROMPTS.slice(half).concat(PROMPTS.slice(half)).map((p, i) => <PromptCard key={i} p={p} />)}</VelocityMarquee>
       </div>
-    </Section>
+    </Band>
   );
 }
 
@@ -527,68 +405,58 @@ export function FinalCta({ onGetStarted }) {
   const scale = useTransform(scrollYProgress, [0, 1], [0.86, 1]);
   const opacity = useTransform(scrollYProgress, [0, 0.6], [0.2, 1]);
   return (
-    <Section innerClassName="overflow-hidden">
+    <Band className="overflow-hidden bg-[linear-gradient(120deg,#4a2fc4,#7434b8_55%,#a8327f)]">
       <div className="absolute inset-0">
-        <DotField cell={12} className="opacity-80" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,transparent,#050507_70%)]" />
+        <DotField cell={12} className="opacity-40 mix-blend-screen" />
+        <div className="absolute inset-0 bg-[radial-gradient(56rem_30rem_at_50%_50%,#5f31bd_40%,transparent_75%)]" />
       </div>
-      <div ref={ref} className="relative px-6 py-28 text-center md:py-40">
-        <Label className="justify-center">Your move</Label>
-        <motion.h2 style={{ scale, opacity }} className="mx-auto mt-8 max-w-4xl text-5xl font-semibold leading-[0.98] tracking-[-0.045em] will-change-transform md:text-8xl">
-          Stop reading.<br /><span className="text-iridescent">Start answering.</span>
+      <div ref={ref} className="relative px-5 py-28 text-center md:py-44">
+        <motion.h2 style={{ scale, opacity }} className="mx-auto max-w-6xl font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] will-change-transform sm:text-[92px] lg:text-[136px]">
+          Stop reading.<br />Start answering.
         </motion.h2>
-        <p className="mx-auto mt-6 max-w-md text-[17px] text-white/60">Free account, one real question. See how you actually do under pressure.</p>
+        <p className="mx-auto mt-8 max-w-[40ch] text-balance text-[20px] leading-relaxed text-white">One question, scored and marked by AI, with what to study next.</p>
         <div className="mt-10 flex justify-center">
           <Magnetic>
-            <button onClick={onGetStarted} className={cn("btn-liquid flex items-center gap-2 rounded-full px-9 py-4 text-sm font-semibold", FOCUS)}>
-              Try a free question <ArrowRight size={16} />
+            <button onClick={onGetStarted} className={cn("btn-liquid flex items-center gap-2 rounded-full px-10 py-5 text-[18px] font-semibold", FOCUS)}>
+              Try a free question <ArrowRight size={18} />
             </button>
           </Magnetic>
         </div>
+        <p className="mx-auto mt-6 w-fit text-[16px] text-white">No card. No account needed to start.</p>
       </div>
-    </Section>
+    </Band>
   );
 }
 
 /* ============================================================= Footer */
 
 export function Footer({ nav, onNavigatePrivacy, onNavigateTerms }) {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const clip = useTransform(scrollYProgress, (p) => {
-    const t = Math.min(1, Math.max(0, (p - 0.1) / 0.85));
-    return `inset(${((1 - t) * 100).toFixed(2)}% 0% 0% 0%)`;
-  });
   return (
-    <footer>
-      <div className={cn(FRAME, "grid grid-cols-1 gap-8 border-x border-t border-white/[0.08] px-6 py-12 md:grid-cols-4 md:px-10")}>
+    <footer className="bg-[#0d0926]">
+      <div className={cn(WIDE, "grid grid-cols-1 gap-8 py-16 md:grid-cols-4")}>
         <div className="md:col-span-2">
-          <p className="flex items-center gap-3 text-[15px] font-semibold">
-            <span className="grid h-7 w-7 place-items-center bg-white text-[10px] font-extrabold text-black">IC</span>
+          <p className="flex items-center gap-3 font-headline text-[22px] font-bold">
+            <LogoMark size={28} />
             InterviewCoach
           </p>
-          <p className="mt-3 max-w-sm text-sm text-white/50">Interview practice that asks what the company would ask, and scores you like the panel would.</p>
+          <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#cdc9ec]">AI interview practice. Company styles are our own profiles: not affiliated with, or endorsed by, any company named here.</p>
         </div>
-        <div className="space-y-2 text-[13px]">
-          <p className="text-white/50">Product</p>
-          {nav.length === 0 && <a href="/" className="block text-white/60 hover:text-white">Home</a>}
+        <div className="space-y-2 text-[16px]">
+          <p className="text-[#cdc9ec]">Product</p>
+          {nav.length === 0 && <a href="/" className="block text-white/85 hover:text-white">Home</a>}
           {nav.map((n) => (
-            <a key={n.id} href={`#${n.id}`} onClick={(e) => { e.preventDefault(); scrollToTarget(document.getElementById(n.id)); }} className="block text-white/60 hover:text-white">{n.label}</a>
+            <a key={n.id} href={`#${n.id}`} onClick={(e) => { e.preventDefault(); scrollToTarget(document.getElementById(n.id)); }} className="block text-white/85 hover:text-white">{n.label}</a>
           ))}
         </div>
-        <div className="space-y-2 text-[13px]">
-          <p className="text-white/50">More</p>
-          <a href="/about" className="block text-white/60 hover:text-white">How it's built</a>
-          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="block text-white/60 hover:text-white">GitHub</a>
-          <button onClick={() => onNavigatePrivacy?.()} className="block text-white/60 hover:text-white">Privacy</button>
-          <button onClick={() => onNavigateTerms?.()} className="block text-white/60 hover:text-white">Terms</button>
+        <div className="space-y-2 text-[16px]">
+          <p className="text-[#cdc9ec]">More</p>
+          <a href="/about" className="block text-white/85 hover:text-white">How it's built</a>
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="block text-white/85 hover:text-white">GitHub</a>
+          <button onClick={() => onNavigatePrivacy?.()} className="block text-white/85 hover:text-white">Privacy</button>
+          <button onClick={() => onNavigateTerms?.()} className="block text-white/85 hover:text-white">Terms</button>
         </div>
       </div>
-      <div ref={ref} className={cn(FRAME, "relative select-none overflow-hidden border-x border-t border-white/[0.08] px-4 pb-2 pt-8 md:px-8")} aria-hidden="true">
-        <p className="whitespace-nowrap text-center text-[clamp(44px,13.4vw,172px)] font-semibold leading-[0.85] tracking-[-0.06em] text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.14)]">InterviewCoach</p>
-        <motion.p style={{ clipPath: clip }} className="text-iridescent absolute inset-x-4 bottom-2 whitespace-nowrap text-center text-[clamp(44px,13.4vw,172px)] font-semibold leading-[0.85] tracking-[-0.06em] md:inset-x-8">InterviewCoach</motion.p>
-      </div>
-      <div className={cn(FRAME, "flex flex-col justify-between gap-2 border-x border-t border-white/[0.08] px-6 py-5 text-[12.5px] text-white/50 md:flex-row md:px-10")}>
+      <div className={cn(WIDE, "flex flex-col justify-between gap-2 pb-8 text-[15px] text-[#cdc9ec] md:flex-row")}>
         <p>© 2026 InterviewCoach</p>
         <p>Made by Adhiswauran</p>
       </div>

@@ -1,7 +1,7 @@
 // frontend/src/components/app/chrome-base.jsx
 //
 // The parts of the app frame that need no animation library: the chrome
-// context, focus ring, section list, IC mark, the glass-room backdrop and the
+// context, focus ring, section list, logo mark, the lit-room backdrop and the
 // page heading band (its entrance is a CSS animation, .page-intro-rise).
 // Signed-out pages (login, legal, about) import from here, so they never
 // download Motion; AppChrome.jsx re-exports all of it.
@@ -9,6 +9,8 @@
 import { createContext } from "react";
 import { cn } from "../../lib/utils";
 import { FRAME } from "./frame";
+import LogoMark from "./LogoMark";
+import "../../styles/desk.css";
 
 export const AppChromeContext = createContext({ user: null, onLogout: null, openPalette: null });
 
@@ -24,7 +26,7 @@ export const APP_NAV = [
 ];
 
 export function Mark({ className }) {
-  return <span className={cn("grid h-7 w-7 shrink-0 place-items-center bg-white text-[10px] font-extrabold text-black", className)}>IC</span>;
+  return <LogoMark size={28} className={cn("shrink-0", className)} />;
 }
 
 export function RoomBackdrop() {
@@ -33,7 +35,6 @@ export function RoomBackdrop() {
       <span className="room-light room-light--indigo" />
       <span className="room-light room-light--violet" />
       <span className="room-light room-light--teal" />
-      <div className={cn(FRAME, "room-pane relative h-full")} />
       <div className="room-grain" />
     </div>
   );
@@ -44,12 +45,12 @@ export function RoomBackdrop() {
 export function PageIntro({ title, subtitle, aside, children, className }) {
   return (
     <section className={cn("relative", className)}>
-      <div className={cn(FRAME, "relative border-b border-white/[0.07]")}>
-        <div className="relative flex flex-col gap-6 px-5 pb-9 pt-10 md:px-10 md:pt-12 lg:flex-row lg:items-end lg:justify-between">
+      <div className={cn(FRAME, "relative")}>
+        <div className="relative flex flex-col gap-6 px-5 pb-8 pt-10 md:px-8 md:pb-10 md:pt-14 lg:flex-row lg:items-end lg:justify-between">
           {/* The page's one entrance: the title surfaces from behind the glass. */}
           <div className="page-intro-rise min-w-0 max-w-3xl">
-            <h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.035em] text-white md:text-[44px]">{title}</h1>
-            {subtitle && <p className="mt-3 max-w-xl text-[15.5px] leading-relaxed text-white/60">{subtitle}</p>}
+            <h1 className="text-balance font-headline text-[42px] font-extrabold leading-[0.98] tracking-[-0.04em] text-white md:text-[68px]">{title}</h1>
+            {subtitle && <p className="mt-4 max-w-[58ch] text-pretty text-[17px] leading-relaxed text-[#e3dffb] md:text-[19px]">{subtitle}</p>}
           </div>
           {aside && <div className="shrink-0">{aside}</div>}
         </div>
@@ -72,8 +73,8 @@ export function Frame({ children, className, innerClassName }) {
 export function Stat({ value, label, className }) {
   return (
     <div className={cn("px-5 py-5 md:px-7", className)}>
-      <p className="text-3xl font-semibold tabular-nums tracking-[-0.04em] text-white md:text-4xl">{value}</p>
-      <p className="mt-1 text-[13px] text-white/55">{label}</p>
+      <p className="font-headline text-4xl font-extrabold tabular-nums tracking-[-0.04em] text-white md:text-5xl">{value}</p>
+      <p className="mt-1 text-[15px] text-[#cdc9ec]">{label}</p>
     </div>
   );
 }
