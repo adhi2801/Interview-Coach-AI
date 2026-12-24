@@ -6,7 +6,6 @@ import json as json_module
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
-from datetime import timedelta
 from functools import partial
 
 import anthropic
@@ -14,6 +13,7 @@ import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 
 import circuit_breaker
+import scoring_queue
 from ai_budget import AIBudgetExceeded, budget_left
 from api import services
 from api.deps import account_key, limiter, require_user_id
@@ -155,21 +155,11 @@ def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt)
     return response
 
 
-SCORING_JOB_TIMEOUT = timedelta(minutes=3)
-
-
-def _mark_job_failed(job_id: int, reason: str, retryable: bool = True):
-    with db_session() as db:
-        job = db.query(ScoringJob).filter(ScoringJob.id == job_id).first()
-        if job and job.status == "processing":
-            job.status = "failed"
-            job.result = {"error": reason, "retryable": retryable}
-            db.commit()
-
-
-def _report_stage(db, job_id: int, stage: str) -> None:
-    """Tells the waiting page how far the job is. Only while it is still running."""
-    db.query(ScoringJob).filter(ScoringJob.id == job_id, ScoringJob.status == "processing").update(
+def _report_stage(db, job_id: int, claim: str, stage: str) -> None:
+    """Tells the waiting page how far the job is. Only while this claim is still working on it."""
+    db.query(ScoringJob).filter(
+        ScoringJob.id == job_id, ScoringJob.status == "processing", ScoringJob.claim == claim,
+    ).update(
         {"result": {"stage": stage}}, synchronize_session=False)
     db.commit()
 
@@ -199,7 +189,15 @@ def _next_question(payload: SubmitAnswerRequest, question: str, answer: str, ove
     )
 
 
-def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: int):
+def run_scoring_job(job_id: int) -> None:
+    """Scores one queued answer, unless someone else already has it."""
+    work = scoring_queue.claim(job_id)
+    if work:
+        with scoring_queue.renewing(job_id, work.claim):
+            process_answer_scoring(job_id, SubmitAnswerRequest(**work.request), work.user_id, work.claim)
+
+
+def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: int, claim: str):
     """
     Runs in the background. Does all the heavy work — Claude scoring,
     gap detection, peer comparison, ELO update — without blocking
@@ -219,6 +217,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
     coding submission that finishes while this answer is being scored is
     built upon instead of silently overwritten with a stale value.
     """
+    fail = partial(scoring_queue.fail, job_id, claim_id=claim)
     with db_session() as db:
         try:
             # Ownership was already verified in /answer/submit; re-checked here
@@ -229,7 +228,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             ).first()
             user = db.query(User).filter(User.id == user_id).first()
             if not session_record or not user:
-                _mark_job_failed(job_id, "Session no longer exists")
+                fail("Session no longer exists")
                 return
             # Server-side values only. payload.elo / payload.difficulty are
             # client-supplied and must never feed the ELO formula or peer stats.
@@ -266,7 +265,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                 scores["score_confidence"]
             ) / 5, 1)
 
-            _report_stage(db, job_id, "scored")
+            _report_stage(db, job_id, claim, "scored")
 
             # Used only to pick the next question's difficulty; the persisted
             # value is recomputed below from the locked, current ELO.
@@ -300,11 +299,12 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             job = db.query(ScoringJob).filter(ScoringJob.id == job_id).with_for_update().first()
             if not user or not session_record or not job:
                 db.rollback()
-                _mark_job_failed(job_id, "Session no longer exists")
+                fail("Session no longer exists")
                 return
-            if job.status != "processing":
-                # Reported to the person as timed out, so they may have sent
-                # the answer again: finishing now would move the rating twice.
+            if job.status != "processing" or job.claim != claim:
+                # Reported to the person as timed out, so they may have sent the
+                # answer again, or taken over by another worker: finishing now
+                # would move the rating twice.
                 db.rollback()
                 logger.warning("scoring_job_finished_too_late", job_id=job_id)
                 return
@@ -327,6 +327,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             db.flush()  # assigns answer_record.id without committing
 
             job.status = "done"
+            job.payload = job.lease_until = None
             job.result = {
                 "scores": scores, "overall_score": overall, "gaps": gaps,
                 "peer_comparison": peer, "new_elo": new_elo,
@@ -356,19 +357,19 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
         except AIBudgetExceeded:
             db.rollback()
             logger.warning("scoring_job_budget_exceeded", job_id=job_id)
-            _mark_job_failed(job_id, AIBudgetExceeded.user_message, retryable=False)
+            fail(AIBudgetExceeded.user_message, retryable=False)
         except ScoringRefused:
             db.rollback()
             logger.warning("scoring_job_refused", job_id=job_id)
-            _mark_job_failed(job_id, ScoringRefused.user_message, retryable=False)
+            fail(ScoringRefused.user_message, retryable=False, refund=False)  # the model did read it
         except (circuit_breaker.CircuitOpen, anthropic.APIError) as e:
             db.rollback()
             logger.warning("scoring_job_ai_unavailable", job_id=job_id, error_type=type(e).__name__)
-            _mark_job_failed(job_id, circuit_breaker.ai.user_message)
+            fail(circuit_breaker.ai.user_message)
         except Exception as e:
             db.rollback()
             logger.error("scoring_job_failed", job_id=job_id, error=str(e), error_type=type(e).__name__)
-            _mark_job_failed(job_id, "Scoring failed")
+            fail("Scoring failed")
 
 
 @router.post("/answer/submit")
@@ -379,7 +380,7 @@ def submit_answer(payload: SubmitAnswerRequest, background_tasks: BackgroundTask
         if attempt.replay:
             return attempt.replay
         response = _queue_answer(payload, user_id, attempt)
-    background_tasks.add_task(process_answer_scoring, response["job_id"], payload, user_id)
+    background_tasks.add_task(run_scoring_job, response["job_id"])
     return response
 
 
@@ -405,9 +406,9 @@ def _queue_answer(payload: SubmitAnswerRequest, user_id: int, attempt: Attempt) 
         # Token budget check — separate from the request-count limiter above.
         # This catches the case where someone stays under 20 requests/minute
         # but pastes something huge into every single one.
-        charge_ai_call(user_id, payload.answer, payload.question, base=0)
+        charged = charge_ai_call(user_id, payload.answer, payload.question, base=0)
 
-        job = ScoringJob(session_id=payload.session_id, status="processing")
+        job = scoring_queue.new_job(payload.session_id, user_id=user_id, request=payload.model_dump(), charged=charged)
         db.add(job)
         db.flush()  # assigns the id
         response = {"job_id": job.id, "status": "processing"}
@@ -431,18 +432,14 @@ def get_scoring_status(job_id: int, user_id: int = Depends(require_user_id)):
         if job.status == "done":
             return {"status": "done", **job.result}
 
-        # A background task dies with its worker process (deploy, restart,
-        # OOM), leaving the job "processing" forever and the candidate
-        # polling a spinner that never resolves. Time it out.
-        if job.status == "processing" and job.created_at and utcnow() - job.created_at > SCORING_JOB_TIMEOUT:
-            # Conditional, so a job that finishes at this moment keeps its result.
-            db.query(ScoringJob).filter(ScoringJob.id == job_id, ScoringJob.status == "processing").update(
-                {"status": "failed", "result": {"error": "Scoring timed out"}}, synchronize_session=False)
-            db.commit()
+        # The sweeper ends late jobs too; this is for a poll that gets there first.
+        if job.status == "processing" and job.created_at and utcnow() - job.created_at > scoring_queue.GIVE_UP_AFTER:
+            if scoring_queue.fail(job_id, "Scoring timed out"):
+                logger.warning("scoring_job_timed_out", job_id=job_id)
+            db.rollback()
             db.refresh(job)
             if job.status == "done":
                 return {"status": "done", **job.result}
-            logger.warning("scoring_job_timed_out", job_id=job_id)
 
         response = {"status": job.status}
         if job.status == "processing" and job.result:

@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    Boolean, Column, Integer, String, Float, DateTime, JSON, Text, ForeignKey, UniqueConstraint, false,
+    Boolean, Column, Index, Integer, String, Float, DateTime, JSON, Text, ForeignKey, UniqueConstraint, false,
 )
 from sqlalchemy.orm import declarative_base, relationship
 from timeutil import utcnow
@@ -99,12 +99,19 @@ class CompanyTopicWeight(Base):
 
 class ScoringJob(Base):
     __tablename__ = "scoring_jobs"
+    __table_args__ = (Index("ix_scoring_jobs_status_created_at", "status", "created_at"),)
 
     id = Column(Integer, primary_key=True)
     session_id = Column(Integer, ForeignKey("sessions.id", ondelete="CASCADE"))
     status = Column(String, default="processing")  # processing | done | failed
     result = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=utcnow)
+    # The queue's part (scoring_queue.py). payload holds the submitted answer
+    # and is emptied when the job ends.
+    payload = Column(JSON(none_as_null=True), nullable=True)
+    attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    claim = Column(String(32), nullable=True)
+    lease_until = Column(DateTime, nullable=True)
 
 
 # ADD THESE THREE CLASSES to backend/models.py

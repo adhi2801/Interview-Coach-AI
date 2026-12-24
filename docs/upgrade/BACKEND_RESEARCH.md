@@ -72,3 +72,23 @@ What a failure means also changed. A sandbox that cannot run the code used to be
 - Percentiles are nearest-rank, computed in Python over at most 31 days, so the same code runs on Postgres and on the tests' SQLite.
 - Rows are written in the request, in one short transaction, and deleted after 90 days. That is a few milliseconds beside a call that takes seconds (an estimate, not measured).
 - Admin access is a list of account ids in `ADMIN_USER_IDS`. Emails were rejected because signup does not verify them. Unset means nobody.
+
+## 4. Scoring queue
+
+Read on 2026-12-24 as search summaries, not full pages.
+
+| Finding | Decision here |
+| --- | --- |
+| In-process background tasks die with the process ([FastAPI discussion](https://github.com/fastapi/fastapi/discussions/16297), community answers, not official documentation) | The job's row holds the submitted answer, so another process can score it |
+| PostgreSQL itself can be the queue ([Prisma](https://www.prisma.io/blog/you-dont-need-a-job-queue-postgres-already-has-skip-locked.md), July 2026; a database vendor) | No Celery and no new service. Jobs are few and long, and the database is already there |
+| `SKIP LOCKED` suits several consumers on a queue-like table ([PostgreSQL manual](https://www.postgresql.org/docs/current/sql-select.html)) | Not needed: a job is claimed by id with one conditional `UPDATE`, which only one worker can win |
+| A renewable lease shows that a worker has died; retries cannot undo effects outside the database ([write-up](https://blog.master.dev/?p=10923)) | 45 s lease, renewed every 15 s. Only the current claim may write the result, so a slow worker cannot score twice |
+
+Checked on PostgreSQL 16: 8 threads made 320 claims on 40 jobs, and each job was claimed once. A worker process was killed while holding a job, and the job was picked up after its lease ran out (2 s in the check). The migration ran up, down and up.
+
+Limits, stated plainly:
+
+- After a crash the person waits up to about 55 s more (lease plus one sweep), and the AI may be paid twice for that answer. A job is tried at most twice and ends after 3 minutes.
+- The first attempt still runs in the web process, so heavy load is not moved to another machine.
+- The lease, sweep and attempt numbers are judgement, not measured.
+- A failed job gives the daily allowance back, except when the model read the answer and declined to score it.
