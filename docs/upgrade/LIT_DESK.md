@@ -84,6 +84,19 @@ stroke of highlighter that is also the waiting text cursor. Geometry lives once 
 - **Motion:** written once on the landing page, repeated while a page loads, and the I blinks on hover and focus. Off with reduced motion.
 - Before this, the favicon and home-screen icons were still the React starter logo and the installed app was called "React App".
 
+## Landing feature demos (2026-12-24)
+The visitor does each one; nothing plays by itself, and the tabs stop advancing after the first click.
+
+| Tab | What happens | What is real |
+|---|---|---|
+| Interviewer | Pick a company, give one of three answers, the words you leaned on are highlighted and questioned | Written for the page, and it says so. The app writes its follow-up from your answer (`select_followup_question`) |
+| Coding | Edit and run a Two Sum that passes both samples and fails a hidden test | Real Python (MicroPython) in a worker, stopped after 3 s; about 230 KB, fetched when you reach for Run |
+| Voice | Answer out loud for up to 30 s: pace and fillers | The app's own counting rules, ported from `confidence_coach.py` and tested on the same sentences. The browser makes the text and may send sound to its maker; the page says so |
+| Graph | Pick a missed topic | The real prerequisite graph |
+
+Why hands-on: vendors report higher conversion for interactive demos than video, but independent tests are scarce [14], so no
+number from there is used as a target.
+
 ## Sources
 1. Piepenbrock, Mayr, Buchner: https://docserv.uni-duesseldorf.de/servlets/DerivateServlet/Derivate-31413
 2. While and Sarvghad 2024: https://arxiv.org/html/2409.10841v1
@@ -99,5 +112,6 @@ stroke of highlighter that is also the waiting text cursor. Geometry lives once 
 
 12. Luffarelli, Mukesh, Mahmood 2019, JMR 56(5): https://westminsterresearch.westminster.ac.uk/item/qqv8q/let-the-logo-do-the-talking-the-influence-of-logo-descriptiveness-on-brand-equity
 13. Henderson and Cote 1998, J. Marketing 62(2), doi 10.1177/002224299806200202
+14. Navattic, State of the Interactive Product Demo 2026 (vendor): https://navattic.com/report/state-of-the-interactive-product-demo-2026
 
 Read as abstracts and search summaries, not full papers.
