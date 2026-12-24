@@ -1,12 +1,13 @@
 // The interview room's top bar: who you're interviewing with, time left on
 // this question, where you are in the session, and the way out; then a
-// progress strip with one segment per question.
+// progress strip with one segment per question. Your rating waits for the
+// results: a number about you is no help while you are thinking.
 import { CheckCircle2 } from "lucide-react";
 import { Logo } from "../../components/app/LogoMark";
 import { TOTAL_NODES, formatTime } from "./constants";
 
 export default function InterviewHeader({
-  company, companyMeta, role, personaMeta, phase, timeLeft, questionNum, sessionElapsed, currentElo, onEndEarly,
+  company, companyMeta, role, personaMeta, phase, timeLeft, questionNum, onEndEarly,
 }) {
   const PersonaIcon = personaMeta.icon;
   return (
@@ -48,16 +49,6 @@ export default function InterviewHeader({
             <div className="flex items-center gap-2 hidden sm:flex">
               <span className="text-[#cdc9ec] text-[15px]">Question</span>
               <span className="text-[16px] font-semibold tabular-nums text-white">{questionNum} of {TOTAL_NODES}</span>
-            </div>
-            <div className="w-px h-4 bg-white/10 hidden xl:block" />
-            <div className="items-center gap-2 hidden xl:flex" title="Real time elapsed since this session started">
-              <span className="text-[#cdc9ec] text-[15px]">Session</span>
-              <span className="text-[16px] font-semibold tabular-nums text-[#e3dffb] tabular-nums">{formatTime(sessionElapsed)}</span>
-            </div>
-            <div className="w-px h-4 bg-white/10 hidden lg:block" />
-            <div className="items-center gap-2 hidden lg:flex">
-              <span className="text-[#cdc9ec] text-[15px]">Rating</span>
-              <span className="text-[16px] font-semibold tabular-nums text-slate-100 tabular-nums">{Math.round(currentElo)}</span>
             </div>
             <div className="w-px h-4 bg-white/10" />
             <button onClick={onEndEarly} className="text-[15px] text-[#e3dffb] hover:text-white rounded-full min-h-11 border border-white/30 px-4 hover:bg-white/10 transition-colors">

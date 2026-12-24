@@ -59,6 +59,13 @@ test("turning live coaching off in Settings hides it in the interview", async ({
   await page.goto("/setup");
   await page.getByRole("button", { name: "Start interview" }).click();
   await page.getByRole("button", { name: /Skip/ }).click();
-  await expect(page.getByText("Live coaching is off.")).toBeVisible();
+  const show = page.getByRole("button", { name: "Show live coaching" });
+  await expect(show).toBeVisible();
   await expect(page.getByText("Filler words", { exact: true })).toHaveCount(0);
+
+  // It can be brought back, and put away again, without leaving the room.
+  await show.click();
+  await expect(page.getByText("Filler words", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Hide live coaching" }).click();
+  await expect(show).toBeVisible();
 });

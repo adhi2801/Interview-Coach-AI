@@ -52,3 +52,16 @@ test("the topic map opens folded and unfolds on request", async ({ page, backend
   await page.getByRole("button", { name: "Show all 93 topics" }).click();
   await expect(topics).toHaveCount(93);
 });
+
+test("the interview room shows the time, the question and nothing about your rating", async ({ page, backend: _, signedIn: __ }) => {
+  await page.setViewportSize({ width: 1536, height: 730 });
+  await page.goto("/setup");
+  await page.getByRole("button", { name: "Start interview" }).click();
+  await page.getByRole("button", { name: /Skip/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("Time left")).toBeVisible();
+  await expect(page.getByText("1 of 5")).toBeVisible();
+  await expect(page.getByText(/Rating|L4 Band/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Submit answer/ })).toBeInViewport();
+  if (process.env.SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${process.env.SHOTS}/room.png` }); }
+});
