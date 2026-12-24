@@ -89,7 +89,7 @@ function Profile({ profile, onRename, onLogout }) {
               <span className="flex items-center gap-2 text-[17px] text-[#1b1938]">
                 {profile.name}
                 <button type="button" aria-label="Edit name" onClick={() => { setDraft(profile.name); setEditing(true); setState("idle"); }}
-                  className="p-1 text-[#55537a] hover:text-[#1b1938]"><Pencil size={13} /></button>
+                  className="-my-2 grid h-11 w-11 place-items-center text-[#55537a] hover:text-[#1b1938]"><Pencil size={16} /></button>
               </span>
             )}
             {state === "saved" && <span role="status" className="mt-1 block text-[15px] text-[#0a7547]">Saved.</span>}

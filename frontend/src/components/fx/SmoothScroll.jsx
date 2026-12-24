@@ -31,6 +31,14 @@ export function scrollToTarget(target, { offset = -88 } = {}) {
   }
 }
 
+// Smoothly scroll by an amount. Goes through Lenis when it is running: a native
+// scroll would fight a wheel movement that hasn't settled yet, and lose.
+export function scrollByAmount(by) {
+  const top = window.scrollY + by;
+  if (activeLenis) activeLenis.scrollTo(top, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  else window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+}
+
 // Scroll-triggered animations cache their start/end positions. Anything that
 // changes the page height afterwards (webfonts, data arriving, a panel
 // growing) leaves every trigger below it stale, which is how reveals end up

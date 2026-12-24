@@ -16,10 +16,10 @@ export default function About({ onGoBack, onNavigatePrivacy, onNavigateTerms }) 
       <SmoothScroll />
       <header className="sticky top-0 z-40 bg-[#17103d]">
         <div className={cn(FRAME, "flex h-16 max-w-[1400px] items-center justify-between px-5 md:px-8")}>
-          <button type="button" onClick={onGoBack} className={cn("flex items-center gap-3 rounded", FOCUS)}>
+          <button type="button" onClick={onGoBack} className={cn("flex min-h-11 items-center gap-3 rounded", FOCUS)}>
             <Logo />
           </button>
-          <button type="button" onClick={onGoBack} className={cn("flex items-center gap-1.5 text-[16px] text-[#e3dffb] transition-colors hover:text-white", FOCUS)}>
+          <button type="button" onClick={onGoBack} className={cn("flex min-h-11 items-center gap-1.5 text-[16px] text-[#e3dffb] transition-colors hover:text-white", FOCUS)}>
             <ArrowLeft size={16} aria-hidden="true" /> Back
           </button>
         </div>

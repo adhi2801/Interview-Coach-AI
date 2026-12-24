@@ -40,6 +40,7 @@ function useSectionProgress(ref, offset) {
 /* ================================================================ How */
 
 const ALL_NODES = KNOWLEDGE_CATEGORIES.flatMap((c) => c.nodes);
+const ORDER = new Map(ALL_NODES.map((n, i) => [n.name, i]));
 
 function chipClass(status, done) {
   if (!done) return "border-white/15 text-[#a49fd0]";
@@ -63,24 +64,30 @@ export function Graph() {
   }, [done]);
   const [topic, setTopic] = useState("Distributed Systems");
   const path = useMemo(() => studyPath(topic), [topic]);
+  // 93 buttons at once is a wall, so only the subjects on a path opened so
+  // far are shown until the visitor asks for the rest.
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(() => new Set(studyPath("Distributed Systems")));
+  const pick = (name) => { setTopic(name); setOpen((o) => new Set([...o, ...studyPath(name)])); };
+  const shown = KNOWLEDGE_CATEGORIES.filter((c) => all || c.nodes.some((n) => open.has(n.name)));
   // One tab stop for the whole map; the arrow keys walk it.
   const walk = (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const all = [...chipsRef.current.querySelectorAll("button")];
-    const next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+    const chips = [...chipsRef.current.querySelectorAll("button[data-topic]")];
+    if (!chips.includes(e.target)) return;
+    const next = chips[(chips.indexOf(e.target) + step + chips.length) % chips.length];
     next.focus();
-    setTopic(next.dataset.topic);
+    pick(next.dataset.topic);
   };
 
-  let idx = 0;
   return (
     <Band id="graph">
       <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="px-5 pb-10 pt-20 sm:px-8 lg:sticky lg:top-16 lg:py-14 xl:pl-12">
-            <SplitReveal by="lines" className="text-balance font-headline text-[42px] font-extrabold leading-[0.96] tracking-[-0.04em] sm:text-[60px] xl:text-[68px]">
+            <SplitReveal by="lines" className="text-balance font-headline text-[42px] font-extrabold leading-[0.96] tracking-[-0.04em] sm:text-[60px] lg:text-[clamp(44px,min(4vw,7.8vh),64px)]">
               {TOTAL_KG_NODES} topics. Every prerequisite.
             </SplitReveal>
             <p className="mt-5 max-w-[44ch] text-[18px] leading-relaxed text-[#e3dffb]">
@@ -118,16 +125,16 @@ export function Graph() {
             <span className="flex items-center gap-1.5 text-[#ffe14d]"><span className="h-1.5 w-1.5 bg-[#ffe14d]" />{tally.gap} gaps</span>
             <span className="tabular-nums text-[#cdc9ec]">{done}/{TOTAL_KG_NODES}</span>
           </div>
-          {KNOWLEDGE_CATEGORIES.map((cat) => (
+          {shown.map((cat) => (
             <div key={cat.title}>
               <p className="mb-3 font-headline text-[19px] font-bold text-white">
                 {cat.title} <span className="font-medium text-[#cdc9ec]">{cat.nodes.length}</span>
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {cat.nodes.map((n) => {
-                  const d = idx++ < done;
+                  const d = ORDER.get(n.name) < done;
                   return (
-                    <button key={n.name} type="button" data-topic={n.name} tabIndex={n.name === topic ? 0 : -1} aria-pressed={n.name === topic} onClick={() => setTopic(n.name)}
+                    <button key={n.name} type="button" data-topic={n.name} tabIndex={n.name === topic ? 0 : -1} aria-pressed={n.name === topic} onClick={() => pick(n.name)}
                       className={cn("rounded-md border px-2.5 py-1.5 text-[15px] transition-[color,background-color,border-color,box-shadow] duration-300 hover:border-white", chipClass(n.status, d),
                         n.name === topic ? "ring-2 ring-white ring-offset-2 ring-offset-[#1a1344]" : path.includes(n.name) && "!border-white !bg-[#f4f5fb] !font-semibold !text-[#1b1938]")}>
                       {n.name}
@@ -137,6 +144,11 @@ export function Graph() {
               </div>
             </div>
           ))}
+          {!all && (
+            <button type="button" onClick={() => setAll(true)} className={cn("min-h-12 justify-self-start rounded-full border border-white/35 px-6 text-[16px] font-semibold text-white transition-colors hover:border-white hover:bg-white/10 sm:col-span-2", FOCUS)}>
+              Show all {TOTAL_KG_NODES} topics
+            </button>
+          )}
         </div>
       </div>
     </Band>
@@ -369,7 +381,7 @@ export function FinalCta({ onGetStarted }) {
         <div className="absolute inset-0 bg-[radial-gradient(56rem_30rem_at_50%_50%,#5f31bd_40%,transparent_75%)]" />
       </div>
       <div ref={ref} className="relative px-5 py-28 text-center md:py-44">
-        <motion.h2 style={{ scale, opacity }} className="mx-auto max-w-6xl font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] will-change-transform sm:text-[92px] lg:text-[136px]">
+        <motion.h2 style={{ scale, opacity }} className="mx-auto max-w-6xl font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] will-change-transform sm:text-[92px] lg:text-[clamp(72px,min(7.6vw,15vh),136px)]">
           Stop reading.<br />Start answering.
         </motion.h2>
         <p className="mx-auto mt-8 max-w-[40ch] text-balance text-[20px] leading-relaxed text-white">One question, scored and marked by AI, with what to study next.</p>

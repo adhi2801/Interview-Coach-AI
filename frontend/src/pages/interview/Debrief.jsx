@@ -146,7 +146,7 @@ export default function Debrief({
         <Rise aria-labelledby="verdict" i={0} className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:items-end">
           <div>
             <p className="text-[15px] text-[#cdc9ec]">Question {questionNum} of {TOTAL_NODES}, {personaMeta.label.toLowerCase()} interviewer</p>
-            <h2 id="verdict" className="mt-2 text-balance font-headline text-[42px] font-extrabold leading-[0.98] tracking-[-0.035em] text-white md:text-[68px]">{verdict}</h2>
+            <h1 id="verdict" className="mt-2 text-balance font-headline text-[42px] font-extrabold leading-[0.98] tracking-[-0.035em] text-white md:text-[68px]">{verdict}</h1>
           </div>
           {showRating && <RatingLine currentElo={currentElo} newElo={newElo} band={eloBand} />}
         </Rise>

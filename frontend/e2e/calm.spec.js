@@ -1,0 +1,54 @@
+// The calm rules from docs/upgrade/PAGE_RESEARCH.md: nothing moves by itself
+// on working pages, the menu shows on laptops, the landing demo goes at the
+// visitor's pace, and the topic wall opens folded.
+import { test, expect } from "./fixtures";
+
+// Endless animations that are running on something visible.
+const endless = (page) => page.evaluate(() => document.getAnimations()
+  .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === Infinity)
+  .filter((a) => { const b = a.effect.target.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < innerHeight; })
+  .map((a) => a.animationName || "script"));
+
+test.describe("signed in", () => {
+  test.use({ history: "rich", viewport: { width: 1180, height: 800 } });
+
+  for (const path of ["/", "/setup", "/replay", "/study-plan", "/settings"]) {
+    test(`${path} stays still, with its menu visible on a laptop`, async ({ page, backend: _, signedIn: __ }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: "Knowledge graph", exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeHidden();
+      await expect.poll(() => endless(page)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1180);
+    });
+  }
+});
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1536, height: 730 }]) {
+  test(`the landing demo goes at the visitor's pace at ${viewport.width}px`, async ({ page, backend: _ }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.mouse.wheel(0, 300);
+    const demo = page.locator("#demo");
+    await demo.waitFor({ state: "attached" });
+    await demo.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 300); // still gliding when Next is pressed
+    const next = demo.getByRole("button", { name: "Next", exact: true });
+    for (const part of ["answer", "answer", "scores", "push"]) {
+      await next.click();
+      await expect(demo.locator(`[data-part="${part}"]`)).toBeInViewport({ ratio: 0.95 });
+    }
+    await expect(demo.getByText("7.5", { exact: true })).toBeVisible();
+    await expect(demo.getByRole("button", { name: "Start again" })).toBeVisible();
+  });
+}
+
+test("the topic map opens folded and unfolds on request", async ({ page, backend: _ }) => {
+  await page.goto("/");
+  await page.mouse.wheel(0, 300);
+  const topics = page.locator("#graph button[data-topic]");
+  await page.locator("#graph").waitFor({ state: "attached" });
+  expect(await topics.count()).toBeLessThan(40);
+  await page.getByRole("button", { name: "Show all 93 topics" }).click();
+  await expect(topics).toHaveCount(93);
+});
