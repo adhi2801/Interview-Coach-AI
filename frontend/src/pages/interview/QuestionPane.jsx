@@ -1,56 +1,45 @@
-import { Terminal } from "lucide-react";
 import { formatCategory } from "./constants";
 
-// Left pane: the scenario, constraints and the ask.
+// Above the sheet: the scenario, what is being asked (the largest thing on
+// the screen after your own words), and the constraints beside it.
 export default function QuestionPane({
   question, category, scenario, constraints, ask, personaMeta,
 }) {
+  const hasConstraints = Boolean(scenario) && constraints?.length > 0;
   return (
-    <div tabIndex={0} role="region" aria-label="Interview question" className="w-full lg:w-[30%] lg:h-full overflow-y-auto border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#07080f]/55 p-6 lg:p-8 flex flex-col shrink-0">
-      <div className="flex items-center gap-2 border-b border-white/[0.08] pb-3.5 mb-6">
-        <Terminal size={16} className="shrink-0" style={{ color: "var(--accent)" }} />
-        <h3 className="text-[14px] font-semibold text-white">The question</h3>
-        <span className="ml-auto text-[12.5px] text-white/55">
-          {formatCategory(category)}
-        </span>
-      </div>
-
-      {scenario ? (
-        <div className="flex-1 flex flex-col space-y-7">
-          <div>
-            <h4 className="mb-2 text-[12.5px] text-white/55">Context</h4>
-            <p className="text-sm text-slate-200 leading-[1.7] font-medium">{scenario}</p>
-          </div>
-
-          {constraints?.length > 0 && (
-            <div>
-              <h4 className="mb-2 text-[12.5px] text-white/55">Constraints</h4>
-              <ul className="space-y-3">
-                {constraints.map((c, i) => (
-                  <li key={i} className="text-sm text-slate-200 font-medium flex items-start gap-2.5 leading-[1.6]">
-                    <span className="w-1.5 h-1.5 rounded-full mt-2 shrink-0" style={{ background: "var(--accent)" }} />
-                    <span>{c}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {ask && (
-            <div
-              className="mt-auto pt-5 border-t rounded-xl p-4 -mx-1"
-              style={{ borderColor: "transparent", background: `rgba(var(--accent-rgb), 0.06)` }}
-            >
-              <h4 className="mb-1.5 px-1 text-[12.5px] font-medium" style={{ color: "var(--accent)" }}>
-                {personaMeta.askLabel}
-              </h4>
-              <p className="text-sm md:text-[15px] font-bold text-white leading-[1.7] px-1">{ask}</p>
-            </div>
+    <div tabIndex={0} role="region" aria-label="Interview question"
+      className="shrink-0 overflow-y-auto lg:max-h-[44%]">
+      <div className={`grid gap-x-12 gap-y-6 ${hasConstraints ? "xl:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-medium text-[#cdc9ec]">
+            {formatCategory(category)}<span className="sr-only"> question</span>
+          </h3>
+          {scenario ? (
+            <>
+              <p className="mt-2 max-w-[74ch] text-pretty text-[16px] leading-relaxed text-[#e3dffb] md:text-[17px]">{scenario}</p>
+              {ask && (
+                <div className="mt-4">
+                  <h4 className="text-[15px] font-medium" style={{ color: "color-mix(in oklab, var(--accent) 60%, white)" }}>{personaMeta.askLabel}</h4>
+                  <p className="mt-1 max-w-[38ch] text-pretty font-headline text-[25px] font-bold leading-[1.14] tracking-[-0.025em] text-white md:text-[32px]">{ask}</p>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="mt-2 max-w-[38ch] text-pretty font-headline text-[25px] font-bold leading-[1.14] tracking-[-0.025em] text-white md:text-[32px]">{question}</p>
           )}
         </div>
-      ) : (
-        <p className="text-sm md:text-[15px] text-slate-200 leading-[1.7] font-medium">{question}</p>
-      )}
+
+        {hasConstraints && (
+          <div className="xl:border-l xl:border-white/20 xl:pl-6">
+            <h4 className="text-[15px] font-medium text-[#cdc9ec]">Constraints</h4>
+            <ul className="mt-2 grid gap-2.5">
+              {constraints.map((c, i) => (
+                <li key={i} className="text-[16px] font-medium leading-snug text-white">{c}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

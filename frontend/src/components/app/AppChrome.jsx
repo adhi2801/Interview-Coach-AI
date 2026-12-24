@@ -1,12 +1,12 @@
 // frontend/src/components/app/AppChrome.jsx
 //
 // The frame every signed-in page shares:
-//   AppHeader        — the bar: IC mark, the six sections in plain words
+//   AppHeader        — the bar: logo, the six sections in plain words
 //                      with the current one marked, rating, account menu
 //   PageIntro        — the page's heading band: title, one sentence and an
 //                      optional aside (usually the page's main action)
-//   RoomBackdrop     — the glass room: slow soft light behind one frosted
-//                      pane that runs the full height of the page column
+//   RoomBackdrop     — the lit room: slow, soft coloured light behind
+//                      everything
 //
 // Pages get the user, logout and the command palette from AppChromeContext
 // (provided once in App), so no page has to thread new props.
@@ -35,17 +35,17 @@ export function AppHeader({ children, back }) {
   const elo = user?.elo_rating != null ? Math.round(user.elo_rating) : null;
 
   return (
-    <header className="nav-glass sticky top-0 z-50 border-b border-white/[0.08]">
-      <nav aria-label="App" className={cn(FRAME, "flex h-16 items-center justify-between gap-4 px-4 md:px-5")}>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#17103d]">
+      <nav aria-label="App" className={cn(FRAME, "flex h-16 items-center justify-between gap-4 px-4 md:px-8")}>
         <div className="flex min-w-0 items-center gap-3">
           {back && (
-            <button onClick={back.onClick} className={cn("mr-1 flex items-center xl:hidden gap-1.5 glass-control rounded-lg px-2.5 py-1.5 text-[13px] text-white/70 transition-colors hover:border-white/30 hover:text-white", FOCUS)}>
+            <button onClick={back.onClick} className={cn("mr-1 flex items-center xl:hidden gap-1.5 glass-control rounded-lg px-2.5 py-1.5 text-[14px] text-white/70 transition-colors hover:border-white/30 hover:text-white", FOCUS)}>
               <ArrowLeft size={12} /> {back.label || "Back"}
             </button>
           )}
           <button onClick={() => navigate("/")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
             <Mark />
-            <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">InterviewCoach</span>
+            <span className="hidden font-headline text-[18px] font-bold tracking-[-0.02em] sm:inline">InterviewCoach</span>
           </button>
         </div>
 
@@ -57,11 +57,11 @@ export function AppHeader({ children, back }) {
                 <button
                   onClick={() => navigate(n.to)}
                   aria-current={on ? "page" : undefined}
-                  className={cn("whitespace-nowrap text-[14px] transition-colors", on ? "text-white" : "text-white/60 hover:text-white", FOCUS)}
+                  className={cn("whitespace-nowrap text-[15px] font-medium transition-colors", on ? "text-white" : "text-[#cdc9ec] hover:text-white", FOCUS)}
                 >
                   {n.label}
                 </button>
-                {on && <motion.span layoutId="app-nav-mark" className="absolute -bottom-[22px] left-0 h-px w-full bg-indigo-400" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                {on && <motion.span layoutId="app-nav-mark" className="absolute -bottom-[22px] left-0 h-[3px] w-full rounded-full bg-[#ffe14d]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
               </li>
             );
           })}
@@ -70,17 +70,17 @@ export function AppHeader({ children, back }) {
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
           {children}
           {openPalette && (
-            <button onClick={openPalette} className={cn("hidden items-center gap-2 glass-control rounded-lg px-2.5 py-1.5 text-[13px] text-white/60 transition-colors hover:border-white/30 hover:text-white lg:flex", FOCUS)}>
-              <Search size={13} aria-hidden="true" /> Search <kbd className="font-mono text-[11.5px] text-white/50">{MOD_KEY}+K</kbd>
+            <button onClick={openPalette} className={cn("hidden items-center gap-2 glass-control rounded-lg px-2.5 py-1.5 text-[14px] text-[#cdc9ec] transition-colors hover:border-white/30 hover:text-white lg:flex", FOCUS)}>
+              <Search size={13} aria-hidden="true" /> Search <kbd className="font-sans text-[13px] text-[#cdc9ec]">{MOD_KEY}+K</kbd>
             </button>
           )}
           {elo != null && (
-            <span className="hidden items-center gap-1.5 px-1 text-[13px] text-white/60 sm:flex">
+            <span className="hidden items-center gap-1.5 px-1 text-[14px] text-[#cdc9ec] sm:flex">
               Rating <span className="text-[14px] font-semibold tabular-nums text-white">{elo.toLocaleString("en-US")}</span>
             </span>
           )}
           <div className="relative">
-            <button onClick={() => setMenu((m) => !m)} aria-label="Account menu" className={cn("grid h-8 w-8 place-items-center glass-control rounded-lg bg-white/[0.06] text-[13px] font-semibold text-white hover:bg-white/[0.1]", FOCUS)}>
+            <button onClick={() => setMenu((m) => !m)} aria-label="Account menu" className={cn("grid h-9 w-9 place-items-center glass-control rounded-lg bg-white/[0.06] text-[14px] font-semibold text-white hover:bg-white/[0.1]", FOCUS)}>
               {user?.name?.charAt(0)?.toUpperCase() || "U"}
             </button>
             <AnimatePresence>
@@ -94,7 +94,7 @@ export function AppHeader({ children, back }) {
                 >
                   <div className="border-b border-white/[0.06] px-3 py-3">
                     <p className="truncate text-sm font-semibold text-white">{user?.name || "Candidate"}</p>
-                    <p className="truncate text-[13px] text-white/55">{user?.is_guest ? "Guest: kept for 7 days" : user?.email || ""}</p>
+                    <p className="truncate text-[14px] text-[#cdc9ec]">{user?.is_guest ? "Guest: kept for 7 days" : user?.email || ""}</p>
                   </div>
                   {user?.is_guest && (
                     <button onClick={() => navigate("/settings#profile")} className="w-full px-3 py-2.5 text-left text-[14px] font-medium text-indigo-200 hover:bg-white/[0.04]">Keep your progress</button>
@@ -109,7 +109,7 @@ export function AppHeader({ children, back }) {
               )}
             </AnimatePresence>
           </div>
-          <button onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={cn("grid h-8 w-8 place-items-center glass-control rounded-lg text-white/70 xl:hidden", FOCUS)}>
+          <button onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={cn("grid h-9 w-9 place-items-center glass-control rounded-lg text-white/70 xl:hidden", FOCUS)}>
             {open ? <X size={15} /> : <Menu size={15} />}
           </button>
         </div>
@@ -131,7 +131,7 @@ export function AppHeader({ children, back }) {
                 return (
                   <li key={n.to} className={cn("border-b border-white/[0.06]", i % 2 === 0 && "border-r sm:border-r-0", "sm:[&:not(:nth-child(3n))]:border-r")}>
                     <button onClick={() => navigate(n.to)} aria-current={on ? "page" : undefined} className={cn("flex w-full items-center gap-2 px-5 py-4 text-left text-[15px]", on ? "text-white" : "text-white/65")}>
-                      <span className={cn("h-1.5 w-1.5", on ? "bg-indigo-400" : "bg-white/20")} /> {n.label}
+                      <span className={cn("h-1.5 w-1.5", on ? "bg-[#ffe14d]" : "bg-white/20")} /> {n.label}
                     </button>
                   </li>
                 );

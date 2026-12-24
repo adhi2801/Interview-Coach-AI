@@ -20,7 +20,7 @@ const STAGGER = 0.08; // seconds between words
 // opacity = dim + (1 - dim) * clamp((p * t - stagger * i) / word, 0, 1)
 const FILL = `clamp(var(--dim), calc(var(--dim) + (1 - var(--dim)) * (var(--p) * var(--t) - ${STAGGER} * var(--i)) / ${WORD}), 1)`;
 
-export default function ScrollFillText({ text, className, as: Tag = "p", dim = 0.16, accentWords = [] }) {
+export default function ScrollFillText({ text, className, as: Tag = "p", dim = 0.16, accentWords = [], accentClassName = "text-indigo-300" }) {
   const ref = useRef(null);
   const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
   const accents = useMemo(() => new Set(accentWords.map((w) => w.toLowerCase())), [accentWords]);
@@ -52,7 +52,7 @@ export default function ScrollFillText({ text, className, as: Tag = "p", dim = 0
         <span
           key={i}
           aria-hidden="true"
-          className={accents.has(w.replace(/[.,!?]/g, "").toLowerCase()) ? "text-indigo-300" : undefined}
+          className={accents.has(w.replace(/[.,!?]/g, "").toLowerCase()) ? accentClassName : undefined}
           style={{ "--i": i, opacity: FILL }}
         >
           {w}

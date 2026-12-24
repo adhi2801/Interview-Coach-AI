@@ -77,12 +77,12 @@ export const IDE_SNIPPETS = {
 export const DEMO_KEYS = ['google', 'meta', 'amazon', 'microsoft', 'apple', 'netflix', 'startup'];
 
 export const LIVE_DEMO_QUESTIONS = {
-  google: "Design a globally distributed rate limiter capable of handling 100M+ RPS burst traffic across 5 continents. Walk through your token bucket implementation and how you'd handle consistency under regional partition.",
-  meta: "We are launching a new real-time reaction feature for Instagram Live Video. You need to support 2 billion concurrent connections. Design the real-time fanout architecture.",
-  amazon: "You are architecting the checkout service for Prime Day. Traffic is expected to spike to 500k RPS in the first minute of the sale. Explain how you'd ensure no customer carts are lost during a regional outage.",
-  microsoft: "We are redesigning the real-time collaborative document editor for Word Online to support enterprise compliance standards. Walk through your conflict resolution strategy for offline edits.",
-  apple: "You need to architect a secure, zero-trust telemetry sync across millions of on-device secure enclaves, with no plaintext data ever leaving the device.",
-  netflix: "You are designing Netflix's multi-region video streaming CDN topology with active-active chaos resiliency. If US-EAST-1 goes dark, how does traffic reroute automatically?",
+  google: "Design a rate limiter for an API that takes bursts of a million requests a second across five regions. How do the limits stay roughly right when one region is cut off from the rest?",
+  meta: "A celebrity goes live and five million people start sending reactions. Design how those reactions reach every viewer within a second, without melting the broadcaster's shard.",
+  amazon: "Checkout traffic jumps twentyfold in the first minute of Prime Day, and then a region fails. How do you make sure nobody loses the cart they were about to pay for?",
+  microsoft: "Two people edit the same paragraph of a shared document on a plane, then land and reconnect. Walk through how their edits merge, and what each of them sees.",
+  apple: "Collect usage statistics from millions of phones without any single person's data being readable on the server. What do you compute on the device, and what do you send?",
+  netflix: "A whole cloud region goes dark at 9 pm on a Friday. Walk through what happens to the people who were halfway through an episode, second by second.",
   startup: "You're the only backend engineer. Design a multi-tenant SaaS billing system — subscriptions, usage metering, payment integration, and idempotent payment retries — that you can ship in two weeks."
 };
 
@@ -105,13 +105,13 @@ export const COMPANY_SIM_DATA = {
     role: "Distributed Systems Eng · L5",
     persona: "Socratic",
     category: "System Design",
-    context: "You are designing a globally distributed rate limiter capable of handling 100 million RPS burst traffic across 5 continents.",
+    context: "Your public API takes bursts of a million requests a second across five regions, and every customer has a per-second quota.",
     constraints: [
-      "Must enforce strict global consistency within a 10ms P99 latency SLA",
-      "Cannot use more than O(k) auxiliary memory per node",
-      "Must handle network partitions without dropping legitimate requests",
+      "The check may add at most 5 ms at p99",
+      "Memory per node stays flat as customers grow",
+      "A cut-off region must keep serving its customers",
     ],
-    ask: "Walk us through your high-level architecture and explain exactly how you would synchronize the token buckets across regions."
+    ask: "How do the regions share what each customer has used, and how wrong can a limit be while they disagree?"
   },
   meta: {
     badge: "META",
@@ -119,13 +119,13 @@ export const COMPANY_SIM_DATA = {
     role: "Infrastructure Eng · L5",
     persona: "Standard",
     category: "System Design",
-    context: "We are launching a new real-time reaction feature for Instagram Live Video. You need to support 2 billion concurrent connections.",
+    context: "A celebrity goes live on Instagram and five million viewers start tapping reactions at once.",
     constraints: [
-      "Latency from publisher to viewer must be under 50ms global sync",
-      "Optimize for speed and rapid prototyping",
-      "Handle extreme fan-out bottlenecks efficiently",
+      "Reactions reach viewers within one second",
+      "A first version ships in six weeks",
+      "One stream can be a thousand times busier than the average",
     ],
-    ask: "Design the real-time fanout architecture. Where do you put the bottlenecks, and how do you shard the websocket connections?"
+    ask: "Design the fan-out. Where does it break first, and how do you spread the connections so one hot stream can't take the others down?"
   },
   amazon: {
     badge: "AMAZON",
@@ -133,13 +133,13 @@ export const COMPANY_SIM_DATA = {
     role: "Backend Engineer · L5",
     persona: "Hostile",
     category: "System Design",
-    context: "You are architecting the checkout service for Prime Day. Traffic is expected to spike to 500k RPS in the first minute of the sale.",
+    context: "Checkout traffic jumps twentyfold in the first minute of Prime Day.",
     constraints: [
-      "Prioritize high availability over strict consistency",
-      "Must degrade gracefully if the inventory service goes down",
-      "Apply the 'Bias for Action' leadership principle to your MVP",
+      "Taking the order matters more than an exact stock count",
+      "Inventory can be down for minutes at a time",
+      "You own the decision; there is no time to escalate",
     ],
-    ask: "Explain how you would ensure no customer carts are lost during a massive AWS regional outage."
+    ask: "A region fails mid-sale. How do you make sure nobody loses the cart they were about to pay for?"
   },
   microsoft: {
     badge: "MICROSOFT",
@@ -147,13 +147,13 @@ export const COMPANY_SIM_DATA = {
     role: "Systems Architect · L5",
     persona: "Exhausted",
     category: "System Design",
-    context: "We are redesigning the real-time collaborative document editor for Word Online to support enterprise compliance standards.",
+    context: "Your company's document editor is adding offline editing for its biggest enterprise customers.",
     constraints: [
-      "Must use Operational Transformation (OT) or CRDTs for conflict resolution",
-      "Strict backward compatibility with legacy Office formats",
-      "Ensure zero data loss during simultaneous multi-user edits",
+      "Edits made offline must merge without a merge dialog",
+      "Old clients keep opening the same files",
+      "No one's typing is ever silently dropped",
     ],
-    ask: "Walk me through your conflict resolution strategy when two offline users reconnect and sync conflicting paragraphs simultaneously."
+    ask: "Two people edit the same paragraph offline, then reconnect at the same moment. Walk me through the merge and what each of them sees."
   },
   apple: {
     badge: "APPLE",
@@ -161,13 +161,13 @@ export const COMPANY_SIM_DATA = {
     role: "Low-Level Engineer · L5",
     persona: "Standard",
     category: "Security",
-    context: "You need to architect a secure, zero-trust telemetry sync across millions of on-device secure enclaves.",
+    context: "You need usage statistics from millions of phones, and privacy is the product.",
     constraints: [
-      "User privacy is absolute; no plaintext data leaves the device",
-      "Cannot exceed 50MB of memory allocation per background daemon",
-      "Must achieve zero latency jitter during syncs",
+      "No single person's data is ever readable on the server",
+      "The background job stays under 50 MB of memory",
+      "Syncing never shows up as battery drain",
     ],
-    ask: "Detail your approach to local data aggregation and how you would construct the encrypted payload for the cloud handshake."
+    ask: "What do you compute on the device, what do you send, and how do you prove the server learns nothing about one person?"
   },
   netflix: {
     badge: "NETFLIX",
@@ -175,13 +175,13 @@ export const COMPANY_SIM_DATA = {
     role: "SRE / Cloud Architect · L5",
     persona: "Socratic",
     category: "System Design",
-    context: "You are designing Netflix's multi-region video streaming CDN topology with active-active chaos resiliency.",
+    context: "Streaming runs from three cloud regions, and any one of them can fail without warning.",
     constraints: [
-      "Must support Tbps global streaming with < 5ms CDN edge latency",
-      "Embrace Chaos Engineering; assume any AWS region can vanish instantly",
-      "Require zero manual intervention during a failover event",
+      "Most video bytes come from caches near the viewer",
+      "Region failures are rehearsed every week",
+      "Nobody gets paged to move traffic by hand",
     ],
-    ask: "If US-EAST-1 completely goes dark, exactly how does your DNS routing and edge caching layer automatically reroute 50 million active streams?"
+    ask: "A region goes dark at 9 pm on a Friday. Walk through what happens to people halfway through an episode, second by second."
   },
   startup: {
     badge: "STARTUP",
@@ -189,13 +189,13 @@ export const COMPANY_SIM_DATA = {
     role: "Founding Engineer · Tech Lead",
     persona: "Standard",
     category: "Machine Learning",
-    context: "You are three days before a product launch and your fraud-detection classification model has shown a precision drop.",
+    context: "Three days before launch, your fraud model's precision drops from 0.91 to 0.78 on last week's data.",
     constraints: [
-      "Cannot exceed quarterly GPU compute budget, ruling out a full retrain",
-      "Launch date cannot move due to partner SLAs",
-      "Must communicate the issue and mitigation to non-technical founders",
+      "There is no budget left for a full retrain",
+      "The launch date is fixed by a partner contract",
+      "The founders are not technical",
     ],
-    ask: "Walk us through exactly how you would deliver this precision regression finding to your stakeholders under deadline pressure."
+    ask: "What do you check first, what do you ship on launch day, and what exactly do you tell the founders?"
   }
 };
 
@@ -227,7 +227,7 @@ export const ARCHITECTURE_CARDS = [
   { title: "Claude — Question & Scoring", desc: "Claude generates every scenario, Socratic follow-up, and 5-dimension score.", tag: "Claude API", color: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
   { title: "Custom RAG & Graph", desc: "Cosine similarity retrieval runs in-process in Python against PostgreSQL — no vector database.", tag: "PostgreSQL + cosine similarity", color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20" },
   { title: "Judge0 Execution", desc: "Coding problems are generated, then actually executed against hidden test cases in an isolated sandbox before being trusted.", tag: "Judge0 CE", color: "text-rose-400 bg-rose-500/10 border-rose-500/20" },
-  { title: "Voice Telemetry", desc: "Audio streams over WebSockets for pace, filler-word, and hesitation detection.", tag: "WebSockets", color: "text-blue-400 bg-blue-500/10 border-blue-500/20" },
+  { title: "Voice Telemetry", desc: "Recordings go over a WebSocket, are transcribed with Whisper on the server, then checked for pace and filler words.", tag: "WebSockets", color: "text-blue-400 bg-blue-500/10 border-blue-500/20" },
   { title: "Auth & Security", desc: "Sessions, ELO history, and profiles stored per-user. JWT tokens, bcrypt password hashing.", tag: "JWT + bcrypt", color: "text-slate-300 bg-white/5 border-white/10" }
 ];
 

@@ -19,16 +19,16 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { cn } from "../../lib/utils";
 import { prefersReducedMotion } from "../../lib/motion";
-import { Section } from "./blueprint";
+import { Band } from "./blueprint";
 import { Label } from "./ScrambleLabel";
 import { FILM_ELO, FILM_SCORES, PALETTE_HEX, buildShots } from "./filmShapes";
 
 export const CHAPTERS = [
-  { k: "Voice", title: "You speak.", body: "Answer out loud. Pace, pauses and filler words are tracked while you talk." },
-  { k: "Transcript", title: "It hears what you meant.", body: "Every word is transcribed and read for the claim you actually made, not for keywords." },
+  { k: "Voice", title: "You speak.", body: "Answer out loud. When you stop, your pace and filler words are counted." },
+  { k: "Transcript", title: "It hears what you meant.", body: "Every word is transcribed, then read for what you actually claimed." },
   { k: "Graph", title: "It maps what you know.", body: "Each claim lands on the 93-topic graph. Gaps glow amber, traced back to the prerequisite you're missing." },
-  { k: "Scores", title: "Five scores, with reasons.", body: "Accuracy, problem solving, communication, culture fit and confidence — each graded with written feedback." },
-  { k: "Rating", title: "Then it raises the bar.", body: "Your rating moves and the next question is pitched just above where you are now." },
+  { k: "Scores", title: "Five scores, with reasons.", body: "Technical accuracy, problem solving, communication, culture fit and confidence. With the grader's reasons in writing." },
+  { k: "Rating", title: "Then it raises the bar.", body: "Your rating moves with every answer, and sets how hard the next question is." },
 ];
 
 // Scroll progress -> shot position (0..4) with holds between the morphs, so
@@ -310,10 +310,6 @@ function useFilmRenderer(hostRef, shotRef, active, near) {
   return failed;
 }
 
-function pad(n) {
-  return String(n).padStart(2, "0");
-}
-
 export default function ScrollFilm() {
   const trackRef = useRef(null);
   const hostRef = useRef(null);
@@ -350,9 +346,9 @@ export default function ScrollFilm() {
   const c = CHAPTERS[chapter];
 
   return (
-    <Section id="film">
+    <Band id="film" tone="film">
       <div ref={trackRef} className="relative h-[330svh] lg:h-[360vh]">
-        <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden bg-[#030305]">
+        <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden bg-[radial-gradient(60rem_44rem_at_68%_45%,#2b1d6e,#150e3a_60%,#0d0926)]">
           {/* Stage */}
           <div
             ref={hostRef}
@@ -361,7 +357,7 @@ export default function ScrollFilm() {
             style={failed ? { backgroundImage: "radial-gradient(circle, rgba(99,102,241,0.35) 1px, transparent 1.6px)", backgroundSize: "14px 14px" } : undefined}
           />
           {/* Lens: vignette + grain + scanline, all static layers */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_60%_45%,transparent_35%,rgba(3,3,5,0.85)_100%)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_60%_45%,transparent_45%,rgba(13,9,38,0.8)_100%)]" />
           <div aria-hidden="true" className="film-grain pointer-events-none absolute inset-0" />
 
           {/* Top bar: title */}
@@ -370,13 +366,13 @@ export default function ScrollFilm() {
           </div>
 
           {/* Caption */}
-          <div className="absolute inset-x-0 bottom-20 px-5 md:bottom-auto md:left-0 md:right-auto md:top-1/2 md:w-[40%] md:-translate-y-1/2 md:px-10 lg:w-[34%]">
+          <div className="absolute inset-x-0 bottom-20 px-5 md:bottom-auto md:left-0 md:right-auto md:top-1/2 md:w-[44%] md:-translate-y-1/2 md:px-10 lg:w-[38%] xl:left-[max(0px,calc(50%-700px))] xl:px-12">
             <motion.div key={chapter} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
-              <p className="text-[13px] text-indigo-300">
-                <span className="text-white/50">{pad(chapter + 1)} / {pad(CHAPTERS.length)} ·</span> {c.k}
+              <p className="text-[16px] text-[#cdc9ec]">
+                {chapter + 1} of {CHAPTERS.length}, {c.k.toLowerCase()}
               </p>
-              <h3 className="mt-3 text-[34px] font-semibold leading-[1.02] tracking-[-0.04em] text-white md:text-5xl">{c.title}</h3>
-              <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-white/60">{c.body}</p>
+              <h3 className="mt-3 font-headline text-[38px] font-extrabold leading-[0.96] tracking-[-0.04em] text-white md:text-[76px]">{c.title}</h3>
+              <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#e3dffb] md:text-[19px]">{c.body}</p>
               <ShotData chapter={chapter} />
             </motion.div>
           </div>
@@ -389,9 +385,9 @@ export default function ScrollFilm() {
                 <span key={i} className="absolute top-1/2 h-2 w-[2px] -translate-y-1/2 bg-white/30" style={{ left: `${((i + 0.5) / CHAPTERS.length) * 100}%` }} />
               ))}
             </div>
-            <div className="mt-2 grid grid-cols-5 text-[9.5px]">
+            <div className="mt-2 grid grid-cols-5 text-[13px]">
               {CHAPTERS.map((ch, i) => (
-                <span key={ch.k} className={cn("text-center transition-colors duration-500", i === chapter ? "text-white" : "text-white/50")}>{ch.k}</span>
+                <span key={ch.k} className={cn("text-center transition-colors duration-500", i === chapter ? "text-white" : "text-white/60")}>{ch.k}</span>
               ))}
             </div>
           </div>
@@ -400,7 +396,7 @@ export default function ScrollFilm() {
           </p>
         </div>
       </div>
-    </Section>
+    </Band>
   );
 }
 
@@ -409,15 +405,15 @@ function ShotData({ chapter }) {
   return (
     <>
       <ShotReadout chapter={chapter} />
-      <p className="mt-3 text-[9.5px] text-white/50">Example session · illustrative values</p>
+      <p className="mt-3 text-[13px] text-white/60">Example session, illustrative values</p>
     </>
   );
 }
 
 function ShotReadout({ chapter }) {
-  const base = "mt-5 flex flex-wrap gap-2 text-[12.5px]";
-  const chip = "border border-white/10 bg-white/[0.03] px-2 py-1 text-white/60";
-  if (chapter === 0) return <div className={base}><span className={chip}>142 wpm</span><span className={chip}>2 fillers</span><span className={cn(chip, "border-rose-400/30 text-rose-200")}>Listening</span></div>;
+  const base = "mt-5 flex flex-wrap gap-2 text-[14px]";
+  const chip = "rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[#e3dffb]";
+  if (chapter === 0) return <div className={base}><span className={chip}>142 wpm</span><span className={chip}>2 fillers</span><span className={cn(chip, "border-rose-400/30 text-rose-200")}>Recorded</span></div>;
   if (chapter === 1) return <div className={base}><span className={chip}>63 words</span><span className={cn(chip, "border-violet-400/30 text-violet-200")}>Claim: regional budgets</span></div>;
   if (chapter === 2) return <div className={base}><span className={cn(chip, "border-emerald-400/30 text-emerald-200")}>Solid</span><span className={cn(chip, "border-amber-400/40 text-amber-200")}>Gap · Distributed systems</span></div>;
   if (chapter === 3) {
@@ -427,7 +423,7 @@ function ShotReadout({ chapter }) {
       <div className={cn(base, "md:hidden")}><span className={chip}>Overall {overall.toFixed(1)}</span><span className={chip}>5 dimensions</span></div>
       <ul className="mt-5 hidden max-w-xs space-y-1.5 md:block">
         {FILM_SCORES.map(([k, v]) => (
-          <li key={k} className="flex items-center justify-between border-b border-white/[0.06] pb-1 font-mono text-[11px] text-white/55">
+          <li key={k} className="flex items-center justify-between border-b border-white/[0.06] pb-1.5 text-[15px] text-[#cdc9ec]">
             <span>{k}</span><span className="tabular-nums text-white">{v.toFixed(1)}</span>
           </li>
         ))}
@@ -438,8 +434,8 @@ function ShotReadout({ chapter }) {
   const last = FILM_ELO[FILM_ELO.length - 1];
   return (
     <div className="mt-5 flex items-end gap-3">
-      <span className="text-5xl font-semibold tabular-nums tracking-[-0.04em] text-white">{last}</span>
-      <span className="mb-1.5 font-mono text-sm text-emerald-300">+{last - FILM_ELO[FILM_ELO.length - 2]}</span>
+      <span className="font-headline text-6xl font-extrabold tabular-nums tracking-[-0.04em] text-white">{last}</span>
+      <span className="mb-1.5 text-lg text-emerald-300">+{last - FILM_ELO[FILM_ELO.length - 2]}</span>
     </div>
   );
 }

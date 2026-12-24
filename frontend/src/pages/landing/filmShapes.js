@@ -213,7 +213,7 @@ function rings(n, w, h, rand) {
 }
 
 // --- 4: rating climb ------------------------------------------------------
-export const FILM_ELO = [1188, 1204, 1197, 1231, 1226, 1259, 1284, 1301];
+export const FILM_ELO = [1188, 1204, 1197, 1231, 1226, 1259, 1284, 1288];
 
 function climb(n, w, h, rand) {
   const lo = Math.min(...FILM_ELO) - 20;

@@ -31,6 +31,7 @@ FAKE_SCORES = {
     "score_technical": 8.0, "score_communication": 8.0, "score_problem_solving": 8.0,
     "score_cultural_fit": 8.0, "score_confidence": 8.0, "overall_summary": "Solid.",
 }
+FAKE_MARK = {"start": 0, "end": 3, "kind": "good", "note": "Specific."}
 FAKE_QUESTION = {"question": "Design a rate limiter.", "category": "System Design"}
 
 
@@ -50,6 +51,7 @@ def db_factory(monkeypatch):
 
     # Every paid / networked dependency is stubbed.
     monkeypatch.setattr(services.scorer, "score", lambda question, answer: dict(FAKE_SCORES))
+    monkeypatch.setattr(services.marker, "mark", lambda question, answer, scores: [dict(FAKE_MARK)])
     monkeypatch.setattr(services.gap_engine, "extract_gaps", lambda **kw: ([], False))
     monkeypatch.setattr(services.gap_engine, "identify_topics_addressed", lambda **kw: (["caching"], False))
     monkeypatch.setattr(services.difficulty_engine, "select_question", lambda **kw: dict(FAKE_QUESTION))
@@ -156,6 +158,7 @@ def test_submit_answer_scores_and_persists_atomically(client, db_factory):
     status = client.get(f"/answer/status/{job_id}", headers=headers).json()
     assert status["status"] == "done"
     assert status["overall_score"] == 8.0
+    assert status["scores"]["marks"] == [FAKE_MARK]
     assert status["next_question"] == FAKE_QUESTION["question"]
     assert status["new_elo"] > 1200
     assert user_elo(db_factory, user_id) == status["new_elo"]

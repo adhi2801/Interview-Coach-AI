@@ -4,6 +4,7 @@
    the font-preload plugin in vite.config.js. */
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono/index.css";
+@import "@fontsource-variable/bricolage-grotesque/index.css";
 @import "@fontsource/instrument-serif/latin-400.css";
 @import "@fontsource/instrument-serif/latin-400-italic.css";
 
@@ -36,6 +37,7 @@
      Night surfaces, four ink levels (all >= 4.5:1 on stage-2), the brand
      violet, and the grader's red pen: the pen marks answers and nothing
      else, so it always means "this is about what you said". */
+  --font-headline: "Bricolage Grotesque Variable", "Inter Variable", "Inter Fallback", ui-sans-serif, sans-serif;
   --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
 
   --color-stage-0: #050507;
@@ -94,7 +96,7 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-primary: #000000;
+    --bg-primary: #120d31;
     --bg-secondary: #0f172a;
     --bg-card: #111827;
     --bg-elevated: #1e293b;
@@ -186,8 +188,11 @@
     pointer-events: none;
     background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
     transform: translateX(-120%);
-    animation: shine-sweep 3.6s var(--ease-apple) infinite;
+    /* A few sweeps to draw the eye, then still (an endless loop forced a
+       new frame forever); hovering brings it back. */
+    animation: shine-sweep 3.6s var(--ease-apple) 3;
   }
+  .btn-liquid:hover::after { animation-iteration-count: infinite; }
   .btn-liquid:hover {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -468,19 +473,18 @@
    live blur or drift.
    ===================================================================== */
 .room {
-  --night: #04050a;
-  background: var(--night);
+  background: linear-gradient(180deg, #2a1f63 0%, #1a1344 45%, #120d31 100%);
 }
 .room-light {
   position: absolute;
   border-radius: 9999px;
   filter: blur(80px);
-  opacity: 0.9;
+  opacity: 0.4;
   will-change: transform;
 }
 .room-light--indigo { width: 58vw; height: 58vw; left: -12vw; top: -22vw; background: radial-gradient(circle, rgba(118, 128, 255, 0.75), transparent 62%); animation: room-drift-a 38s ease-in-out infinite alternate; }
-.room-light--violet { width: 46vw; height: 46vw; right: -14vw; top: 18vh; background: radial-gradient(circle, rgba(170, 120, 255, 0.55), transparent 62%); animation: room-drift-b 46s ease-in-out infinite alternate; }
-.room-light--teal { width: 40vw; height: 40vw; left: 22vw; bottom: -26vw; background: radial-gradient(circle, rgba(70, 215, 200, 0.38), transparent 62%); animation: room-drift-c 52s ease-in-out infinite alternate; }
+.room-light--violet { width: 46vw; height: 46vw; right: -14vw; top: 18vh; background: radial-gradient(circle, rgba(214, 58, 120, 0.6), transparent 62%); animation: room-drift-b 46s ease-in-out infinite alternate; }
+.room-light--teal { width: 40vw; height: 40vw; left: 22vw; bottom: -26vw; background: radial-gradient(circle, rgba(40, 110, 240, 0.6), transparent 62%); animation: room-drift-c 52s ease-in-out infinite alternate; }
 @keyframes room-drift-a { to { transform: translate3d(8vw, 6vh, 0) scale(1.08); } }
 @keyframes room-drift-b { to { transform: translate3d(-10vw, 10vh, 0) scale(0.94); } }
 @keyframes room-drift-c { to { transform: translate3d(-8vw, -8vh, 0) scale(1.1); } }
@@ -493,21 +497,9 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* The pane: one blur layer for the whole column, light catching its edges. */
-.room-pane {
-  background: linear-gradient(180deg, rgba(20, 22, 44, 0.46) 0%, rgba(12, 13, 28, 0.58) 45%, rgba(8, 9, 20, 0.68) 100%);
-  -webkit-backdrop-filter: blur(40px) saturate(165%);
-  backdrop-filter: blur(40px) saturate(165%);
-  box-shadow:
-    inset 1px 0 0 rgba(255, 255, 255, 0.07),
-    inset -1px 0 0 rgba(255, 255, 255, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 0 120px -20px rgba(0, 0, 0, 0.9);
-}
-
 /* Lighter glass that floats above the pane. */
 .glass {
-  background: linear-gradient(180deg, rgba(34, 36, 62, 0.72), rgba(16, 17, 32, 0.82));
+  background: linear-gradient(180deg, rgba(58, 46, 122, 0.92), rgba(35, 26, 86, 0.96));
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
   box-shadow:
@@ -528,8 +520,7 @@
 }
 
 @media (hover: none) and (pointer: coarse) {
-  .room-pane { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 11, 22, 0.94); }
-  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(18, 19, 36, 0.98); }
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: #2a2065; }
   .room-light { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -579,6 +570,9 @@
   from { transform: rotateX(26deg) scale(0.9) translateY(-3%); }
   to { transform: none; }
 }
+/* Display accent: the serif half of a headline (sans states, serif speaks). */
+.serif-accent { font-family: var(--font-display); font-weight: 400; font-style: italic; letter-spacing: -0.01em; }
+
 /* Landing hero: the marked answer. Pen strokes draw once (short, small
    areas), notes and rubric rows fade in after them; under reduced motion
    everything shows finished. The sheet flattens as it scrolls into view. */
@@ -595,23 +589,35 @@
 .pen-line { color: var(--color-ink-1); -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; background-size: 100% 0.45em; }
 .pen-under { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 3, 60 8, 99 4' fill='none' stroke='%23ff6a4d' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); background-position: 0 100%; padding-bottom: 0.12em; }
 .pen-strike { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 4, 60 7, 99 4' fill='none' stroke='%23ff6a4d' stroke-width='2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); background-position: 0 58%; }
-@media (prefers-reduced-motion: no-preference) {
-  .pen-line { animation: pen-line-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) both; }
-}
-@keyframes pen-line-draw { from { background-size: 0% 0.45em; } to { background-size: 100% 0.45em; } }
+.pen-svg-static { animation: none !important; transition: opacity 0.3s ease, transform 0.35s var(--ease-spring); }
 .pen-note { display: block; font-size: 19px; line-height: 1.25; color: var(--color-pen); }
 @media (prefers-reduced-motion: no-preference) {
-  .pen-svg path { animation: pen-draw 0.55s cubic-bezier(0.65, 0, 0.35, 1) both; }
+  /* Stamped on, not drawn: transform + opacity only, so the tilted sheet
+     never repaints. (A drawn stroke repainted the whole 3D sheet each
+     frame: +0.85 s main-thread work on desktop, measured.) */
+  .pen-svg { animation: pen-stamp 0.45s var(--ease-spring) both; animation-delay: inherit; }
   .pen-note, .rubric-row { animation: pen-note-in 0.5s var(--ease-expo) both; }
 }
-@keyframes pen-draw { from { stroke-dashoffset: 2400; } to { stroke-dashoffset: 0; } }
+@keyframes pen-stamp { from { opacity: 0; transform: scale(1.12) rotate(-2deg); } to { opacity: 1; transform: none; } }
 @keyframes pen-note-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Debrief: the marked script. Marks are static there (no background-size
+   draw, which repaints the text it sits under). "query" boxes a phrase
+   across line breaks. Dimension bars grow by transform only. */
+.script .pen-line { animation: none; }
+.script-query { color: var(--color-ink-1); border: 1.5px solid var(--color-pen); border-radius: 0.4em; padding: 0 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.debrief-bar { transform-origin: 0 50%; }
+.debrief-cta.btn-liquid::after { animation-iteration-count: 1; animation-delay: 0.9s; }
+@media (prefers-reduced-motion: no-preference) {
+  .debrief-bar { animation: debrief-bar-grow 0.7s var(--ease-expo) both; }
+}
+@keyframes debrief-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* The interviewer's voice: two rings breathing around a lit core. */
 .voice-orb { position: relative; width: 40px; height: 40px; border-radius: 9999px; background: radial-gradient(circle at 35% 30%, #fff 0%, #c7c8ff 22%, #6366f1 60%, #312e81 100%); box-shadow: 0 0 24px rgb(99 102 241 / 0.55); }
 .voice-orb::before, .voice-orb::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 1px solid rgb(139 140 248 / 0.45); }
 .voice-orb::after { inset: -13px; border-color: rgb(139 140 248 / 0.2); }
 @media (prefers-reduced-motion: no-preference) {
-  .voice-orb::before, .voice-orb::after { animation: orb-breathe 2.4s ease-in-out infinite; }
+  .voice-orb::before, .voice-orb::after { animation: orb-breathe 2.4s ease-in-out 4; }
+  .voice-orb.orb-quiet::before, .voice-orb.orb-quiet::after { animation: none; }
   .voice-orb::after { animation-delay: 0.4s; }
 }
 @keyframes orb-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: 0.45; } }

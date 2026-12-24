@@ -1,152 +1,244 @@
-// The results for one answered question: score and verdict, the rating
-// change, how each dimension scored (with the grader's own sentence), every
-// gap found with what to study first, the answer itself, and what's next.
-// Real data only; anything missing is said plainly or left out.
+// The results for one answered question, told in peak-end order: the
+// verdict and score first (with the rating change against the level band),
+// then each dimension with the grader's own sentence, what to study, the
+// answer as a marked script, and it ENDS on the strongest dimension and the
+// one next step. Real data only: anything missing is said plainly or left
+// out, and nothing is praised that the grader didn't score.
+//
+// Motion: sections rise in once (opacity/transform), bars grow by scaleX.
+// Reduced motion shows everything in place.
 
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { humanize } from "../knowledge/graph";
 import { TOTAL_NODES } from "./constants";
-import ScoreBars, { overallScore } from "./ScoreBars";
+import MarkedScript from "./MarkedScript";
+import { Dimensions, ScoreRing } from "./ScorePanel";
+import "../../styles/desk.css";
+import { bandPosition, gradingFlags, nextStep, overallScore, strongestDimension, verdictFor } from "./debriefModel";
 
+const EASE = [0.16, 1, 0.3, 1];
 
-function Heading({ children }) {
-  return <h3 className="mb-4 text-[15px] font-semibold text-white">{children}</h3>;
+function Rise({ as = "section", i = 0, className, children, ...rest }) {
+  const Tag = motion[as];
+  return (
+    <Tag initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE, delay: i * 0.07 }}
+      className={className} {...rest}>
+      {children}
+    </Tag>
+  );
+}
+
+function Eyebrow({ id, children }) {
+  return <h3 id={id} className="text-[15px] font-medium text-[#e3dffb]">{children}</h3>;
+}
+
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+
+function RatingLine({ currentElo, newElo, band }) {
+  const delta = Math.round(newElo - currentElo);
+  const pos = bandPosition(newElo, band);
+  return (
+    <div className="grid gap-4">
+      <p className="text-[14px] text-[#cdc9ec]">
+        <span className="block text-[14px]">Rating</span>
+        <span className="mt-1 inline-flex items-baseline gap-1.5 font-mono tabular-nums">
+          <span className="text-[#cdc9ec]">{fmt(currentElo)}</span>
+          <ArrowRight size={12} aria-label="to" className="self-center text-[#cdc9ec]" />
+          <span className="text-[24px] font-headline font-bold text-white">{fmt(newElo)}</span>
+          <span className={delta >= 0 ? "text-good" : "text-[#ffb3a1]"}>({delta >= 0 ? "+" : "−"}{Math.abs(delta)})</span>
+        </span>
+      </p>
+      {pos && (
+        <div className="">
+          <p className="flex items-baseline justify-between gap-3 text-[14px] text-[#cdc9ec]">
+            <span>{band.label}</span>
+            <span className="font-mono tabular-nums">{fmt(band.low)}–{fmt(band.high)}</span>
+          </p>
+          <div className="relative mt-2 h-[5px] rounded-full bg-white/25" aria-hidden="true">
+            <span className="absolute top-1/2 h-[17px] w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ffe14d]" style={{ left: `${pos.pct}%` }} />
+          </div>
+          <p className="mt-2 text-[14px] text-[#cdc9ec]">
+            {pos.where === "inside" ? `Inside the ${band.label} for this role.`
+              : pos.where === "above" ? `Above the ${band.label} this role is set at.`
+              : `Below the ${band.label} this role is set at.`}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StudyList({ gaps, gapAnalysisUnavailable, onOpenStudyPlan }) {
+  if (gapAnalysisUnavailable) {
+    return (
+      <p className="mt-4 text-[16px] leading-relaxed text-[#e3dffb]">
+        Gap detection didn&apos;t return a result for this answer. That&apos;s not a clean bill of health, just no analysis this time.
+      </p>
+    );
+  }
+  if (!gaps?.length) return <p className="mt-4 text-[16px] leading-relaxed text-[#e3dffb]">No gaps found in this answer.</p>;
+  return (
+    <ul className="mt-5 grid gap-5 sm:grid-cols-2">
+      {gaps.map((g) => (
+        <li key={g.gap} className="index-card flex min-h-[9.5rem] flex-col px-5 pb-4 pt-3">
+          <p className="truncate font-headline text-[19px] font-bold tracking-[-0.01em]" title={humanize(g.gap)}>{humanize(g.gap)}</p>
+          <p className="mt-4 text-[15px] leading-snug text-[color:var(--ink-soft)]">
+            {g.prerequisites_to_study_first?.length
+              ? `Study ${g.prerequisites_to_study_first.map(humanize).join(", ")} first.`
+              : "No prerequisites: practise it directly."}
+          </p>
+          <button type="button" onClick={() => onOpenStudyPlan(g.gap)}
+            className="mt-auto self-start rounded-full bg-[#1b1938] px-4 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#3a3570]">
+            Study plan
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Strongest({ best }) {
+  const eyebrow = best.level ? "Even across the board" : best.score >= 7 ? "Where you were strongest" : "Your best-scored dimension";
+  return (
+    <div>
+      <Eyebrow id="strongest">{eyebrow}</Eyebrow>
+      <p className="mt-2 font-headline text-[36px] font-extrabold leading-[1.02] tracking-[-0.03em] text-white md:text-[52px]">
+        {best.level ? `Every dimension at ${best.score.toFixed(1)}` : <>{best.label}, <span className="tabular-nums">{best.score.toFixed(1)}</span></>}
+      </p>
+      {!best.level && best.tiedWith.length > 0 && (
+        <p className="mt-1 text-[13px] text-ink-3">Level with {best.tiedWith.join(" and ")}.</p>
+      )}
+      {!best.level && best.note && (
+        <blockquote className="mt-4 max-w-[46ch]">
+          <p className="text-pretty text-[18px] leading-relaxed text-[#e6e3fa]">“{best.note}”</p>
+          <footer className="mt-1.5 text-[14px] text-[#bdb8e2]">The grader, on {best.label.toLowerCase()}</footer>
+        </blockquote>
+      )}
+    </div>
+  );
 }
 
 export default function Debrief({
   personaMeta, questionNum, isLastNode, scores, gaps, gapAnalysisUnavailable, peer, newElo, currentElo, company,
+  question, eloBand, annotations,
   answer, liveCoaching, currentAnswerId, feedbackRating, onRateFeedback, onOpenStudyPlan, onRetry, onNext, onFinish,
 }) {
-  const overall = overallScore(scores) ?? 0;
-  const eloDelta = newElo ? Math.round(newElo - currentElo) : null;
-  const summary = (scores?.overall_summary || "").toLowerCase();
-  const profanity = summary.includes("inappropriate language") || summary.includes("unprofessional language");
-  const manipulation = scores?.manipulation_attempt === true;
-  const flagged = profanity || manipulation;
-  const passed = !flagged && overall >= 7;
-  const verdict = flagged ? "Not graded on its content." : passed ? "A strong answer." : overall >= 5 ? "Close. Another pass will help." : "This one needs work.";
+  const overall = overallScore(scores) ?? null; // null: nothing was scored, which is not a zero
+  const { manipulation, flagged } = gradingFlags(scores);
+  const verdict = verdictFor(overall, flagged);
+  const best = strongestDimension(scores, { flagged });
+  const next = nextStep({ isLastNode, questionNum, total: TOTAL_NODES, overall, flagged });
+  const showRating = Boolean(newElo) && typeof currentElo === "number";
+
+  const extraNote = (key) =>
+    key === "score_confidence" && liveCoaching
+      ? `Live coaching counted ${liveCoaching.filler_count ?? 0} filler ${liveCoaching.filler_count === 1 ? "word" : "words"}${liveCoaching.pace_source === "speech" && liveCoaching.words_per_minute ? ` at ${Math.round(liveCoaching.words_per_minute)} words a minute` : ""}.`
+      : key === "score_cultural_fit" && company?.name ? `Judged against how ${company.name} interviews.` : null;
 
   return (
-    <div className="h-full w-full flex-1 overflow-y-auto" data-lenis-prevent>
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto w-full max-w-[1080px] px-5 pb-28 pt-10 md:px-8">
+    <MotionConfig reducedMotion="user">
+    <div className="desk h-full w-full flex-1 overflow-y-auto" data-lenis-prevent>
+      <div className="mx-auto w-full max-w-[1320px] px-4 pb-14 pt-8 sm:px-6 md:px-10 md:pt-11">
 
-        <p className="text-[13px] text-white/55">
-          Question {questionNum} of {TOTAL_NODES}, with the {personaMeta.label.toLowerCase()} interviewer
-        </p>
-
-        <section aria-labelledby="verdict" className="mt-3 grid gap-6 border-b border-white/[0.08] pb-9 md:grid-cols-[auto_minmax(0,1fr)] md:gap-10">
-          <p className="flex items-baseline gap-1.5">
-            <span className={`text-[76px] font-semibold leading-none tracking-[-0.05em] tabular-nums ${flagged ? "text-rose-200" : "text-white"}`}>
-              {overall.toFixed(1)}
-            </span>
-            <span className="text-[18px] text-white/60">/10</span>
-          </p>
-          <div className="min-w-0 self-center">
-            <h2 id="verdict" className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-white">{verdict}</h2>
-            {eloDelta != null && (
-              <p className="mt-2 text-[14px] text-white/65">
-                Rating <span className="font-mono tabular-nums">{Math.round(currentElo).toLocaleString("en-US")}</span>
-                <ArrowRight size={12} aria-label="to" className="mx-1.5 inline -mt-0.5" />
-                <span className="font-mono tabular-nums text-white">{Math.round(newElo).toLocaleString("en-US")}</span>{" "}
-                <span className={`font-mono tabular-nums ${eloDelta >= 0 ? "text-emerald-300" : "text-rose-300"}`}>({eloDelta >= 0 ? "+" : ""}{eloDelta})</span>
-              </p>
-            )}
-            {scores?.overall_summary && <p className="mt-4 max-w-2xl text-[15.5px] leading-relaxed text-white/80">{scores.overall_summary}</p>}
+        {/* 1. The verdict, and what it did to your rating. */}
+        <Rise aria-labelledby="verdict" i={0} className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:items-end">
+          <div>
+            <p className="text-[15px] text-[#cdc9ec]">Question {questionNum} of {TOTAL_NODES}, {personaMeta.label.toLowerCase()} interviewer</p>
+            <h2 id="verdict" className="mt-2 text-balance font-headline text-[42px] font-extrabold leading-[0.98] tracking-[-0.035em] text-white md:text-[68px]">{verdict}</h2>
           </div>
-        </section>
+          {showRating && <RatingLine currentElo={currentElo} newElo={newElo} band={eloBand} />}
+        </Rise>
 
         {flagged && (
-          <p role="alert" className="mt-6 border-l-2 border-rose-400 pl-4 text-[14px] leading-relaxed text-rose-100/90">
+          <p role="alert" className="mt-7 max-w-[70ch] rounded-lg bg-[#cf1f3c] px-5 py-4 text-[16px] leading-relaxed text-white">
             {manipulation
               ? "This answer addressed the grader instead of the question, so every dimension scored zero. Answer the question itself to be graded."
               : "The answer contained language an interviewer would treat as disqualifying, so it was scored down. Keep to professional, specific language."}
           </p>
         )}
 
-        {scores && (
-          <section aria-labelledby="how" className="border-b border-white/[0.08] py-9">
-            <Heading><span id="how">How it scored</span></Heading>
-            <ScoreBars scores={scores} flagged={flagged} extraNote={(key) =>
-              key === "score_confidence" && liveCoaching
-                ? `Live coaching counted ${liveCoaching.filler_count ?? 0} filler ${liveCoaching.filler_count === 1 ? "word" : "words"}${liveCoaching.pace_source === "speech" && liveCoaching.words_per_minute ? ` at ${Math.round(liveCoaching.words_per_minute)} words a minute` : ""}.`
-                : key === "score_cultural_fit" && company?.name ? `Judged against how ${company.name} interviews.` : null} />
-            {peer?.percentile != null && !flagged && (
-              <p className="mt-4 text-[13.5px] text-white/60">
-                Better than {peer.percentile}% of answers at this difficulty ({peer.total_attempts} compared).
-              </p>
-            )}
-          </section>
-        )}
+        <div className="mt-9 grid gap-12 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
+          {/* 2. The answer, marked where it was said. */}
+          <div className="min-w-0">
+          <Rise as="div" i={1}>
+            <MarkedScript question={question} answer={answer} annotations={annotations} summary={scores?.overall_summary}
+              corner={<ScoreRing overall={overall} />} />
+          </Rise>
+            {/* 3. What to study: one card per gap. */}
+            <Rise aria-labelledby="study" i={3} className="mt-14">
+              <h3 id="study" className="font-headline text-[30px] font-bold tracking-[-0.025em] text-white">What to study</h3>
+              <StudyList gaps={gaps} gapAnalysisUnavailable={gapAnalysisUnavailable} onOpenStudyPlan={onOpenStudyPlan} />
+            </Rise>
+          </div>
 
-        <div className="grid gap-10 py-9 md:grid-cols-2">
-          <section aria-labelledby="study">
-            <Heading><span id="study">What to study</span></Heading>
-            {gapAnalysisUnavailable ? (
-              <p className="text-[14px] leading-relaxed text-white/65">
-                Gap detection didn't return a result for this answer. That's not a clean bill of health, just no analysis this time.
-              </p>
-            ) : gaps?.length ? (
-              <ul className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
-                {gaps.map((g) => (
-                  <li key={g.gap} className="flex items-start justify-between gap-4 py-3">
-                    <div className="min-w-0">
-                      <p className="text-[14.5px] text-white">{humanize(g.gap)}</p>
-                      <p className="mt-0.5 text-[13px] text-white/55">
-                        {g.prerequisites_to_study_first?.length
-                          ? `Study ${g.prerequisites_to_study_first.map(humanize).join(", ")} first.`
-                          : "No prerequisites: practise it directly."}
-                      </p>
-                    </div>
-                    <button type="button" onClick={() => onOpenStudyPlan(g.gap)}
-                      className="shrink-0 glass-control rounded-lg px-3 py-1.5 text-[13px] text-white hover:bg-white/[0.06]">
-                      Study plan
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-[14px] text-white/65">No gaps found in this answer.</p>
-            )}
-          </section>
-
-          <section aria-labelledby="answer">
-            <Heading><span id="answer">Your answer</span></Heading>
-            <p className="max-h-72 overflow-y-auto whitespace-pre-wrap text-[14.5px] leading-relaxed text-white/80" data-lenis-prevent>
-              {answer?.trim() || "No answer was recorded."}
-            </p>
-          </section>
+          {/* 4. How it scored, dimension by dimension. */}
+          {scores && (
+            <Rise aria-labelledby="how" i={2}>
+              <h3 id="how" className="font-headline text-[24px] font-bold tracking-[-0.02em] text-white">How it scored</h3>
+              <Dimensions scores={scores} flagged={flagged} extraNote={extraNote} />
+              {peer?.percentile != null && !flagged && (
+                <p className="mt-5 text-[15px] text-[#cdc9ec]">
+                  Better than <span className="font-semibold text-white">{peer.percentile}%</span> of answers at this difficulty ({peer.total_attempts} compared).
+                </p>
+              )}
+            </Rise>
+          )}
         </div>
-      </motion.div>
 
-      <div className="nav-glass sticky bottom-0 z-20">
-        <div className="mx-auto flex w-full max-w-[1080px] flex-wrap items-center gap-3 px-5 py-4 md:px-8">
+        {/* 5. The end: the strongest dimension, and the one next step. */}
+        <Rise aria-label="Where to go from here" i={3}
+          className="mt-14 grid gap-8 rounded-[1.75rem] bg-[linear-gradient(120deg,#5a3fd6,#7a3fc4_55%,#b13f8f)] p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] md:gap-12 md:p-11">
+          {best ? <Strongest best={best} /> : (
+            <div>
+              <Eyebrow id="strongest">Before the next one</Eyebrow>
+              <p className="mt-2 text-pretty font-headline font-bold text-[28px] leading-[1.15] text-ink-1">
+                {flagged ? "Answer the question the way you would to a person across the table." : "There's no score to learn from here. Retry the question, or move on."}
+              </p>
+            </div>
+          )}
+
+          <div className="grid content-start gap-5 md:border-l md:border-white/25 md:pl-10">
+            <div>
+              <Eyebrow id="next-step">Next</Eyebrow>
+              <p className="mt-2 text-pretty text-[18px] leading-relaxed text-white">{next.detail}</p>
+            </div>
+            {currentAnswerId && (
+              <div role="group" aria-label="Was this feedback useful?" className="flex items-center gap-1 whitespace-nowrap text-[15px] text-[#e3dffb]">
+                <span className="mr-1.5">Useful feedback?</span>
+                {[["Yes", true], ["No", false]].map(([label, value]) => (
+                  <button key={label} type="button" aria-pressed={feedbackRating === value} onClick={() => onRateFeedback(value)}
+                    className={`rounded-full px-3 py-1.5 transition-colors ${feedbackRating === value ? "bg-white/[0.12] text-ink-1" : "text-white hover:bg-white/15"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button type="button" onClick={onFinish} className="justify-self-start text-[13.5px] text-ink-3 underline-offset-4 hover:text-ink-1 hover:underline sm:hidden">
+              End session
+            </button>
+          </div>
+        </Rise>
+      </div>
+
+      {/* The one primary action, always in reach; Ctrl/Cmd+Enter does the same. */}
+      <div className="sticky bottom-0 z-20 border-t border-white/10 bg-[#120d31]">
+        <div className="mx-auto flex w-full max-w-[1320px] items-center gap-2 px-4 py-3.5 sm:gap-3 sm:px-6 md:px-10">
           <button type="button" onClick={isLastNode ? onFinish : onNext}
-            className="btn-liquid flex items-center gap-2 px-5 py-2.5 text-[14px] font-semibold">
-            {isLastNode ? "Finish session" : "Next question"}
+            className="btn-liquid debrief-cta flex flex-1 items-center justify-center sm:flex-none gap-2 px-5 py-2.5 text-[14px] font-semibold">
+            {next.action}
             <kbd className="hidden rounded bg-black/10 px-1.5 py-0.5 font-mono text-[10.5px] text-black/60 sm:inline">Ctrl ↵</kbd>
           </button>
           <button type="button" onClick={onRetry}
-            className="flex items-center gap-2 glass-control rounded-lg px-4 py-2.5 text-[14px] text-white hover:bg-white/[0.06]">
+            className="flex items-center gap-2 rounded-xl border border-line-2 px-3.5 py-2.5 text-[13.5px] text-ink-1 transition-colors hover:border-ink-4 hover:bg-white/[0.05] sm:px-4 sm:text-[14px]">
             <RefreshCw size={13} aria-hidden="true" /> Retry this question
           </button>
-          {currentAnswerId && (
-            <div role="group" aria-label="Was this feedback useful?" className="flex items-center gap-1 text-[13.5px] text-white/60 sm:ml-2">
-              <span className="mr-1">Useful feedback?</span>
-              {[["Yes", true], ["No", false]].map(([label, value]) => (
-                <button key={label} type="button" aria-pressed={feedbackRating === value} onClick={() => onRateFeedback(value)}
-                  className={`px-2.5 py-1.5 ${feedbackRating === value ? "bg-white/[0.1] text-white" : "hover:text-white"}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-          <button type="button" onClick={onFinish} className="ml-auto px-3 py-2.5 text-[14px] text-white/65 hover:text-white">
+          <button type="button" onClick={onFinish} className="ml-auto hidden px-3 py-2.5 text-[14px] text-ink-3 hover:text-ink-1 sm:block">
             End session
           </button>
         </div>
       </div>
     </div>
+    </MotionConfig>
   );
 }
