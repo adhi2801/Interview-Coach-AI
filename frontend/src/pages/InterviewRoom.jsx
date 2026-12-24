@@ -388,6 +388,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               personaMeta={personaMeta} questionNum={questionNum} isLastNode={isLastNode}
               scores={scores} gaps={gaps} gapAnalysisUnavailable={gapAnalysisUnavailable} peer={peer}
               newElo={newElo} currentElo={currentElo} company={company} answer={answer} question={question} eloBand={eloBand}
+              annotations={scores?.marks}
               liveCoaching={liveCoaching} currentAnswerId={currentAnswerId} feedbackRating={feedbackRating}
               onRateFeedback={rateFeedback} onOpenStudyPlan={setStudyPlanTopic}
               onRetry={retryNode} onNext={goNextQuestion} onFinish={handleFinish}

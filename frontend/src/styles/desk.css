@@ -1,0 +1,74 @@
+/* The lit desk: a dark, coloured room with the answer on a lit sheet of
+   paper. Reading happens on paper (dark text on light reads faster and more
+   accurately), everything around it stays dark. Three materials carry
+   meaning and are used for nothing else: the red pen is the grader, the
+   highlighter is "back this up", handwriting is what the grader wrote. */
+@import "@fontsource-variable/newsreader/index.css";
+@import "@fontsource/gochi-hand/latin-400.css";
+
+.desk, .on-desk {
+  --paper: #f4f5fb;
+  --paper-2: #e3e5f3;
+  --ink: #1b1938;
+  --ink-soft: #55537a;
+  --red: #cf1f3c;
+  --hilite: #ffe14d;
+  --tick: #0a7547;
+  --script: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
+  --hand: "Gochi Hand", "Segoe Print", "Bradley Hand", cursive;
+}
+.desk {
+  background:
+    radial-gradient(60rem 38rem at 30% -8rem, rgb(214 205 255 / 0.34), transparent 70%),
+    radial-gradient(50rem 40rem at 105% 45%, rgb(214 58 120 / 0.2), transparent 70%),
+    radial-gradient(60rem 40rem at -10% 100%, rgb(40 96 220 / 0.26), transparent 70%),
+    linear-gradient(180deg, #2a1f63 0%, #1a1344 45%, #120d31 100%);
+}
+
+/* The sheet, on a small stack: the earlier questions of this session. */
+.sheet { position: relative; isolation: isolate; }
+.sheet::before, .sheet::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 6px; background: var(--paper-2);
+  box-shadow: 0 30px 70px -24px rgb(4 0 30 / 0.75);
+}
+.sheet::before { transform: rotate(1.1deg) translate(7px, 6px); background: #c9cbe4; }
+.sheet::after { transform: rotate(-0.7deg) translate(-4px, 4px); }
+.sheet-face {
+  position: relative; border-radius: 6px; color: var(--ink);
+  background:
+    linear-gradient(115deg, rgb(255 255 255 / 0.95), transparent 45%),
+    var(--paper);
+}
+.sheet-margin { border-left: 1.5px solid rgb(207 31 60 / 0.28); }
+
+.answer-text { font-family: var(--script); font-size: 1.3125rem; line-height: 1.85; font-optical-sizing: auto; color: var(--ink); }
+.hand { font-family: var(--hand); color: var(--red); font-weight: 400; }
+
+/* Marks follow the words across line breaks. */
+.mark { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mark-good {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 3, 60 8, 99 4' fill='none' stroke='%23cf1f3c' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 96% / 100% 0.42em no-repeat;
+  padding-bottom: 0.1em;
+}
+.mark-query { background: linear-gradient(176deg, transparent 12%, var(--hilite) 14%, var(--hilite) 86%, transparent 88%); padding: 0 0.12em; margin: 0 -0.12em; }
+.mark-wrong {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 4, 60 7, 99 4' fill='none' stroke='%23cf1f3c' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 58% / 100% 0.42em no-repeat;
+}
+
+/* A study topic is an index card: ruled, with the red head-line. */
+.index-card {
+  color: var(--ink); border-radius: 5px;
+  background: linear-gradient(180deg, transparent 2.9rem, rgb(207 31 60 / 0.4) 2.9rem, rgb(207 31 60 / 0.4) calc(2.9rem + 1.5px), transparent calc(2.9rem + 1.5px)), var(--paper);
+  box-shadow: 0 18px 40px -18px rgb(4 0 30 / 0.8);
+}
+
+.score-ring path { stroke: var(--red); stroke-width: 3; fill: none; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .score-ring path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ring-draw 0.75s 0.45s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+  .skill-shape { transform-origin: center; animation: shape-open 0.7s 0.5s var(--ease-expo) both; }
+}
+@keyframes ring-draw { to { stroke-dashoffset: 0; } }
+@keyframes shape-open { from { transform: scale(0.2); opacity: 0; } }
+
+@media (max-width: 767px) { .answer-text { font-size: 1.1875rem; line-height: 1.75; } }

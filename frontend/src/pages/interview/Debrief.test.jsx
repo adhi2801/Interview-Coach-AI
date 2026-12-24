@@ -99,7 +99,7 @@ describe("MarkedScript", () => {
     const { container } = render(<MarkedScript question="Design a rate limiter." answer="Token bucket per key." />);
     expect(screen.getByText("Design a rate limiter.")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Your answer, full text" }).textContent).toBe("Token bucket per key.");
-    expect(container.querySelector(".pen-line, .script-query, sup")).toBeNull();
+    expect(container.querySelector("mark")).toBeNull();
     expect(screen.queryByRole("list", { name: "Grader's margin notes" })).toBeNull();
   });
 
@@ -110,8 +110,8 @@ describe("MarkedScript", () => {
         { start: 22, end: 34, kind: "query", note: "Defend it against a scraper." },
       ]} />,
     );
-    expect(container.querySelector(".pen-under").textContent).toContain("Token bucket");
-    expect(container.querySelector(".script-query").textContent).toContain("We fail open");
+    expect(container.querySelector(".mark-good").textContent).toContain("Token bucket");
+    expect(container.querySelector(".mark-query").textContent).toContain("We fail open");
     const notes = screen.getByRole("list", { name: "Grader's margin notes" });
     expect(notes.textContent).toContain("Defend it against a scraper.");
   });

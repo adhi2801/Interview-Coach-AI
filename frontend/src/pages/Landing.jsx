@@ -25,7 +25,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import { ArrowRight, GitBranch, Play } from "lucide-react";
 import DotField from "../components/fx/DotField";
 import { cn } from "../lib/utils";
-import { FRAME, Iridescent, Label, Section } from "./landing/blueprint";
+import { FRAME, Iridescent } from "./landing/blueprint";
 import { useProblemCount } from "./landing/liveCounts";
 import MarkedAnswer from "./landing/MarkedAnswer";
 import LogoMark from "../components/app/LogoMark";
@@ -198,71 +198,69 @@ function MaskLine({ children, delay, className }) {
 function Hero({ onGetStarted }) {
   const problems = useProblemCount();
   return (
-    <Section id="top" rule={false} className="pt-16" innerClassName="overflow-clip">
+    <section id="top" className="relative overflow-clip pt-16">
       {/* The field covers the first screen only, not the whole hero: the
           interview window below is opaque, and a canvas the height of the
           hero redrew more than twice the pixels every frame for dots nobody
           could see. It fades out where the window rises from it. */}
+      <div aria-hidden="true" className="desk absolute inset-0" />
       <div className="absolute inset-x-0 top-0 h-[100svh] max-h-[1000px]">
-        <DotField className="opacity-90" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(5,5,7,0.2),#050507_75%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-[#050507]" />
+        <DotField className="opacity-50 mix-blend-screen" />
+        {/* Keeps the dots off the words. */}
+        <div className="absolute inset-0 bg-[radial-gradient(48rem_38rem_at_24%_62%,#1f1750_35%,transparent_75%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-[#1a1344]" />
       </div>
 
-      <div className="relative px-6 pb-14 pt-20 md:px-12 md:pt-28">
-        <div className="fade-in" style={{ animationDelay: "0.1s" }}>
-          <Label>Mock interviews, marked like a real panel · free</Label>
-        </div>
-
-        <h1 className="mt-7 max-w-5xl text-[44px] font-semibold leading-[0.98] tracking-[-0.045em] sm:text-7xl lg:text-[104px]">
-          <MaskLine delay={0.15}>A real interview.</MaskLine>
-          <MaskLine delay={0.28} className="font-display font-normal italic tracking-[-0.02em]"><Iridescent>Not a practice quiz.</Iridescent></MaskLine>
-        </h1>
-
-        <div
-          style={{ animationDelay: "0.55s" }}
-          className="fade-up mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between"
-        >
-          <p className="max-w-xl text-[17px] leading-relaxed text-white/60 md:text-lg">
-            An AI interviewer that asks what the company would ask, pushes back when your answer is thin, runs your code against hidden tests,
-            and tells you what to study next.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Magnetic>
-              <button onClick={onGetStarted} className={cn("btn-liquid flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold", FOCUS)}>
-                <Play size={14} className="fill-current" /> Try your first question
-              </button>
-            </Magnetic>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn("flex items-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-semibold text-white/85 transition-colors hover:border-white/35 hover:text-white", FOCUS)}
-            >
-              <GitBranch size={15} /> Source
-            </a>
+      {/* The promise and the proof share the first screen: the headline beside
+          the thing you actually get. */}
+      <div className="relative mx-auto grid max-w-[1400px] items-start gap-x-14 gap-y-14 px-5 pb-20 pt-14 sm:px-8 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:pb-24 xl:px-12">
+        <div className="lg:sticky lg:top-28">
+          <h1 className="font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] sm:text-[84px] xl:text-[104px]">
+            <MaskLine delay={0.1}>A real interview.</MaskLine>
+            <MaskLine delay={0.22}><Iridescent>Not a practice quiz.</Iridescent></MaskLine>
+          </h1>
+          <div style={{ animationDelay: "0.4s" }} className="fade-up mt-8">
+            <p className="max-w-[34ch] text-pretty text-[19px] leading-relaxed text-[#e3dffb] md:text-[21px]">
+              It asks what the company would ask, pushes back when your answer is thin, and tells you exactly what to study next. Free.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Magnetic>
+                <button onClick={onGetStarted} className={cn("btn-liquid flex items-center gap-2 rounded-full px-8 py-4 text-[16px] font-semibold", FOCUS)}>
+                  <Play size={15} className="fill-current" /> Try your first question
+                </button>
+              </Magnetic>
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn("flex items-center gap-2 rounded-full border border-white/30 px-6 py-4 text-[16px] font-semibold text-white transition-colors hover:border-white/60 hover:bg-white/10", FOCUS)}
+              >
+                <GitBranch size={16} /> Source
+              </a>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* The product's signature: an answer, marked by the grader's pen. */}
-      <div className="fade-in relative px-4 pb-16 pt-4 md:px-12 md:pb-24" style={{ animationDelay: "0.75s" }}>
-        <MarkedAnswer />
+        <div className="fade-in" style={{ animationDelay: "0.35s" }}>
+          <MarkedAnswer />
+        </div>
       </div>
 
       {/* Stats: real counts, bordered like a spec sheet. */}
-      <div className="relative grid grid-cols-2 border-t border-white/[0.08] bg-[#050507]/70 md:grid-cols-4">
+      <div className="relative border-t border-white/15 bg-[#120d31]/70">
+      <div className="mx-auto grid max-w-[1400px] grid-cols-2 md:grid-cols-4">
         {STATS.map(([n, label], i) => (
           <div
             key={label}
             style={{ animationDelay: `${0.8 + i * 0.08}s` }}
             className={cn("fade-in px-6 py-6 md:px-8", i % 2 === 0 && "border-r border-white/[0.08]", i < 2 && "border-b border-white/[0.08] md:border-b-0", i === 1 && "md:border-r")}
           >
-            <p className="text-4xl font-semibold tracking-[-0.04em] tabular-nums md:text-5xl">{n === "problems" ? problems : n}</p>
-            <p className="mt-1 text-[13px] text-white/55">{label}</p>
+            <p className="font-headline text-5xl font-extrabold tracking-[-0.04em] tabular-nums md:text-6xl">{n === "problems" ? problems : n}</p>
+            <p className="mt-1 text-[16px] text-[#cdc9ec]">{label}</p>
           </div>
         ))}
       </div>
-    </Section>
+      </div>
+    </section>
   );
 }
