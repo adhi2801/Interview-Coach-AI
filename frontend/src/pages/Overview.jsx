@@ -155,7 +155,7 @@ function Rhythm({ dates }) {
     <div>
       <SectionHead title="Practice rhythm" meta={days > 1 ? `${days}-day streak` : `${active} active ${active === 1 ? "day" : "days"} in ${weeks.length} weeks`} />
       <div className="flex items-stretch gap-[3px]" role="img" aria-label={`Practice on ${active} of the last ${weeks.length * 7} days`}>
-        <div className="mr-1.5 grid grid-rows-7 gap-[3px] text-[13px] text-[#cdc9ec]">
+        <div className="mr-1.5 grid grid-rows-7 gap-[3px] text-[14px] leading-none text-[#cdc9ec]">
           {["Mon", "", "Wed", "", "Fri", "", ""].map((l, i) => <span key={i} className="flex items-center">{l}</span>)}
         </div>
         {weeks.map((week, w) => (
