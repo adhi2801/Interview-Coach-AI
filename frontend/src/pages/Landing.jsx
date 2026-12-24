@@ -52,7 +52,7 @@ const STATS = [
   ["4", "editor languages"],
 ];
 
-export default function Landing({ onGetStarted, onSignIn, onNavigatePrivacy, onNavigateTerms }) {
+export default function Landing({ onAuth, onGetStarted, onSignIn, onNavigatePrivacy, onNavigateTerms }) {
   const [below, setBelow] = useState(false);
   const pending = useRef(null);
   const complete = useRef(false);
@@ -96,11 +96,13 @@ export default function Landing({ onGetStarted, onSignIn, onNavigatePrivacy, onN
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#0d0926] font-sans text-white selection:bg-indigo-500/40">
       <TopNav onGetStarted={onGetStarted} onSignIn={onSignIn} goTo={goTo} />
       <main>
-        <Hero onGetStarted={onGetStarted} />
+        {/* On a phone, straight to the question: the heading would push the box off screen. */}
+        <Hero onTry={() => goTo(window.innerWidth < 1024 ? "try" : "demo")} />
         {below && (
           <Suspense fallback={<div className="min-h-screen" aria-hidden="true" />}>
             <BelowFold
               nav={NAV}
+              onAuth={onAuth}
               onGetStarted={onGetStarted}
               onNavigatePrivacy={onNavigatePrivacy}
               onNavigateTerms={onNavigateTerms}
@@ -196,7 +198,7 @@ function MaskLine({ children, delay, className }) {
   );
 }
 
-function Hero({ onGetStarted }) {
+function Hero({ onTry }) {
   const problems = useProblemCount();
   return (
     <section id="top" className="relative overflow-clip pt-16">
@@ -226,7 +228,7 @@ function Hero({ onGetStarted }) {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Magnetic>
-                <button onClick={onGetStarted} className={cn("btn-liquid flex items-center gap-2 rounded-full px-8 py-4 text-[16px] font-semibold", FOCUS)}>
+                <button onClick={onTry} className={cn("btn-liquid flex items-center gap-2 rounded-full px-8 py-4 text-[16px] font-semibold", FOCUS)}>
                   <Play size={15} className="fill-current" /> Try your first question
                 </button>
               </Magnetic>

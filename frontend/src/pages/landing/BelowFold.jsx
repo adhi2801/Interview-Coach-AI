@@ -15,6 +15,7 @@ import { prefersReducedMotion } from "../../lib/motion";
 import { cn } from "../../lib/utils";
 import { Band, HEADLINE, WIDE } from "./blueprint";
 import InterviewDemo, { DEMO_STEPS } from "./InterviewDemo";
+import TryQuestion from "./TryQuestion";
 import FeatureTabs from "./FeatureTabs";
 import ScrollFilm from "./ScrollFilm";
 import { useProblemCount } from "./liveCounts";
@@ -22,7 +23,7 @@ import { FinalCta, Footer, Graph, Prompts } from "./LowerSections";
 
 const PARTS = 6;
 
-export default function BelowFold({ nav, onGetStarted, onNavigatePrivacy, onNavigateTerms, onMounted }) {
+export default function BelowFold({ nav, onAuth, onGetStarted, onNavigatePrivacy, onNavigateTerms, onMounted }) {
   // Mounted in parts, one per idle moment: laying out the whole page at
   // once would freeze a phone for a second.
   const [part, setPart] = useState(1);
@@ -40,7 +41,7 @@ export default function BelowFold({ nav, onGetStarted, onNavigatePrivacy, onNavi
       <SmoothScroll />
       <ScrollFilm />
       <Manifesto />
-      {part >= 2 && <DemoSection />}
+      {part >= 2 && <DemoSection onAuth={onAuth} />}
       {part >= 3 && <Features />}
       {part >= 4 && <Proof />}
       {part >= 5 && <Graph />}
@@ -92,9 +93,40 @@ function reveal(section, i) {
   scrollByAmount(by);
 }
 
+function SwitchButton({ onClick, children }) {
+  return <button type="button" onClick={onClick} className="min-h-12 text-[16px] font-medium text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">{children}</button>;
+}
+
+// The visitor's own answer first; a worked example is one press away.
+function DemoSection({ onAuth }) {
+  const [example, setExample] = useState(false);
+  return (
+    <Band id="demo">
+      {/* Kept while the example shows, so a half-written answer isn't lost. */}
+      <div hidden={example}>
+        <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:min-h-[calc(100vh-64px)] lg:grid-cols-12">
+          <div className="px-5 pb-8 pt-16 sm:px-8 lg:col-span-4 lg:self-center lg:py-8 xl:pl-12">
+            <SplitReveal by="lines" className="text-balance font-headline text-[44px] font-extrabold leading-[0.96] tracking-[-0.04em] sm:text-[60px] lg:text-[clamp(40px,min(3.6vw,7vh),60px)]">
+              Answer one. Get it marked.
+            </SplitReveal>
+            <p className="mt-5 max-w-[36ch] text-[18px] leading-relaxed text-[#e3dffb]">
+              A real question and the real grader. You get five scores, marks on your own words and the next question.
+            </p>
+            <div className="mt-4"><SwitchButton onClick={() => setExample(true)}>See an example first</SwitchButton></div>
+          </div>
+          <div className="px-4 pb-16 md:px-8 lg:col-span-8 lg:self-center lg:py-8">
+            <TryQuestion onAuth={onAuth} />
+          </div>
+        </div>
+      </div>
+      {example && <ExampleDemo onTry={() => setExample(false)} />}
+    </Band>
+  );
+}
+
 // One question, five steps, at the visitor's pace. The first step plays when
 // the section arrives; after that nothing moves until a step is pressed.
-function DemoSection() {
+function ExampleDemo({ onTry }) {
   const ref = useRef(null);
   const playing = useRef(null);
   const progress = useMotionValue(0);
@@ -124,7 +156,6 @@ function DemoSection() {
   );
 
   return (
-    <Band id="demo">
       <div ref={ref} className="mx-auto grid max-w-[1480px] grid-cols-1 lg:min-h-[calc(100vh-64px)] lg:grid-cols-12">
         <div className="flex flex-col px-5 pb-6 pt-16 sm:px-8 lg:col-span-4 lg:justify-center lg:py-8 xl:pl-12">
           <SplitReveal by="lines" className="font-headline text-[44px] font-extrabold leading-[0.96] tracking-[-0.04em] sm:text-[60px] lg:text-[clamp(40px,min(3.6vw,7vh),60px)]">
@@ -144,7 +175,7 @@ function DemoSection() {
               );
             })}
           </ol>
-          <div className="mt-6 hidden lg:flex">{next}</div>
+          <div className="mt-6 hidden items-center gap-5 lg:flex">{next}<SwitchButton onClick={onTry}>Answer one yourself</SwitchButton></div>
         </div>
         <div className="px-4 pb-14 md:px-8 lg:col-span-8 lg:flex lg:items-center lg:py-3">
           {/* Phones and tablets: the step and its button ride above the demo. */}
@@ -156,9 +187,9 @@ function DemoSection() {
             {next}
           </div>
           <InterviewDemo progress={progress} className="w-full" />
+          <div className="mt-4 lg:hidden"><SwitchButton onClick={onTry}>Answer one yourself</SwitchButton></div>
         </div>
       </div>
-    </Band>
   );
 }
 

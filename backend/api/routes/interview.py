@@ -18,6 +18,7 @@ from api.schemas import FeedbackRatingRequest, StartSessionRequest, SubmitAnswer
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
 from engines.scoring import ScoringRefused
+from engines.starter import STARTER_QUESTION
 from models import Answer, InterviewSession, ScoringJob, User
 from timeutil import utcnow
 
@@ -60,7 +61,8 @@ def preview_session(payload: StartSessionRequest, request: Request, user_id: int
 @limiter.limit("30/hour", key_func=account_key)
 def start_session(payload: StartSessionRequest, request: Request, user_id: int = Depends(require_user_id)):
     logger.info("session_start_requested", company=payload.company, role=payload.role, user_id=user_id)
-    charge_ai_call(user_id, payload.company, payload.role)
+    if not payload.starter:  # the starter question is written by hand: no AI call
+        charge_ai_call(user_id, payload.company, payload.role)
 
     real_elo = payload.elo
     with db_session() as db:
@@ -89,13 +91,15 @@ def start_session(payload: StartSessionRequest, request: Request, user_id: int =
         role=payload.role
     )
     cached_preview = None
-    if payload.preview_id and services.redis_client:
+    if payload.preview_id and not payload.starter and services.redis_client:
         preview_key = f"preview:{user_id}:{payload.preview_id}"
         cached_preview = services.redis_client.get(preview_key)
         if cached_preview:
             services.redis_client.delete(preview_key)  # single use
 
-    if cached_preview:
+    if payload.starter:
+        question_data = STARTER_QUESTION
+    elif cached_preview:
         question_data = json_module.loads(cached_preview)
     else:
         question_data = services.difficulty_engine.select_question(
