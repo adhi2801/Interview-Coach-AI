@@ -85,38 +85,34 @@ function Brief({ name, role, persona, profile, loading, error, onRetry, record, 
       ) : error ? (
         <LoadError tone="paper" className="mt-6" title="This company's profile didn't load" message={error} onRetry={onRetry} />
       ) : profile && (
-        <dl className="mt-7 space-y-5 text-[16px] leading-snug">
+        <dl className="mt-7 grid gap-5 text-[16px] leading-snug sm:grid-cols-2">
           {profile.typical_rounds && (
-            <div><dt className="text-[15px] text-[#55537a]">Typical loop</dt><dd className="mt-0.5">{profile.typical_rounds}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-[15px] text-[#55537a]">Typical loop</dt><dd className="mt-0.5">{profile.typical_rounds}</dd></div>
           )}
           {profile.question_style && (
-            <div><dt className="text-[15px] text-[#55537a]">How they ask</dt><dd className="mt-0.5">{profile.question_style}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-[15px] text-[#55537a]">How they ask</dt><dd className="mt-0.5">{profile.question_style}</dd></div>
           )}
-          {(profile.green_flags?.length > 0 || profile.red_flags?.length > 0) && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {profile.green_flags?.length > 0 && (
-                <div>
-                  <dt className="text-[15px] font-semibold text-[#0a7547]">They reward</dt>
-                  <dd><ul className="mt-1 space-y-1">{profile.green_flags.map((f) => <li key={f}>{f}</li>)}</ul></dd>
-                </div>
-              )}
-              {profile.red_flags?.length > 0 && (
-                <div>
-                  <dt className="text-[15px] font-semibold text-[#8a3a12]">They push back on</dt>
-                  <dd><ul className="mt-1 space-y-1">{profile.red_flags.map((f) => <li key={f}>{f}</li>)}</ul></dd>
-                </div>
-              )}
+          {profile.green_flags?.length > 0 && (
+            <div>
+              <dt className="text-[15px] font-semibold text-[#0a7547]">They reward</dt>
+              <dd><ul className="mt-1 space-y-1">{profile.green_flags.map((f) => <li key={f}>{f}</li>)}</ul></dd>
+            </div>
+          )}
+          {profile.red_flags?.length > 0 && (
+            <div>
+              <dt className="text-[15px] font-semibold text-[#8a3a12]">They push back on</dt>
+              <dd><ul className="mt-1 space-y-1">{profile.red_flags.map((f) => <li key={f}>{f}</li>)}</ul></dd>
             </div>
           )}
           {typeof profile.difficulty_bias === "number" && profile.difficulty_bias !== 1 && (
-            <div>
+            <div className="sm:col-span-2">
               <dt className="text-[15px] text-[#55537a]">Difficulty</dt>
               <dd className="mt-0.5">
                 We rate this loop {profile.difficulty_bias > 1 ? "harder" : "easier"} than average. Your own rating sets how hard the questions are.
               </dd>
             </div>
           )}
-          </dl>
+        </dl>
       )}
 
       {profile && !loading && <p className="mt-5 text-[15px] text-[#55537a]">This is our own profile, not information from the company.</p>}

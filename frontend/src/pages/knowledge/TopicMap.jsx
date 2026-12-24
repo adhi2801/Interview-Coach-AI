@@ -209,13 +209,13 @@ export default function TopicMap({ graph, selected, onSelect, readySet, matches,
         {(folded > 0 || showAll) && (
           <div className="border-t border-white/[0.08] px-4 py-3 text-[15px] text-[#cdc9ec]">
             {showAll ? (
-              <button type="button" onClick={() => { setShowAll(false); setUnfolded(new Set()); }} className="text-[#c9bcff] hover:text-white">
+              <button type="button" onClick={() => { setShowAll(false); setUnfolded(new Set()); }} className="min-h-11 text-[#c9bcff] underline underline-offset-4 hover:text-white">
                 Fold the subjects you haven't tried yet
               </button>
             ) : (
               <>
                 {folded} {folded === 1 ? "subject you haven't tried is" : "subjects you haven't tried are"} folded.{" "}
-                <button type="button" onClick={() => setShowAll(true)} className="text-[#c9bcff] hover:text-white">Show every subject</button>
+                <button type="button" onClick={() => setShowAll(true)} className="min-h-11 text-[#c9bcff] underline underline-offset-4 hover:text-white">Show every subject</button>
               </>
             )}
           </div>

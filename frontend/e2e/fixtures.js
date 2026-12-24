@@ -223,3 +223,8 @@ export const test = base.extend({
 });
 
 export { expect };
+
+// Wait for one-off transitions to end, so a contrast check never reads a
+// colour halfway through a fade. Endless and scroll-driven ones are left out.
+export const settled = (page) => page.waitForFunction(() => document.getAnimations()
+  .every((a) => a.playState !== "running" || a.timeline !== document.timeline || a.effect?.getComputedTiming().iterations === Infinity));
