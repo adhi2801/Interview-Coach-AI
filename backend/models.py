@@ -229,3 +229,23 @@ class IdempotencyKey(Base):
     finished = Column(Boolean, nullable=False, default=False, server_default=false())
     response = Column(JSON, nullable=True)
     created_at = Column(DateTime, nullable=False, default=utcnow, index=True)
+
+
+class AICall(Base):
+    """One finished AI call (ai_calls.py). Never the prompt, the reply or the user."""
+    __tablename__ = "ai_calls"
+
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)
+    feature = Column(String(64), nullable=False)  # the purpose: "scoring", "coding_hint", ...
+    model = Column(String(64), nullable=False)
+    outcome = Column(String(32), nullable=False)  # "ok", or why not (llm/core.py _outcome)
+    error_type = Column(String(64), nullable=True)
+    attempts = Column(Integer, nullable=False)
+    latency_ms = Column(Integer, nullable=False)
+    input_tokens = Column(Integer, nullable=False)
+    output_tokens = Column(Integer, nullable=False)
+    cache_creation_input_tokens = Column(Integer, nullable=False)
+    cache_read_input_tokens = Column(Integer, nullable=False)
+    cost_micro_usd = Column(Integer, nullable=False)
+    request_id = Column(String(64), nullable=True)
