@@ -102,3 +102,9 @@ still between 24px and 44px.
 
 No real person has tried this design. Three to five people using it while
 thinking aloud would tell us more than another round of reading.
+
+## Interview room: what shows while you answer (2026-12-24)
+
+- One study found that visible timers lowered children's anticipatory anxiety ([PMC12731990](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12731990/)). No evidence on adults was found, so keeping the time left on screen is a judgement.
+- Evidence on watching your own performance under pressure is mixed. The rating and the live confidence number were removed from the answering screen as a judgement; coaching can be hidden.
+- While an answer is scored, the page names the real stage it is at. It never shows an invented percentage.
