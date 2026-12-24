@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, Column, Integer, String, Float, DateTime, JSON, Text, ForeignKey, false
+from sqlalchemy import (
+    Boolean, Column, Integer, String, Float, DateTime, JSON, Text, ForeignKey, UniqueConstraint, false,
+)
 from sqlalchemy.orm import declarative_base, relationship
 from timeutil import utcnow
 
@@ -210,3 +212,40 @@ class RevokedToken(Base):
 
     jti = Column(String(64), primary_key=True)
     expires_at = Column(DateTime, nullable=False, index=True)
+
+
+class IdempotencyKey(Base):
+    """One retry-safe request (api/idempotency.py): who sent which key, a hash
+    of what they asked for, and the answer to give a retry. Kept for a day."""
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_idempotency_keys_user_id_key"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    key = Column(String(128), nullable=False)
+    fingerprint = Column(String(64), nullable=False)
+    claim = Column(String(32), nullable=False)  # which request is doing the work
+    claimed_at = Column(DateTime, nullable=False)
+    finished = Column(Boolean, nullable=False, default=False, server_default=false())
+    response = Column(JSON, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)
+
+
+class AICall(Base):
+    """One finished AI call (ai_calls.py). Never the prompt, the reply or the user."""
+    __tablename__ = "ai_calls"
+
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)
+    feature = Column(String(64), nullable=False)  # the purpose: "scoring", "coding_hint", ...
+    model = Column(String(64), nullable=False)
+    outcome = Column(String(32), nullable=False)  # "ok", or why not (llm/core.py _outcome)
+    error_type = Column(String(64), nullable=True)
+    attempts = Column(Integer, nullable=False)
+    latency_ms = Column(Integer, nullable=False)
+    input_tokens = Column(Integer, nullable=False)
+    output_tokens = Column(Integer, nullable=False)
+    cache_creation_input_tokens = Column(Integer, nullable=False)
+    cache_read_input_tokens = Column(Integer, nullable=False)
+    cost_micro_usd = Column(Integer, nullable=False)
+    request_id = Column(String(64), nullable=True)

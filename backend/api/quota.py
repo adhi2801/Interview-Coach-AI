@@ -5,6 +5,9 @@
 # account cannot stay under the request limits while pasting the maximum
 # into every call. Guests get a smaller allowance.
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from api import services
 from api.errors import APIError
 from database import db_session
@@ -19,9 +22,23 @@ def daily_limit(user_id: int) -> int:
     return services.GUEST_DAILY_TOKEN_BUDGET if guest else services.DAILY_TOKEN_BUDGET
 
 
-def charge_ai_call(user_id: int, *texts: str | None, base: int = services.AI_CALL_BASE_TOKENS) -> None:
+def charge_ai_call(user_id: int, *texts: str | None, base: int = services.AI_CALL_BASE_TOKENS) -> int:
     """Charges one AI call (the caller's text plus a flat estimate for the
-    model's reply) to today's allowance; 429 if it would go over."""
+    model's reply) to today's allowance; 429 if it would go over. Returns the
+    tokens charged."""
     estimated = base + sum(services.estimate_tokens(t) for t in texts if t)
     if not services.check_and_charge_token_budget(user_id, estimated, limit=daily_limit(user_id)):
         raise APIError(429, OVER_BUDGET_MESSAGE)
+    return estimated
+
+
+@contextmanager
+def charged_ai_call(user_id: int, *texts: str | None) -> Iterator[None]:
+    """charge_ai_call() for the block, refunded if the block fails: a person
+    told to try again must not pay twice for one result."""
+    estimated = charge_ai_call(user_id, *texts)
+    try:
+        yield
+    except Exception:
+        services.refund_token_budget(user_id, estimated)
+        raise
