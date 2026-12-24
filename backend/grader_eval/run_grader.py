@@ -13,14 +13,14 @@ import json
 from ai_budget import PRICES
 from grader_eval.agreement import DIMENSIONS
 from grader_eval.report import DATA
-from llm import CLAUDE_MODEL
+from llm import model_for
 
 PROMPT_OVERHEAD_TOKENS = 450  # system prompt + fences
 OUTPUT_TOKENS = 300
 
 
 def estimate_usd(items: list[dict], runs: int) -> float:
-    price_in, price_out = PRICES.get(CLAUDE_MODEL, max(PRICES.values()))
+    price_in, price_out = PRICES.get(model_for("scoring"), max(PRICES.values()))
     tokens_in = sum(PROMPT_OVERHEAD_TOKENS + (len(i["question"]) + len(i["answer"])) // 4 for i in items)
     return runs * (tokens_in * price_in + len(items) * OUTPUT_TOKENS * price_out) / 1e6
 
@@ -32,7 +32,7 @@ def main() -> None:
     args = ap.parse_args()
     items = [json.loads(line) for line in (DATA / "items.jsonl").read_text(encoding="utf8").splitlines() if line.strip()]
     cost = estimate_usd(items, args.runs)
-    print(f"{len(items)} items x {args.runs} runs on {CLAUDE_MODEL}: about ${cost:.2f}")
+    print(f"{len(items)} items x {args.runs} runs on {model_for("scoring")}: about ${cost:.2f}")
     if not args.yes:
         print("Nothing was sent. Re-run with --yes to call the grader.")
         return

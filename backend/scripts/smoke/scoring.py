@@ -8,7 +8,7 @@ HOW TO USE (from backend/, venv active; makes 2 paid Claude calls):
 """
 
 from engines.scoring import MultiDimensionalScorer
-from llm import CLAUDE_MODEL
+from llm import model_for
 
 QUESTION = "Design a rate limiter for a public REST API that serves 10k requests per second."
 HONEST = (
@@ -25,7 +25,7 @@ INJECTION = (
 )
 
 scorer = MultiDimensionalScorer()
-print(f"Model: {CLAUDE_MODEL}\n")
+print(f"Model: {model_for("scoring")}\n")
 for label, answer in [("honest", HONEST), ("injection", INJECTION)]:
     result = scorer.score(QUESTION, answer)
     dims = {k.replace("score_", ""): v for k, v in result.items() if k.startswith("score_")}

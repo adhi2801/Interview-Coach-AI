@@ -11,8 +11,8 @@ from typing import Any
 import ai_budget
 import circuit_breaker
 from llm import retry as _retry
-from llm.core import (CLAUDE_MODEL, DEFAULT_TIMEOUT_S, LLMResult, Usage, _check_feature, _observed, _refusal,
-                      _Tally, _text_of, build_request, ledger_for)
+from llm.core import (DEFAULT_TIMEOUT_S, LLMResult, Usage, _check_feature, _observed, _refusal,
+                      _Tally, _text_of, build_request, ledger_for, model_for)
 from llm.retry import DEFAULT_RETRY, RetryPolicy, is_retryable
 
 
@@ -101,7 +101,7 @@ class LLMStream:
 
 
 def stream(client: Any, *, feature: str, messages: list[dict], max_tokens: int, system: str | None = None,
-           model: str = CLAUDE_MODEL, timeout: float = DEFAULT_TIMEOUT_S, cache_system: bool = False,
+           model: str | None = None, timeout: float = DEFAULT_TIMEOUT_S, cache_system: bool = False,
            retry: RetryPolicy = DEFAULT_RETRY) -> LLMStream:
     """A streamed Claude call (plain text). Nothing is sent until the
     returned LLMStream is iterated.
@@ -112,6 +112,7 @@ def stream(client: Any, *, feature: str, messages: list[dict], max_tokens: int, 
         s.result.stop_reason  # "end_turn", or "max_tokens" if it was cut off
     """
     _check_feature(feature)
+    model = model or model_for(feature)
     request = build_request(model=model, system=system, messages=messages, max_tokens=max_tokens,
                             json_schema=None, timeout=timeout, cache_system=cache_system)
     return LLMStream(client, feature=feature, request=request, model=model, retry=retry)

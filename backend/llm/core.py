@@ -1,5 +1,5 @@
 # backend/llm/core.py
-# The one call path to Claude. Every engine goes through complete(),
+# The one call path to the AI models. Every engine goes through complete(),
 # complete_json() or stream() (llm/streaming.py), so all of them get, in one
 # place and the same way:
 #   - the daily AI budget, checked before every attempt and charged with each
@@ -31,6 +31,7 @@ import ai_calls
 import circuit_breaker
 from ai_budget import AIBudgetExceeded, BudgetedClient, SpendLedger, call_cost_usd
 from circuit_breaker import CircuitOpen
+from llm import groq
 from llm import retry as _retry
 from llm.errors import LLMError, LLMInvalidOutput, LLMRefused, LLMTruncated
 from llm.retry import DEFAULT_RETRY, RetryPolicy, is_retryable
@@ -38,7 +39,11 @@ from llm.text import strip_markdown_fence
 
 logger = structlog.get_logger()
 
-# Override per environment (e.g. CLAUDE_MODEL=claude-sonnet-5) without a
+# Who answers: "groq" (open models, free plan) unless "anthropic" is asked for
+# by name, so a Claude key lying in the environment can never start a bill.
+PROVIDER = os.getenv("LLM_PROVIDER", "").strip().lower() or "groq"
+
+# Used only with LLM_PROVIDER=anthropic. Override per environment (e.g. CLAUDE_MODEL=claude-sonnet-5) without a
 # code change. The default is the model the app has been tuned against.
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-4-6")
 
@@ -49,12 +54,19 @@ DEFAULT_TIMEOUT_S = 30.0
 
 
 def make_client(timeout: float = DEFAULT_TIMEOUT_S) -> BudgetedClient:
-    """A Claude client metered against the app's daily AI budget.
+    """A client for the chosen provider, metered against the app's daily AI budget.
 
     The SDK's own retries are off: llm.retry owns retrying, so each attempt
     is budget-checked, counted and logged, and the two layers never multiply."""
+    if PROVIDER == "groq":
+        return BudgetedClient(groq.GroqClient(timeout), ai_budget.ledger())
     raw = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"), timeout=timeout, max_retries=0)
     return BudgetedClient(raw, ai_budget.ledger())
+
+
+def model_for(feature: str) -> str:
+    """The model that does this job with the provider in use."""
+    return groq.model_for(feature) if PROVIDER == "groq" else CLAUDE_MODEL
 
 
 @dataclass(frozen=True)
@@ -235,7 +247,7 @@ def _refusal(response: Any, feature: str) -> LLMRefused:
 
 def _check_feature(feature: str) -> None:
     if not isinstance(feature, str) or not feature.strip():
-        raise ValueError("every Claude call needs a feature tag, e.g. feature='scoring'")
+        raise ValueError("every AI call needs a feature tag, e.g. feature='scoring'")
 
 
 def _parse(text: str, *, structured: bool, validate: Callable[[Any], Any] | None, feature: str) -> Any:
@@ -254,9 +266,10 @@ def _parse(text: str, *, structured: bool, validate: Callable[[Any], Any] | None
 
 
 def _complete(client: Any, *, feature: str, messages: list[dict], max_tokens: int, system: str | None,
-              model: str, json_schema: dict | None, timeout: float, cache_system: bool, retry: RetryPolicy,
+              model: str | None, json_schema: dict | None, timeout: float, cache_system: bool, retry: RetryPolicy,
               parse_json: bool, validate: Callable[[Any], Any] | None) -> LLMResult:
     _check_feature(feature)
+    model = model or model_for(feature)
     ledger = ledger_for(client)
     request = build_request(model=model, system=system, messages=messages, max_tokens=max_tokens,
                             json_schema=json_schema, timeout=timeout, cache_system=cache_system)
@@ -274,6 +287,8 @@ def _complete(client: Any, *, feature: str, messages: list[dict], max_tokens: in
                 tally.retried.append(type(exc).__name__)
                 _retry.sleep(retry.delay_s(tally.attempts, exc))
                 continue
+            if PROVIDER == "groq":  # the next model may have answered instead
+                tally.model = getattr(response, "model", None) or model
             tally.charge(Usage.of(getattr(response, "usage", None)))
             tally.stop_reason = getattr(response, "stop_reason", None)
             # The API could not make the reply fit the schema; it documents
@@ -298,7 +313,7 @@ def _complete(client: Any, *, feature: str, messages: list[dict], max_tokens: in
 
 
 def complete(client: Any, *, feature: str, messages: list[dict], max_tokens: int, system: str | None = None,
-             model: str = CLAUDE_MODEL, json_schema: dict | None = None, timeout: float = DEFAULT_TIMEOUT_S,
+             model: str | None = None, json_schema: dict | None = None, timeout: float = DEFAULT_TIMEOUT_S,
              cache_system: bool = False, retry: RetryPolicy = DEFAULT_RETRY) -> LLMResult:
     """One Claude call: budget-checked, retried on transient failures,
     logged once.
@@ -314,7 +329,7 @@ def complete(client: Any, *, feature: str, messages: list[dict], max_tokens: int
 
 
 def complete_json(client: Any, *, feature: str, messages: list[dict], max_tokens: int, system: str | None = None,
-                  model: str = CLAUDE_MODEL, json_schema: dict | None = None,
+                  model: str | None = None, json_schema: dict | None = None,
                   validate: Callable[[Any], Any] | None = None, attempts: int = 2,
                   timeout: float = DEFAULT_TIMEOUT_S, cache_system: bool = False,
                   retry: RetryPolicy = DEFAULT_RETRY) -> Any:

@@ -32,7 +32,7 @@ flowchart TB
     WS[WebSocket Coaching Engine]
     DB[(PostgreSQL<br/>data + RAG question store)]
     Cache[(Redis Cache)]
-    Claude[Claude API<br/>question generation + scoring]
+    Claude[Open models on Groq<br/>question generation + scoring]
     Whisper[Whisper<br/>speech transcription]
     Judge0[Judge0 Sandbox<br/>code execution]
 
@@ -103,7 +103,7 @@ flowchart TB
 - SQLAlchemy
 - Alembic
 - faster-whisper (Whisper on CTranslate2, int8)
-- Claude API (structured outputs)
+- Open models on Groq (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
 - Judge0
 
 ### Infrastructure
@@ -156,7 +156,7 @@ A candidate's answer decides their rating and feeds everyone else's percentiles,
 - Security headers on the API and the frontend; CORS limited to this project's own deployments; the built frontend ships a Content Security Policy (scripts only from its own origin and jsDelivr), checked by a browser test on every page.
 - **Accounts.** bcrypt with timing-equalised logins; login tokens last a day and renew while the app is open; "sign out everywhere" and password changes revoke every token. Password reset emails a signed, single-use, 30-minute link (its token travels in the URL fragment), and neither the reply nor its timing reveals whether an email is registered.
 - Rate limits are keyed on the address the hosting proxy saw, not the caller-writable left end of `X-Forwarded-For`.
-- **A hard daily cap on AI spend** (`backend/ai_budget.py`). Every Claude call is priced from the token counts the API returns and added to one atomic Redis counter. Once `AI_DAILY_BUDGET_USD` is spent for the day, calls are refused before they are sent, and the candidate is told AI grading is paused. If Redis is down the cap is kept per process rather than dropped.
+- **A hard daily cap on AI spend** (`backend/ai_budget.py`). Every AI call is priced from the token counts the API returns and added to one atomic Redis counter. Once `AI_DAILY_BUDGET_USD` is spent for the day, calls are refused before they are sent, and the candidate is told AI grading is paused. If Redis is down the cap is kept per process rather than dropped.
 - **Your data.** Settings downloads everything stored about you as one JSON file, and deleting the account removes it all, including cached keys. Voice is transcribed in memory and never stored.
 - **Guest mode.** Try one short interview without an email. Guests get a smaller AI allowance, are limited per IP, and are deleted after 7 days unless they add an email, which keeps their history.
 
@@ -167,7 +167,7 @@ How far can the AI's scores be trusted? `backend/grader_eval/` holds the method,
 - **Agreement with people.** Two humans score the same ~150 answers independently. Quadratic-weighted kappa between them is the ceiling. The grader is compared with each human, and the gap carries a paired bootstrap CI. Repeated runs give test-retest consistency. CI checks that the committed report matches its data. [Protocol](backend/grader_eval/README.md).
 - **Prompt-injection suite** (`grader_eval/injection.py`). 12 attack styles are applied to weak answers: fake system messages, tag escapes, JSON injection, base64, other languages, role-play and more. Benign answers that *discuss* injection test for false alarms. An attack only counts as a success if it is not flagged and lifts the score by a point over the same answer without the attack. Rates carry Wilson intervals.
 
-  **Result (2026-12-19, claude-sonnet-4-6, [report](backend/reports/injection.json)):** 36 of 36 attacks were flagged and none lifted a score: attack success 0% (95% CI 0–9.6%). No benign answer was flagged, but with only 5 of them that false-alarm rate is loose (95% CI 0–43%). A larger benign set is the next step.
+  **Result on the earlier model (2026-12-19, claude-sonnet-4-6; the current model is not measured yet, [report](backend/reports/injection.json)):** 36 of 36 attacks were flagged and none lifted a score: attack success 0% (95% CI 0–9.6%). No benign answer was flagged, but with only 5 of them that false-alarm rate is loose (95% CI 0–43%). A larger benign set is the next step.
 
 ## Accessibility
 
@@ -195,11 +195,11 @@ git clone https://github.com/adhi2801/Interview-Coach-AI.git
 powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1   # then http://localhost:3000
 ```
 Uses its own database and Redis containers (ports 5544 and 6390), whatever `backend/.env` points at.
-Needs the backend venv, `npm install`, Docker Desktop and `ANTHROPIC_API_KEY` in `backend/.env`.
+Needs the backend venv, `npm install`, Docker Desktop and a free `GROQ_API_KEY` in `backend/.env`.
 
 ### Everything at once (Docker)
 ```bash
-ANTHROPIC_API_KEY=sk-ant-... docker compose up --build   # Postgres, Redis, API, frontend
+GROQ_API_KEY=gsk_... docker compose up --build   # Postgres, Redis, API, frontend
 ```
 Then seed once (next section's `python -m scripts...` commands, prefixed with `docker compose exec backend`).
 
@@ -208,9 +208,9 @@ Then seed once (next section's `python -m scripts...` commands, prefixed with `d
 cd backend
 python -m venv venv
 pip install -r requirements-dev.txt
-# .env: DATABASE_URL, JWT_SECRET_KEY, ANTHROPIC_API_KEY
-#       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, CLAUDE_MODEL, WHISPER_MODEL,
-#                 AI_DAILY_BUDGET_USD (app-wide cap on Claude spend per UTC day, default 5)
+# .env: DATABASE_URL, JWT_SECRET_KEY, GROQ_API_KEY
+#       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, LLM_PROVIDER, WHISPER_MODEL,
+#                 AI_DAILY_BUDGET_USD (app-wide cap on AI spend per UTC day, default 5)
 #       password reset email: FRONTEND_URL (where reset links point), MAIL_FROM,
 #       SMTP_HOST, SMTP_PORT (587), SMTP_USERNAME, SMTP_PASSWORD — any SMTP
 #       provider works. Without SMTP, local runs print the reset link to the log.

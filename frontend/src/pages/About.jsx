@@ -25,7 +25,7 @@ export default function About({ onGoBack, onNavigatePrivacy, onNavigateTerms }) 
         </div>
       </header>
       <PageIntro title="How it's built" frameClassName="max-w-[1400px]"
-        subtitle="A FastAPI service, PostgreSQL, Redis, Claude for questions and scoring, and Judge0 for running code. This is how a request moves through it, and what broke along the way." />
+        subtitle="A FastAPI service, PostgreSQL, Redis, open AI models for questions and scoring, and Judge0 for running code. This is how a request moves through it, and what broke along the way." />
       <main>
         <Stack />
         <BuildLog />

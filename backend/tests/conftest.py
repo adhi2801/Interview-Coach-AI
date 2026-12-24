@@ -9,6 +9,8 @@ import os
 
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-long-enough-for-hs256"
+os.environ["LLM_PROVIDER"] = "anthropic"
+os.environ["GROQ_API_KEY"] = "test-key-never-sent"
 os.environ["ANTHROPIC_API_KEY"] = "test-key-never-sent"
 # A test whose fake client is not actually wired in must fail on a closed
 # local port, not reach api.anthropic.com.

@@ -161,7 +161,7 @@ export function Graph() {
 const NODES = {
   web: { label: "Browser", sub: "React 19 · Vite", wide: [30, 170], tall: [110, 20] },
   api: { label: "FastAPI", sub: "sessions · scoring", wide: [390, 170], tall: [110, 250] },
-  claude: { label: "Claude", sub: "questions · grading", wide: [780, 30], tall: [5, 500] },
+  claude: { label: "AI models", sub: "questions · grading", wide: [780, 30], tall: [5, 500] },
   pg: { label: "PostgreSQL", sub: "RAG · graph · history", wide: [780, 170], tall: [125, 500] },
   judge: { label: "Judge0", sub: "sandboxed runs", wide: [780, 310], tall: [245, 500] },
 };
@@ -177,7 +177,7 @@ const EDGES = [
 // What the visitor can send through the diagram: the edges it crosses, in
 // order, and back where the reply returns.
 const TRIPS = [
-  { name: "Submit an answer", legs: [[0], [2], [2, "back"], [3], [0, "back"]], says: "FastAPI sends the answer to Claude to be scored, saves the result in PostgreSQL, and the browser picks it up." },
+  { name: "Submit an answer", legs: [[0], [2], [2, "back"], [3], [0, "back"]], says: "FastAPI sends the answer to the AI grader to be scored, saves the result in PostgreSQL, and the browser picks it up." },
   { name: "Run code", legs: [[0], [4], [4, "back"], [0, "back"]], says: "Judge0 runs the code against the tests in a sandbox, and the results come back." },
   { name: "Speak", legs: [[1], [1, "back"]], says: "The recording goes over the WebSocket. The server turns it into text and sends the text back; the audio isn't kept." },
 ];
@@ -231,7 +231,7 @@ function edgePath(e, mode) {
 function Diagram({ mode, progress, className }) {
   const vb = mode === "wide" ? "0 0 1000 420" : "0 0 360 600";
   return (
-    <svg data-diagram={mode} viewBox={vb} className={className} role="img" aria-label="Architecture: the browser talks to a FastAPI backend over HTTPS and a voice WebSocket; the backend calls Claude, PostgreSQL and Judge0.">
+    <svg data-diagram={mode} viewBox={vb} className={className} role="img" aria-label="Architecture: the browser talks to a FastAPI backend over HTTPS and a voice WebSocket; the backend calls the AI models, PostgreSQL and Judge0.">
       <defs>
         <linearGradient id={`wire-${mode}`} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#a78bff" />
