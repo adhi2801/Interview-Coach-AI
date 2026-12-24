@@ -105,7 +105,7 @@ export default function StudyPlanBrowser({ onGoBack }) {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-transparent font-sans text-white selection:bg-indigo-500/40">
-      <AppHeader back={{ label: "Overview", onClick: onGoBack }} />
+      <AppHeader frameClassName="max-w-[1560px]" back={{ label: "Overview", onClick: onGoBack }} />
 
       <PageIntro frameClassName="max-w-[1560px]"
         title={headline(stats)}
