@@ -482,12 +482,9 @@
   opacity: 0.4;
   will-change: transform;
 }
-.room-light--indigo { width: 58vw; height: 58vw; left: -12vw; top: -22vw; background: radial-gradient(circle, rgba(118, 128, 255, 0.75), transparent 62%); animation: room-drift-a 38s ease-in-out infinite alternate; }
-.room-light--violet { width: 46vw; height: 46vw; right: -14vw; top: 18vh; background: radial-gradient(circle, rgba(214, 58, 120, 0.6), transparent 62%); animation: room-drift-b 46s ease-in-out infinite alternate; }
-.room-light--teal { width: 40vw; height: 40vw; left: 22vw; bottom: -26vw; background: radial-gradient(circle, rgba(40, 110, 240, 0.6), transparent 62%); animation: room-drift-c 52s ease-in-out infinite alternate; }
-@keyframes room-drift-a { to { transform: translate3d(8vw, 6vh, 0) scale(1.08); } }
-@keyframes room-drift-b { to { transform: translate3d(-10vw, 10vh, 0) scale(0.94); } }
-@keyframes room-drift-c { to { transform: translate3d(-8vw, -8vh, 0) scale(1.1); } }
+.room-light--indigo { width: 58vw; height: 58vw; left: -12vw; top: -22vw; background: radial-gradient(circle, rgba(118, 128, 255, 0.75), transparent 62%); }
+.room-light--violet { width: 46vw; height: 46vw; right: -14vw; top: 18vh; background: radial-gradient(circle, rgba(214, 58, 120, 0.6), transparent 62%); }
+.room-light--teal { width: 40vw; height: 40vw; left: 22vw; bottom: -26vw; background: radial-gradient(circle, rgba(40, 110, 240, 0.6), transparent 62%); }
 
 /* Film grain keeps the gradients from banding and gives the glass tooth. */
 .room-grain {
@@ -521,10 +518,8 @@
 
 @media (hover: none) and (pointer: coarse) {
   .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: #2a2065; }
-  .room-light { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .room-light { animation: none; }
 }
 
 /* Entrances that used to need Motion on every page, now CSS: the same

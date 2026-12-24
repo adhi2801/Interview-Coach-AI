@@ -190,6 +190,13 @@ Every route (auth and password reset, overview, setup, mic check, interview room
 git clone https://github.com/adhi2801/Interview-Coach-AI.git
 ```
 
+### Windows, beside other projects
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1   # then http://localhost:3000
+```
+Uses its own database and Redis containers (ports 5544 and 6390), whatever `backend/.env` points at.
+Needs the backend venv, `npm install`, Docker Desktop and `ANTHROPIC_API_KEY` in `backend/.env`.
+
 ### Everything at once (Docker)
 ```bash
 ANTHROPIC_API_KEY=sk-ant-... docker compose up --build   # Postgres, Redis, API, frontend

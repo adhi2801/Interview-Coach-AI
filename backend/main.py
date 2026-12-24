@@ -19,7 +19,7 @@ load_dotenv()
 
 from log_redaction import install_stdlib_redaction, redact_processor, scrub_sentry_event  # noqa: E402
 
-if os.getenv("SENTRY_DSN"):
+if os.getenv("SENTRY_DSN", "").strip():
     sentry_sdk.init(
         dsn=os.getenv("SENTRY_DSN"),
         traces_sample_rate=0.1,

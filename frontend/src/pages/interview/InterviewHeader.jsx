@@ -60,7 +60,7 @@ export default function InterviewHeader({
               <span className="text-[16px] font-semibold tabular-nums text-slate-100 tabular-nums">{Math.round(currentElo)}</span>
             </div>
             <div className="w-px h-4 bg-white/10" />
-            <button onClick={onEndEarly} className="text-[15px] text-[#e3dffb] hover:text-white rounded-full border border-white/30 px-4 py-1.5 hover:bg-white/10 transition-colors">
+            <button onClick={onEndEarly} className="text-[15px] text-[#e3dffb] hover:text-white rounded-full min-h-11 border border-white/30 px-4 hover:bg-white/10 transition-colors">
               End early
             </button>
           </>

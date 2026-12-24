@@ -30,10 +30,10 @@ export default function LegalPage({ title, intro, sections, meta, copyTitle, onG
     <div className="desk relative min-h-screen overflow-x-clip font-sans text-white selection:bg-indigo-500/40">
       <header className="sticky top-0 z-40 bg-[#17103d]">
         <div className={cn(FRAME, "flex h-16 items-center justify-between px-5 md:px-8")}>
-          <button onClick={onGoBack} className={cn("flex items-center gap-3 rounded", FOCUS)}>
+          <button onClick={onGoBack} className={cn("flex min-h-11 items-center gap-3 rounded", FOCUS)}>
             <Logo />
           </button>
-          <button onClick={onGoBack} className={cn("flex items-center gap-1.5 rounded text-[16px] text-[#e3dffb] transition-colors hover:text-white", FOCUS)}>
+          <button onClick={onGoBack} className={cn("flex min-h-11 items-center gap-1.5 rounded text-[16px] text-[#e3dffb] transition-colors hover:text-white", FOCUS)}>
             <ArrowLeft size={16} aria-hidden="true" /> Back
           </button>
         </div>
