@@ -18,7 +18,7 @@ import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from 
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import DotField from "../../components/fx/DotField";
 import SplitReveal from "../../components/fx/SplitReveal";
-import LogoMark from "../../components/app/LogoMark";
+import { Logo } from "../../components/app/LogoMark";
 import Reveal from "../../components/fx/Reveal";
 import Magnetic from "../../components/fx/Magnetic";
 import { VelocityMarquee } from "../../components/fx/Effects";
@@ -393,10 +393,7 @@ export function Footer({ nav, onNavigatePrivacy, onNavigateTerms }) {
     <footer className="bg-[#0d0926]">
       <div className={cn(WIDE, "grid grid-cols-1 gap-8 py-16 md:grid-cols-4")}>
         <div className="md:col-span-2">
-          <p className="flex items-center gap-3 font-headline text-[22px] font-bold">
-            <LogoMark size={28} />
-            InterviewCoach
-          </p>
+          <p><Logo size={44} className="gap-3 text-[28px]" /></p>
           <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#cdc9ec]">AI interview practice. Company styles are our own profiles: not affiliated with, or endorsed by, any company named here.</p>
         </div>
         <div className="space-y-2 text-[16px]">
