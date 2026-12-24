@@ -2,11 +2,13 @@
 // one of them — each question, how it scored and why, the answer, the gaps
 // it found, and what the live coach said while it was being written.
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { ArrowLeft, Search } from "lucide-react";
 import api from "../lib/api";
+import { useTransitionNavigate } from "../lib/navigation";
 import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
+import { EmptyState, LoadError } from "../components/app/LoadState";
 import StudyPlan from "./StudyPlan";
 import { humanize } from "./knowledge/graph";
 import MarkedScript from "./interview/MarkedScript";
@@ -27,20 +29,24 @@ function Delta({ value }) {
 
 function SessionsList({ onSelectSession, onExit }) {
   const [sessions, setSessions] = useState(null);
+  const [error, setError] = useState("");
+  const navigate = useTransitionNavigate();
   const [deltas, setDeltas] = useState({});
   const [query, setQuery] = useState("");
   const [company, setCompany] = useState("all");
   const [sort, setSort] = useState("recent");
 
-  useEffect(() => {
-    api.get("/user/sessions").then((r) => setSessions(r.data?.sessions || [])).catch(() => setSessions([]));
+  const load = () => {
+    setError("");
+    api.get("/user/sessions").then((r) => setSessions(r.data?.sessions || [])).catch((err) => setError(err.message || "Please try again."));
     // Rating changes come from the activity feed, which interleaves coding
     // submissions: diffing consecutive interviews alone was wrong whenever
     // a coding submission moved the rating in between.
     api.get("/user/activity").then((r) => {
       setDeltas(Object.fromEntries((r.data?.activity || []).filter((e) => e.track === "interview").map((e) => [e.id, e.elo_delta])));
     }).catch(() => {});
-  }, []);
+  };
+  useEffect(load, []);
 
   const companies = useMemo(() => [...new Set((sessions || []).map((s) => (s.company_target || "").toLowerCase()).filter(Boolean))].sort(), [sessions]);
   const rows = useMemo(() => {
@@ -60,7 +66,8 @@ function SessionsList({ onSelectSession, onExit }) {
         subtitle="Open any session to go back through it: each question, your answer, how it scored and why, and the gaps it found." />
 
       <Frame className="flex-1" innerClassName="px-5 pb-20 md:px-8">
-        <div className="flex flex-col gap-3 pb-7 md:flex-row md:items-center md:justify-between">
+        {/* Nothing to search until there are sessions. */}
+        {!error && sessions?.length !== 0 && <div className="flex flex-col gap-3 pb-7 md:flex-row md:items-center md:justify-between">
           <label className="relative block w-full md:w-96">
             <span className="sr-only">Search sessions</span>
             <Search size={17} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#cdc9ec]" />
@@ -84,12 +91,16 @@ function SessionsList({ onSelectSession, onExit }) {
               </select>
             </label>
           </div>
-        </div>
+        </div>}
 
-        {sessions === null ? (
+        {error ? (
+          <LoadError className="py-10" title="Your sessions didn't load" message={error} onRetry={load} />
+        ) : sessions === null ? (
           <div aria-busy="true" aria-label="Loading sessions" className="space-y-px p-6">{[0, 1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-white/[0.07]" />)}</div>
         ) : sessions.length === 0 ? (
-          <p className="px-5 py-16 text-center text-[18px] text-[#e3dffb]">No sessions yet. Finished interviews appear here to replay.</p>
+          <EmptyState className="py-10" title="No sessions yet" action="Set up an interview" onAction={() => navigate("/setup")}>
+            Your interviews are kept here, so you can go back through every question, your answer and its score.
+          </EmptyState>
         ) : (
           <div className="on-desk sheet"><div className="sheet-face overflow-x-auto px-4 py-4 sm:px-9 sm:py-7">
             <table className="w-full text-left text-[17px] md:min-w-[44rem]">
@@ -140,11 +151,12 @@ function Replay({ sessionId, onBack }) {
   const [index, setIndex] = useState(0);
   const [studyTopic, setStudyTopic] = useState(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     setReplay(null);
     setError("");
-    api.get(`/replay/${sessionId}`).then((r) => setReplay(r.data)).catch((err) => setError(err.message || "Couldn't load this session."));
+    api.get(`/replay/${sessionId}`).then((r) => setReplay(r.data)).catch((err) => setError(err.message || "Please try again."));
   }, [sessionId]);
+  useEffect(load, [load]);
 
   const questions = replay?.questions || [];
   useEffect(() => {
@@ -170,7 +182,7 @@ function Replay({ sessionId, onBack }) {
             <ArrowLeft size={13} aria-hidden="true" /> All sessions
           </button>
           {error ? (
-            <p className="mt-6 text-[16px] text-white/80">{error}</p>
+            <LoadError className="mt-6" title="This session didn't load" message={error} onRetry={load} />
           ) : !replay ? (
             <div aria-busy="true" aria-label="Loading the session" className="mt-6 h-12 w-2/3 animate-pulse bg-white/[0.04]" />
           ) : (

@@ -6,6 +6,8 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
+The ticks and this table are from the morning of 2026-12-24 and are out of date: much has been built since. Sections 23 to 25 are not in the table.
+
 | Type | Total | Done | In progress | To do |
 |---|---|---|---|---|
 | Upgrade | 128 | 8 | 2 | 118 |
@@ -303,3 +305,24 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 - [ ] N QA Load test in CI on staging (k6), p95 budget enforced
 - [ ] N QA Accessibility regression in CI on every page (axe), not only key pages
 - [ ] N QA Lighthouse CI on every page with budgets
+
+## 25. Signature features (approved by the user 2026-12-24)
+Build first: 1, 10, the voice interviewer (72) and grader vs human scores (147).
+1. [ ] **N** AI · Interviewed on your own code: paste a GitHub repo, get questions about your own decisions
+2. [ ] **N** AI · Live outage round: logs and graphs of a failing system that change as you act
+3. [ ] **N** AI · Requirements change halfway through a design, and the design has to survive
+4. [ ] **N** AI · Code review round: find the faults in someone else's change
+5. [ ] **N** AI · Work-with-AI round: an AI helper is allowed, checking its output is what is judged
+6. [ ] **N** AI · Recruiter call and salary negotiation practice
+7. [ ] **N** AI · The interviewer remembers earlier sessions and returns to weak spots
+8. [ ] **N** FE · The interviewer's private notes, moment by moment, after the interview
+9. [ ] **N** AI · A panel of three graders with different priorities, disagreements shown
+10. [ ] **N** FE · Rewind and retry: answer again from the moment it went wrong
+11. [ ] **N** AI · Your answer tightened: the same ideas in your words, half the length
+12. [ ] **N** AI · Challenge a score: argue the case, get a re-grade with reasons
+13. [ ] **N** AI · Scores shown with a measured range, not a bare number
+14. [ ] **N** QA · Learning outcome: do scores rise on questions the person has not seen
+15. [ ] **N** QA · Fairness: same answer, different name or non-native English, same score
+16. [ ] **N** BE · Every score stores its prompt and model version; prompts can be rolled back
+17. [ ] **N** BE · A second AI provider takes over when the first is down
+18. [ ] **N** INFRA · Real cost per interview, measured and published
