@@ -54,6 +54,7 @@ ROUTE_POLICY = {
     ("POST", "/auth/change-password"): "self",
     ("POST", "/auth/logout-all"): "self",
     ("POST", "/session/preview"): "self",
+    ("POST", "/landing/pushback"): "self",
     ("POST", "/session/start"): "self",
     ("POST", "/answer/submit"): "owner",
     ("GET", "/answer/status/{job_id}"): "owner",

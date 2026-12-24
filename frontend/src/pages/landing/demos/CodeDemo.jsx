@@ -4,7 +4,7 @@
 // starts with a bug that passes both samples and fails a hidden test, so the
 // point of hidden tests is felt rather than claimed.
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check, Play, RotateCcw, X } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { BUG_LINE, CASES, FIXED, STARTER } from "./pyHarness";
@@ -25,11 +25,15 @@ function verdict(status, results, passed) {
   return "A sample fails now. Look at what it returned.";
 }
 
-export default function CodeDemo() {
+// `runNow`: the visitor opened this tab, so the code runs without another click.
+export default function CodeDemo({ runNow = false }) {
   const [code, setCode] = useState(STARTER);
   const [hint, setHint] = useState(false);
   const { status, results, run, warm, reset } = usePython(CASES);
   const area = useRef(null);
+  // Once, on opening.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (runNow) run(STARTER); }, []);
   const gutter = useRef(null);
   const busy = status === "loading" || status === "running";
   const ok = (i) => results?.[i].value === CASES[i].want;
@@ -53,7 +57,8 @@ export default function CodeDemo() {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl bg-[#0f0a2c] shadow-[0_30px_70px_-28px_rgb(4_0_30/0.9)]">
+    <div className="grid overflow-hidden rounded-xl bg-[#0f0a2c] shadow-[0_30px_70px_-28px_rgb(4_0_30/0.9)] lg:h-[clamp(24rem,calc(100svh-18rem),30rem)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col">
       <div className="flex items-center justify-between gap-3 py-2.5 pl-5 pr-2.5">
         <label htmlFor="try-code" className="text-[16px] font-semibold text-white"><span className="whitespace-nowrap">Two Sum</span><span className="ml-2.5 font-normal text-[#cdc9ec] max-sm:sr-only">edit it</span></label>
         <div className="flex gap-1.5">
@@ -81,9 +86,10 @@ export default function CodeDemo() {
           rows={7} className="min-h-[190px] flex-1 resize-none overflow-auto bg-transparent py-3 pr-4 text-[16px] leading-[1.85] text-white caret-[#ffe14d] outline-none max-sm:leading-[1.62] focus-visible:bg-white/[0.04]" />
       </div>
 
-      <div className="bg-[#f4f5fb] px-5 pb-5 pt-4 text-[#1b1938]">
-        <p role="status" className="min-h-[1.4em] font-headline text-[19px] font-bold leading-snug tracking-[-0.015em] sm:text-[22px]">{verdict(status, results, passed)}</p>
-        <ul className="mt-3 grid gap-x-6 gap-y-1.5 font-mono text-[14px] sm:grid-cols-2">
+      </div>
+      <div className="bg-[#f4f5fb] px-5 pb-6 pt-5 text-[#1b1938] lg:overflow-y-auto lg:px-7 lg:pt-7">
+        <p role="status" className="min-h-[1.4em] font-headline text-[21px] font-bold leading-snug tracking-[-0.015em] sm:text-[25px] lg:min-h-[2.6em]">{verdict(status, results, passed)}</p>
+        <ul className="mt-4 grid gap-y-3 font-mono text-[15px]">
           {CASES.map((c, i) => {
             const shown = Boolean(results);
             return (

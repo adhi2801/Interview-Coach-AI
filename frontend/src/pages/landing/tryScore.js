@@ -4,7 +4,8 @@
 // session opened on the starter question, the answer, then its result.
 // Loaded only when a visitor starts writing.
 
-import api, { postOnce, saveAuth } from "../../lib/api";
+import api, { postOnce } from "../../lib/api";
+import { ensureGuest } from "./guest";
 import { STARTER } from "./starter";
 
 const GIVE_UP_MS = 200_000; // the server gives up at 3 minutes
@@ -15,11 +16,7 @@ let guest = null;
 let session = null;
 
 async function openSession() {
-  if (!guest) {
-    const { data } = await api.post("/auth/guest");
-    saveAuth(data);
-    guest = data.user;
-  }
+  guest ??= await ensureGuest();
   if (!session) {
     const { data } = await postOnce("/session/start", {
       user_name: "Guest", company: "google", role: "Software Engineer", persona: "standard", starter: true,

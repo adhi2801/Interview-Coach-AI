@@ -1,0 +1,72 @@
+{
+  "google": {
+    "persona": "socratic",
+    "context": "Your public API takes bursts of a million requests a second across five regions, and every customer has a per-second quota.",
+    "constraints": [
+      "The check may add at most 5 ms at p99",
+      "Memory per node stays flat as customers grow",
+      "A cut-off region must keep serving its customers"
+    ],
+    "ask": "How do the regions share what each customer has used, and how wrong can a limit be while they disagree?"
+  },
+  "meta": {
+    "persona": "standard",
+    "context": "A celebrity goes live on Instagram and five million viewers start tapping reactions at once.",
+    "constraints": [
+      "Reactions reach viewers within one second",
+      "A first version ships in six weeks",
+      "One stream can be a thousand times busier than the average"
+    ],
+    "ask": "Design the fan-out. Where does it break first, and how do you spread the connections so one hot stream can't take the others down?"
+  },
+  "amazon": {
+    "persona": "hostile",
+    "context": "Checkout traffic jumps twentyfold in the first minute of Prime Day.",
+    "constraints": [
+      "Taking the order matters more than an exact stock count",
+      "Inventory can be down for minutes at a time",
+      "You own the decision; there is no time to escalate"
+    ],
+    "ask": "A region fails mid-sale. How do you make sure nobody loses the cart they were about to pay for?"
+  },
+  "microsoft": {
+    "persona": "exhausted",
+    "context": "Your company's document editor is adding offline editing for its biggest enterprise customers.",
+    "constraints": [
+      "Edits made offline must merge without a merge dialog",
+      "Old clients keep opening the same files",
+      "No one's typing is ever silently dropped"
+    ],
+    "ask": "Two people edit the same paragraph offline, then reconnect at the same moment. Walk me through the merge and what each of them sees."
+  },
+  "apple": {
+    "persona": "standard",
+    "context": "You need usage statistics from millions of phones, and privacy is the product.",
+    "constraints": [
+      "No single person's data is ever readable on the server",
+      "The background job stays under 50 MB of memory",
+      "Syncing never shows up as battery drain"
+    ],
+    "ask": "What do you compute on the device, what do you send, and how do you prove the server learns nothing about one person?"
+  },
+  "netflix": {
+    "persona": "socratic",
+    "context": "Streaming runs from three cloud regions, and any one of them can fail without warning.",
+    "constraints": [
+      "Most video bytes come from caches near the viewer",
+      "Region failures are rehearsed every week",
+      "Nobody gets paged to move traffic by hand"
+    ],
+    "ask": "A region goes dark at 9 pm on a Friday. Walk through what happens to people halfway through an episode, second by second."
+  },
+  "startup": {
+    "persona": "standard",
+    "context": "Three days before launch, your fraud model's precision drops from 0.91 to 0.78 on last week's data.",
+    "constraints": [
+      "There is no budget left for a full retrain",
+      "The launch date is fixed by a partner contract",
+      "The founders are not technical"
+    ],
+    "ask": "What do you check first, what do you ship on launch day, and what exactly do you tell the founders?"
+  }
+}
