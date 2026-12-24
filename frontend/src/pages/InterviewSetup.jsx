@@ -9,6 +9,7 @@ import api from "../lib/api";
 import { readSetting, writeSetting } from "../lib/storage";
 import { loadPreferences } from "../lib/preferences";
 import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
+import { LoadError } from "../components/app/LoadState";
 import { COMPANIES } from "../constants/companies";
 import { humanize } from "./knowledge/graph";
 
@@ -69,7 +70,7 @@ function bandNote(band, elo) {
   return "You're in this band";
 }
 
-function Brief({ name, role, persona, profile, loading, error, record, gap, preview, previewState, onPreview }) {
+function Brief({ name, role, persona, profile, loading, error, onRetry, record, gap, preview, previewState, onPreview }) {
   return (
     <div className="sheet">
     <div className="sheet-face px-6 py-7 sm:px-8 sm:py-9">
@@ -82,7 +83,7 @@ function Brief({ name, role, persona, profile, loading, error, record, gap, prev
           {[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-[#1b1938]/[0.07]" />)}
         </div>
       ) : error ? (
-        <p className="mt-4 text-[16px] text-[#55537a]">{error}</p>
+        <LoadError tone="paper" className="mt-6" title="This company's profile didn't load" message={error} onRetry={onRetry} />
       ) : profile && (
         <dl className="mt-7 space-y-5 text-[16px] leading-snug">
           {profile.typical_rounds && (
@@ -182,6 +183,7 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
   });
 
   const company = companyChoice === OTHER ? customCompany.trim().toLowerCase() : companyChoice;
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const [profile, setProfile] = useState({ data: null, loading: true, error: "" });
   const [bands, setBands] = useState({});
   const [record, setRecord] = useState([]);
@@ -215,7 +217,7 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
         .catch((err) => !cancelled && setProfile({ data: null, loading: false, error: err.message }));
     }, KNOWN.has(company) ? 0 : 700);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [company]);
+  }, [company, profileAttempt]);
 
   useEffect(() => {
     if (!company) return undefined;
@@ -332,7 +334,7 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
           </form>
 
           <aside aria-label="Company brief" className="on-desk lg:sticky lg:top-24 lg:self-start">
-            <Brief name={displayName} role={role} persona={personaLabel} profile={profile.data} loading={profile.loading} error={profile.error}
+            <Brief name={displayName} role={role} persona={personaLabel} profile={profile.data} loading={profile.loading} error={profile.error} onRetry={() => setProfileAttempt((n) => n + 1)}
               record={record} gap={gap} preview={preview.data} previewState={preview.state}
               onPreview={ready ? loadPreview : undefined} />
           </aside>

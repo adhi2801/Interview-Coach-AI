@@ -9,6 +9,7 @@ import { ArrowUpRight, Code2, Play } from "lucide-react";
 import api from "../lib/api";
 import { useTransitionNavigate } from "../lib/navigation";
 import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
+import { LoadError } from "../components/app/LoadState";
 import StudyPlan from "./StudyPlan";
 import { humanize } from "./knowledge/graph";
 import RatingChart from "./overview/RatingChart";
@@ -64,7 +65,7 @@ function Actions({ onStartNew, onStartCoding }) {
   );
 }
 
-function WorkOnNext({ gaps, loading, company, companies, onCompany, onStudy }) {
+function WorkOnNext({ gaps, loading, error, onRetry, company, companies, onCompany, onStudy }) {
   return (
     <div>
       <SectionHead title="Work on next" meta="Gaps found in your answers, most urgent first">
@@ -83,6 +84,8 @@ function WorkOnNext({ gaps, loading, company, companies, onCompany, onStudy }) {
             <div key={i} className={`${h} py-2`}><div className="h-full animate-pulse rounded-lg bg-[#1b1938]/[0.06]" /></div>
           ))}
         </div>
+      ) : error ? (
+        <LoadError tone="paper" title="Your gaps didn't load" message={error} onRetry={onRetry} />
       ) : gaps.length === 0 ? (
         <p className="max-w-[46ch] text-[17px] leading-relaxed text-[#55537a]">
           No gaps recorded for {capitalize(company)} interviews yet. They appear here after your answers are scored.
@@ -110,7 +113,24 @@ function WorkOnNext({ gaps, loading, company, companies, onCompany, onStudy }) {
   );
 }
 
-function DimensionBars({ radar, sampleSize, company }) {
+function DimensionBars({ radar, sampleSize, company, loading, error }) {
+  // Never "no scored answers" while loading or after a failed request.
+  if (loading && !radar?.length) {
+    return (
+      <div aria-busy="true" aria-label="Loading your scores">
+        <SectionHead title="Scores by dimension" />
+        <div className="h-48 animate-pulse rounded-2xl bg-white/[0.06]" />
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div>
+        <SectionHead title="Scores by dimension" />
+        <p className="text-[16px] text-[#cdc9ec]">These scores didn't load. Use Try again under Work on next.</p>
+      </div>
+    );
+  }
   if (!radar?.length) {
     return (
       <div>
@@ -229,9 +249,22 @@ export default function Overview({ user, onStartNew, onStartCoding, onNavigateHi
   const [companies, setCompanies] = useState(["google", "amazon", "meta", "microsoft", "apple", "netflix", "startup"]);
   const [company, setCompany] = useState(null);
   const [radar, setRadar] = useState({ radar: null, sample_size: 0 });
-  const [gaps, setGaps] = useState({ queue: [], loading: true });
+  const [gaps, setGaps] = useState({ queue: [], loading: true, error: "" });
+  const [historyError, setHistoryError] = useState("");
+  const [gapsAttempt, setGapsAttempt] = useState(0);
   const [degraded, setDegraded] = useState(false);
   const [studyTopic, setStudyTopic] = useState(null);
+
+  const loadHistory = () => {
+    setHistoryError("");
+    // The company defaults to the one practised for most. Set together with
+    // the rows, so the "Work on next" sheet is never drawn empty first.
+    api.get("/user/activity").then((res) => {
+      const list = toRows(res.data?.activity || []);
+      setRows(list);
+      setCompany((c) => c || mostPractisedCompany(list) || companies[0]);
+    }).catch((err) => setHistoryError(err.message || "Please try again."));
+  };
 
   useEffect(() => {
     api.get("/health", { timeout: 5000 }).then((r) => setDegraded(r.data?.status !== "ok")).catch(() => setDegraded(true));
@@ -242,27 +275,29 @@ export default function Overview({ user, onStartNew, onStartCoding, onNavigateHi
     api.get("/companies").then((res) => {
       if (Array.isArray(res.data?.companies) && res.data.companies.length) setCompanies(res.data.companies);
     }).catch(() => {});
-    // The company defaults to the one practised for most. Set together with
-    // the rows, so the "Work on next" sheet is never drawn empty first.
-    const show = (list) => { setRows(list); setCompany((c) => c || mostPractisedCompany(list) || companies[0]); };
-    api.get("/user/activity").then((res) => show(toRows(res.data?.activity || []))).catch(() => show([]));
+    loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!company) return;
     let cancelled = false;
-    setGaps((g) => ({ ...g, loading: true }));
+    setGaps((g) => ({ ...g, loading: true, error: "" }));
     Promise.all([
       api.get("/user/skill-radar", { params: { company } }),
       api.get("/user/gap-queue", { params: { company } }),
     ]).then(([r, g]) => {
       if (cancelled) return;
       setRadar(r.data);
-      setGaps({ queue: g.data?.queue || [], loading: false });
-    }).catch(() => !cancelled && setGaps({ queue: [], loading: false }));
+      setGaps({ queue: g.data?.queue || [], loading: false, error: "" });
+    }).catch((err) => {
+      if (cancelled) return;
+      // The last company's scores must not stay up under the new one's name.
+      setRadar({ radar: null, sample_size: 0 });
+      setGaps({ queue: [], loading: false, error: err.message || "Please try again." });
+    });
     return () => { cancelled = true; };
-  }, [company]);
+  }, [company, gapsAttempt]);
 
   const series = useMemo(() => ratingSeries(rows || []), [rows]);
   const dates = useMemo(() => (rows || []).filter((r) => r.when).map((r) => r.when), [rows]);
@@ -292,7 +327,11 @@ export default function Overview({ user, onStartNew, onStartCoding, onNavigateHi
         </Frame>
       )}
 
-      {rows === null ? (
+      {historyError ? (
+        <Frame>
+          <LoadError className="px-5 pb-24 pt-4 md:px-8" title="Your history didn't load" message={historyError} onRetry={loadHistory} />
+        </Frame>
+      ) : rows === null ? (
         <Frame>
           <div aria-busy="true" aria-label="Loading your overview" className="grid gap-px p-6 lg:grid-cols-3">
             {[0, 1, 2].map((i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-white/[0.06]" />)}
@@ -306,7 +345,8 @@ export default function Overview({ user, onStartNew, onStartCoding, onNavigateHi
               <section className="on-desk sheet min-w-0">
                 <div className="sheet-face h-full px-5 py-7 sm:px-9 sm:py-9">
                 {company && (
-                  <WorkOnNext gaps={gaps.queue} loading={gaps.loading} company={company} companies={companyOptions}
+                  <WorkOnNext gaps={gaps.queue} loading={gaps.loading} error={gaps.error} onRetry={() => setGapsAttempt((n) => n + 1)}
+                    company={company} companies={companyOptions}
                     onCompany={setCompany} onStudy={setStudyTopic} />
                 )}
                 </div>
@@ -364,7 +404,7 @@ export default function Overview({ user, onStartNew, onStartCoding, onNavigateHi
             <Frame>
               <div className={`grid gap-x-14 gap-y-12 px-5 pb-14 md:grid-cols-2 md:px-8 ${insight ? "lg:grid-cols-[1fr_1fr_1.1fr]" : ""}`}>
                 <section>
-                  {company && <DimensionBars radar={radar.radar} sampleSize={radar.sample_size} company={company} />}
+                  {company && <DimensionBars radar={radar.radar} sampleSize={radar.sample_size} company={company} loading={gaps.loading} error={gaps.error} />}
                 </section>
                 <section>
                   <Rhythm dates={dates} />
