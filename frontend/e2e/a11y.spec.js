@@ -53,6 +53,9 @@ test("interview room", async ({ page, backend: _, signedIn: __ }) => {
   await page.getByRole("textbox", { name: "Your answer" }).press("Control+Enter");
   await expect(page.getByRole("heading", { name: "How it scored" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
+  // The debrief is laid out separately for phones; check that layout too.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await violations(page), "debrief at 390 px").toEqual([]);
 });
 
 test("knowledge graph, idle and with a topic selected", async ({ page, backend: _, signedIn: __ }) => {

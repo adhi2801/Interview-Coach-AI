@@ -612,6 +612,17 @@
 }
 @keyframes pen-stamp { from { opacity: 0; transform: scale(1.12) rotate(-2deg); } to { opacity: 1; transform: none; } }
 @keyframes pen-note-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Debrief: the marked script. Marks are static there (no background-size
+   draw, which repaints the text it sits under). "query" boxes a phrase
+   across line breaks. Dimension bars grow by transform only. */
+.script .pen-line { animation: none; }
+.script-query { color: var(--color-ink-1); border: 1.5px solid var(--color-pen); border-radius: 0.4em; padding: 0 0.15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.debrief-bar { transform-origin: 0 50%; }
+.debrief-cta.btn-liquid::after { animation-iteration-count: 1; animation-delay: 0.9s; }
+@media (prefers-reduced-motion: no-preference) {
+  .debrief-bar { animation: debrief-bar-grow 0.7s var(--ease-expo) both; }
+}
+@keyframes debrief-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* The interviewer's voice: two rings breathing around a lit core. */
 .voice-orb { position: relative; width: 40px; height: 40px; border-radius: 9999px; background: radial-gradient(circle at 35% 30%, #fff 0%, #c7c8ff 22%, #6366f1 60%, #312e81 100%); box-shadow: 0 0 24px rgb(99 102 241 / 0.55); }
 .voice-orb::before, .voice-orb::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 1px solid rgb(139 140 248 / 0.45); }
