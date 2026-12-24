@@ -16,8 +16,8 @@ const STATUS_WORDS = { passed: "Shown in your answers", gap: "Gap in your answer
 function relevance(weight, company) {
   if (!company || weight == null) return null;
   const name = company.charAt(0).toUpperCase() + company.slice(1);
-  if (weight >= 1.6) return { text: `Weighed heavily at ${name}`, tone: "text-amber-200" };
-  if (weight >= 1.3) return { text: `Matters at ${name}`, tone: "text-indigo-200" };
+  if (weight >= 1.6) return { text: `Weighed heavily at ${name}`, tone: "text-[#8a3a12]" };
+  if (weight >= 1.3) return { text: `Matters at ${name}`, tone: "text-[#5a3fd6]" };
   return null;
 }
 
@@ -64,42 +64,42 @@ export default function StudyPlan({ topicName, company, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[1000] flex justify-end" onClick={onClose}>
-      <motion.div aria-hidden="true" className="absolute inset-0 bg-black/60"
+      <motion.div aria-hidden="true" className="absolute inset-0 bg-[#0d0926]/70"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
       <motion.section
         role="dialog" aria-modal="true" aria-labelledby={titleId}
         initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="relative flex h-full w-full max-w-[34rem] flex-col border-l border-white/[0.1] bg-[#050507]"
+        className="relative flex h-full w-full max-w-[34rem] flex-col on-desk sheet-face [border-radius:0] shadow-[-30px_0_80px_rgb(4_0_30/0.6)]"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-6 py-6 md:px-8">
+        <header className="flex items-start justify-between gap-4 border-b border-[#1b1938]/15 px-6 py-7 md:px-9">
           <div className="min-w-0">
-            <p className="text-[13px] text-white/55">Study plan</p>
-            <h2 id={titleId} className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-white">{humanize(topicName)}</h2>
+            <p className="text-[15px] text-[#55537a]">Study plan</p>
+            <h2 id={titleId} className="mt-1 font-headline text-[42px] font-extrabold leading-[0.98] tracking-[-0.03em] text-[#1b1938]">{humanize(topicName)}</h2>
             {plan && (
-              <p className="mt-2 text-[13.5px] text-white/60">
+              <p className="mt-2 text-[16px] text-[#55537a]">
                 {plan.steps.length === 1 ? "No prerequisites: start here." : `${plan.steps.length} steps, foundations first.`}
               </p>
             )}
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close study plan"
-            className="shrink-0 p-1.5 text-white/60 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-300">
+            className="shrink-0 p-1.5 text-[#55537a] hover:text-[#1b1938] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#5a3fd6]">
             <X size={18} />
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-6 py-6 md:px-8" data-lenis-prevent>
+        <div className="flex-1 overflow-y-auto px-6 py-7 md:px-9" data-lenis-prevent>
           {error ? (
             <div>
-              <p className="text-[14.5px] text-white/80">{error}</p>
-              <button type="button" onClick={load} className="mt-4 glass-control rounded-lg px-4 py-2 text-[13px] text-white hover:bg-white/[0.06]">
+              <p className="text-[17px] text-[#55537a]">{error}</p>
+              <button type="button" onClick={load} className="mt-4 rounded-full border border-[#1b1938]/35 px-4 py-2 text-[15px] text-[#1b1938] hover:bg-[#1b1938]/[0.07]">
                 Try again
               </button>
             </div>
           ) : !plan ? (
             <div aria-busy="true" aria-label="Loading the study plan" className="space-y-4">
-              {[0, 1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse bg-white/[0.03]" />)}
+              {[0, 1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse bg-[#1b1938]/[0.07]" />)}
             </div>
           ) : (
             <ol>
@@ -109,18 +109,18 @@ export default function StudyPlan({ topicName, company, onClose }) {
                 const weight = relevance(step.company_relevance, company);
                 return (
                   <li key={step.name} className="relative flex gap-4 pb-7 last:pb-0">
-                    {!last && <span aria-hidden="true" className="absolute left-[11px] top-7 bottom-0 w-px bg-white/[0.12]" />}
-                    <span className={`relative z-10 grid h-6 w-6 shrink-0 place-items-center border bg-[#050507] font-mono text-[11.5px] ${
-                      last ? "border-indigo-300 text-indigo-100" : "border-white/25 text-white/65"}`}>
+                    {!last && <span aria-hidden="true" className="absolute left-[15px] top-9 bottom-0 w-px bg-[#1b1938]/[0.07]" />}
+                    <span className={`relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border text-[14px] ${
+                      last ? "border-[#1b1938] bg-[#1b1938] text-white" : "border-[#1b1938]/35 bg-[#f4f5fb] text-[#55537a]"}`}>
                       {i + 1}
                     </span>
                     <div className="min-w-0 pt-0.5">
-                      <h3 className={`flex items-center gap-2 text-[15px] ${last ? "font-semibold text-white" : "text-white/90"}`}>
+                      <h3 className={`flex items-center gap-2 font-headline text-[21px] font-bold ${last ? "bg-[#ffe14d] px-2" : ""}`}>
                         {status && <StatusMark status={status} />}
                         {humanize(step.name)}
                       </h3>
-                      {step.description && <p className="mt-1 text-[13.5px] leading-relaxed text-white/60">{step.description}</p>}
-                      <p className="mt-1.5 flex flex-wrap gap-x-3 text-[12.5px] text-white/50">
+                      {step.description && <p className="mt-1 text-[17px] leading-relaxed text-[#1b1938]">{step.description}</p>}
+                      <p className="mt-1.5 flex flex-wrap gap-x-3 text-[15px] text-[#55537a]">
                         {step.difficulty != null && <span>Level {step.difficulty} of 10</span>}
                         {status && STATUS_WORDS[status] && <span>{STATUS_WORDS[status]}</span>}
                         {weight && <span className={weight.tone}>{weight.text}</span>}
@@ -133,12 +133,12 @@ export default function StudyPlan({ topicName, company, onClose }) {
           )}
         </div>
 
-        <footer className="flex items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4 md:px-8">
+        <footer className="flex items-center justify-between gap-3 border-t border-[#1b1938]/15 px-6 py-4 md:px-8">
           <button type="button" onClick={() => { onClose(); navigate(`/study-plan?topic=${encodeURIComponent(topicName)}`); }}
-            className="flex items-center gap-1.5 text-[13.5px] text-indigo-200 hover:text-white">
+            className="flex items-center gap-1.5 text-[16px] text-[#5a3fd6] hover:text-[#1b1938]">
             See it on the knowledge graph <ArrowUpRight size={14} aria-hidden="true" />
           </button>
-          <button type="button" onClick={onClose} className="glass-control rounded-lg px-4 py-2 text-[13.5px] font-medium text-white hover:bg-white/[0.06]">
+          <button type="button" onClick={onClose} className="rounded-full border border-[#1b1938]/35 px-4 py-2 text-[16px] font-medium text-[#1b1938] hover:bg-[#1b1938]/[0.07]">
             Done
           </button>
         </footer>

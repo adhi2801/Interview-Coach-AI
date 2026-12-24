@@ -3,13 +3,13 @@ import api from "../lib/api";
 import { codeFor, recallProblem, rememberProblem, saveDraft } from "./coding/drafts";
 import { usePreferences } from "../lib/preferences";
 import Editor from "@monaco-editor/react";
-import { motion } from "motion/react";
 import {
   Play, Send, Code2, ArrowLeft, AlertTriangle, Activity,
   Layers, PanelRightClose, PanelRightOpen, RotateCcw,
 } from "lucide-react";
 
 import { LANGUAGES, MOD_KEY, diffTier, formatElapsed } from "./coding/constants";
+import { Mark } from "../components/app/chrome-base";
 import { CustomDropdown, GlassPanel } from "./coding/ui";
 import ProblemPane from "./coding/ProblemPane";
 import { OutputTab, Review } from "./coding/Results";
@@ -278,8 +278,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
   if (problemLoading) {
     return (
       <div role="status" className="h-screen w-full bg-transparent flex flex-col items-center justify-center">
-        <div aria-hidden="true" className="w-8 h-8 border-2 border-white/10 border-t-blue-500 rounded-full animate-spin mb-4" />
-        <span className="text-slate-400 text-[13px]">Loading the problem…</span>
+        <div aria-hidden="true" className="w-8 h-8 border-2 border-white/10 border-t-[#ffe14d] rounded-full animate-spin mb-4" />
+        <span className="text-[#cdc9ec] text-[15px]">Loading the problem…</span>
       </div>
     );
   }
@@ -290,12 +290,12 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
         <div role="alert" className="text-center space-y-3 max-w-md px-6">
           <AlertTriangle size={24} aria-hidden="true" className="text-rose-400 mx-auto" />
           <h1 className="text-lg font-semibold text-white">Couldn't load a problem</h1>
-          <p className="text-[13.5px] text-slate-400 leading-relaxed">The server didn't return one. Try again, or go back and come in later.</p>
+          <p className="text-[16px] text-[#cdc9ec] leading-relaxed">The server didn't return one. Try again, or go back and come in later.</p>
           <div className="flex items-center justify-center gap-3 pt-2">
-            <button type="button" onClick={fetchProblem} className="px-5 py-2 btn-liquid rounded-lg text-[13px] font-semibold flex items-center gap-2">
+            <button type="button" onClick={fetchProblem} className="px-5 py-2 btn-liquid rounded-lg text-[15px] font-semibold flex items-center gap-2">
               <RotateCcw size={13} aria-hidden="true" /> Try again
             </button>
-            {onFinish && <button type="button" onClick={onFinish} className="px-5 py-2 bg-white/[0.05] hover:bg-white/[0.1] glass-control rounded-lg text-[13px] font-semibold text-white">Back</button>}
+            {onFinish && <button type="button" onClick={onFinish} className="px-5 py-2 bg-white/[0.05] hover:bg-white/[0.1] glass-control rounded-lg text-[15px] font-semibold text-white">Back</button>}
           </div>
         </div>
       </div>
@@ -305,29 +305,21 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
   const running = runState === "running";
 
   return (
-    <div className="flex flex-col h-screen w-full bg-transparent text-slate-100 font-sans selection:bg-blue-500/30 overflow-hidden relative">
+    <div className="flex flex-col h-screen w-full bg-transparent text-slate-100 font-sans selection:bg-indigo-500/40 overflow-hidden relative">
 
-      {/* Difficulty-tinted ambient glow */}
-      <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <motion.div animate={{ background: tier.glowA }} transition={{ duration: 1 }}
-          className="absolute top-[-15%] left-[-10%] w-[45vw] h-[45vw] rounded-full blur-[130px]" />
-        <motion.div animate={{ background: tier.glowB }} transition={{ duration: 1 }}
-          className="absolute bottom-[-15%] right-[-8%] w-[35vw] h-[35vw] rounded-full blur-[130px]" />
-      </div>
-
-      <header className="nav-glass h-12 flex items-center justify-between px-4 md:px-6 z-50 shrink-0 relative gap-4">
+      <header className="h-16 bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-50 shrink-0 relative gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
-            <div aria-hidden="true" className="w-6 h-6 bg-white flex items-center justify-center text-[10px] font-extrabold text-black">IC</div>
-            <span className="text-white text-xs font-bold tracking-tight hidden sm:block">InterviewCoach</span>
+            <Mark />
+            <span className="text-white text-[17px] font-semibold tracking-tight hidden lg:block">InterviewCoach</span>
           </div>
           <div className="w-px h-4 bg-white/10 hidden sm:block" />
-          <span className="hidden sm:inline text-[13px] font-medium shrink-0" style={{ color: tier.hue }}>
-            {tier.label}{problem.difficulty ? <span className="text-slate-400 font-normal"> · level {problem.difficulty}</span> : null}
+          <span className="hidden sm:inline text-[15px] font-medium shrink-0" style={{ color: tier.hue }}>
+            {tier.label}{problem.difficulty ? <span className="text-[#cdc9ec] font-normal"> · level {problem.difficulty}</span> : null}
           </span>
-          <span className="hidden md:flex items-center gap-2 text-[13px]" title="Time since you opened this problem">
-            <span className="text-slate-400">On this problem</span>
-            <span className="font-mono font-bold text-slate-200 tabular-nums">{formatElapsed(elapsedSeconds)}</span>
+          <span className="hidden md:flex items-center gap-2 text-[15px]" title="Time since you opened this problem">
+            <span className="text-[#cdc9ec]">On this problem</span>
+            <span className="font-mono font-bold text-white tabular-nums">{formatElapsed(elapsedSeconds)}</span>
           </span>
         </div>
 
@@ -342,30 +334,30 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
 
           <button type="button" onClick={() => setFocusMode((p) => !p)} aria-pressed={focusMode}
             title={`Hide the output panel (${MOD_KEY}+B)`}
-            className={`hidden md:flex items-center gap-1.5 text-[13px] px-3 py-1 border transition-colors ${focusMode ? "bg-blue-500/10 text-blue-300 border-blue-500/30" : "text-slate-300 border-white/15 hover:text-white hover:bg-white/[0.06]"}`}>
+            className={`hidden md:flex items-center gap-1.5 text-[15px] rounded-full px-4 py-1.5 border transition-colors ${focusMode ? "bg-blue-500/10 text-[#c9bcff] border-[#ffe14d]/30" : "text-[#e3dffb] border-white/15 hover:text-white hover:bg-white/[0.06]"}`}>
             {focusMode ? <PanelRightOpen size={13} aria-hidden="true" /> : <PanelRightClose size={13} aria-hidden="true" />}
             Focus
           </button>
 
           <div className="w-px h-4 bg-white/10 hidden sm:block" />
-          <div className="items-center gap-2 hidden sm:flex text-[13px]">
-            <span className="text-slate-400">Rating</span>
+          <div className="items-center gap-2 hidden sm:flex text-[15px]">
+            <span className="text-[#cdc9ec]">Rating</span>
             <span className="text-sm font-mono font-bold text-white tabular-nums">{realElo != null ? realElo.toLocaleString() : "—"}</span>
           </div>
 
           {onFinish && (
             <button type="button" onClick={onFinish}
-              className="flex items-center gap-1.5 text-[13px] text-slate-300 hover:text-white glass-control rounded-lg px-3 py-1 hover:bg-white/[0.06] transition-colors">
+              className="flex items-center gap-1.5 text-[15px] text-[#e3dffb] hover:text-white rounded-full border border-white/30 px-4 py-1.5 hover:bg-white/10 transition-colors">
               <ArrowLeft size={12} aria-hidden="true" /> Exit
             </button>
           )}
         </div>
       </header>
 
-      <nav aria-label="Panes" className="nav-glass md:hidden flex shrink-0 relative z-40">
+      <nav aria-label="Panes" className="bg-[#17103d] md:hidden flex shrink-0 relative z-40">
         {[{ id: "problem", label: "Problem" }, { id: "code", label: "Code" }, { id: "output", label: "Output" }].map((p) => (
           <button key={p.id} type="button" onClick={() => setMobilePane(p.id)} aria-pressed={mobilePane === p.id}
-            className={`flex-1 h-10 text-[13px] border-b-2 ${mobilePane === p.id ? "text-white border-blue-500" : "text-slate-400 border-transparent"}`}>
+            className={`flex-1 h-12 text-[16px] border-b-[3px] ${mobilePane === p.id ? "text-white border-[#ffe14d]" : "text-[#cdc9ec] border-transparent"}`}>
             {p.label}
           </button>
         ))}
@@ -374,20 +366,20 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
       <main className="flex-1 w-full flex overflow-hidden relative z-10">
 
         {/* LEFT: the problem and hints */}
-        <GlassPanel className={`${mobilePane === "problem" ? "flex" : "hidden"} md:flex w-full md:w-[25%] md:min-w-[300px] border-r border-white/[0.08] flex-col h-full overflow-hidden shrink-0`}>
-          <ProblemPane problem={problem} hints={{ cards: hintCards, loading: hintLoading, error: hintError }} onHint={generateHint} />
+        <GlassPanel className={`${mobilePane === "problem" ? "flex" : "hidden"} md:flex w-full on-desk md:w-[29%] md:min-w-[320px] flex-col h-full overflow-hidden shrink-0`}>
+          <div className="sheet-face h-full min-h-0 [border-radius:0]"><ProblemPane problem={problem} hints={{ cards: hintCards, loading: hintLoading, error: hintError }} onHint={generateHint} /></div>
         </GlassPanel>
 
         {/* CENTER: EDITOR */}
-        <div className={`${mobilePane === "code" ? "flex" : "hidden"} md:flex h-full w-full flex-col relative bg-[#0a0a0c] transition-all duration-300 ease-in-out border-r border-white/[0.08] ${focusMode ? "md:w-[75%]" : "md:w-[50%]"}`}>
-          <div className="h-10 bg-white/[0.02] flex items-center justify-between px-4 border-b border-white/[0.08] shrink-0 relative z-30">
-            <div className="h-full flex items-center gap-2 px-3 text-[13px] font-mono text-white border-t-2 border-t-blue-500 bg-white/[0.03] border-x border-white/[0.08]">
-              <Code2 size={13} aria-hidden="true" className="text-blue-400" /> solution.{currentLangObj.ext}
+        <div className={`${mobilePane === "code" ? "flex" : "hidden"} md:flex h-full w-full flex-col relative bg-[#120d31] transition-all duration-300 ease-in-out border-r border-white/[0.08] ${focusMode ? "md:w-[71%]" : "md:w-[46%]"}`}>
+          <div className="h-14 bg-[#17103d] flex items-center justify-between px-4 border-b border-white/[0.08] shrink-0 relative z-30">
+            <div className="h-full flex items-center gap-2 px-3 text-[15px] font-mono text-white ">
+              <Code2 size={13} aria-hidden="true" className="text-[#c9bcff]" /> solution.{currentLangObj.ext}
             </div>
             <div className="flex items-center gap-2">
               {code !== (problem?.starter_code?.[language] || "") && (
                 <button type="button" onClick={resetToStarter} title="Discard your changes in this language"
-                  className="flex items-center gap-1.5 text-[13px] text-slate-300 hover:text-white px-2 py-1 glass-control rounded-lg bg-white/[0.03]">
+                  className="flex items-center gap-1.5 text-[15px] text-[#e3dffb] hover:text-white px-2 py-1 glass-control rounded-lg bg-white/[0.03]">
                   <RotateCcw size={11} aria-hidden="true" /> Reset
                 </button>
               )}
@@ -402,19 +394,19 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
             <Editor key={`${problem.slug}:${language}:${editorVersion}`} height="100%" language={currentLangObj.monaco}
               beforeMount={handleEditorBeforeMount} onMount={handleEditorDidMount}
               theme={highContrast ? "hc-black" : "oled-dark"} defaultValue={code} onChange={handleCodeChange}
-              options={{ fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, lineHeight: 24, padding: { top: 16, bottom: 60 }, overviewRulerBorder: false, hideCursorInOverviewRuler: true, renderLineHighlight: "all", cursorBlinking: "smooth", automaticLayout: true, ariaLabel: `Your ${currentLangObj.label} solution` }} />
+              options={{ fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", fontSize: 15, minimap: { enabled: false }, scrollBeyondLastLine: false, lineHeight: 24, padding: { top: 16, bottom: 90 }, overviewRulerBorder: false, hideCursorInOverviewRuler: true, renderLineHighlight: "all", cursorBlinking: "smooth", automaticLayout: true, ariaLabel: `Your ${currentLangObj.label} solution` }} />
           </div>
 
-          <div className="nav-glass absolute bottom-0 left-0 right-0 h-14 flex items-center justify-between px-4 md:px-6 z-20 gap-3">
+          <div className="absolute bottom-0 left-0 right-0 h-[4.5rem] bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-20 gap-3">
             <div className="flex items-center gap-3 ml-auto">
               <button type="button" onClick={runCode} disabled={running}
-                className="px-4 py-1.5 rounded-md text-[13px] font-semibold bg-white/[0.05] hover:bg-white/10 glass-control text-white flex items-center gap-2 transition-colors disabled:opacity-50">
+                className="px-5 py-2.5 rounded-full border border-white/30 text-[16px] font-semibold hover:bg-white/10 text-white flex items-center gap-2 transition-colors disabled:opacity-50">
                 {running && resultsSource === "run" ? <Activity size={12} aria-hidden="true" className="animate-spin" /> : <Play size={12} aria-hidden="true" fill="currentColor" />}
                 Run
-                <kbd className="hidden lg:inline-block font-mono text-[11.5px] bg-black/40 border border-white/10 px-1.5 py-0.5 rounded text-slate-300">{MOD_KEY}+Enter</kbd>
+                <kbd className="hidden lg:inline-block font-mono text-[14px] bg-black/40 border border-white/10 px-1.5 py-0.5 rounded text-[#e3dffb]">{MOD_KEY}+Enter</kbd>
               </button>
               <button type="button" onClick={submitCode} disabled={running}
-                className="px-5 py-1.5 rounded-md text-[13px] font-semibold btn-liquid flex items-center gap-2 disabled:opacity-50">
+                className="px-6 py-2.5 rounded-full text-[16px] font-semibold btn-liquid flex items-center gap-2 disabled:opacity-50">
                 {running && resultsSource === "submit" ? <Activity size={12} aria-hidden="true" className="animate-spin" /> : <Send size={12} aria-hidden="true" />}
                 Submit
               </button>
@@ -424,22 +416,22 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
 
         {/* RIGHT: output and review */}
         <GlassPanel className={`${mobilePane === "output" ? "flex" : "hidden"} md:flex h-full w-full flex-col shrink-0 transition-all duration-300 ease-in-out ${focusMode ? "md:w-0 md:opacity-0 md:border-none md:invisible" : "md:w-[25%] md:min-w-[300px] md:border-l border-white/[0.08]"}`}>
-          <div role="tablist" aria-label="Results" className="h-10 border-b border-white/[0.08] flex items-center px-4 gap-1 shrink-0">
+          <div role="tablist" aria-label="Results" className="h-14 border-b border-white/[0.08] flex items-center px-3 gap-1 shrink-0">
             {RIGHT_TABS.map((tab) => {
               const selected = activeRightTab === tab.id;
               return (
                 <button key={tab.id} id={`coding-tab-${tab.id}`} type="button" role="tab" aria-selected={selected}
                   aria-controls="coding-results" tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveRightTab(tab.id)} onKeyDown={onTabKeyDown}
-                  className={`px-3 h-full text-[13px] border-b-2 transition-colors ${selected ? "text-white border-blue-500" : "text-slate-400 border-transparent hover:text-slate-200"}`}>
-                  {tab.label}{tab.id === "review" && review ? <span aria-hidden="true" className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-blue-400 align-middle" /> : null}
+                  className={`px-3 h-full text-[15px] border-b-2 transition-colors ${selected ? "text-white border-[#ffe14d]" : "text-[#cdc9ec] border-transparent hover:text-white"}`}>
+                  {tab.label}{tab.id === "review" && review ? <span aria-hidden="true" className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-[#ffe14d] align-middle" /> : null}
                 </button>
               );
             })}
           </div>
 
           <div id="coding-results" role="tabpanel" tabIndex={0} aria-labelledby={`coding-tab-${activeRightTab}`}
-            className="flex-1 p-6 overflow-y-auto text-[13px] text-slate-300 scrollbar-hide outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20">
+            className="flex-1 p-6 overflow-y-auto text-[16px] text-[#e3dffb] scrollbar-hide outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20">
             {activeRightTab === "output" ? (
               <OutputTab runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
                 runHistory={runHistory} onRetry={resultsSource === "submit" ? submitCode : runCode}

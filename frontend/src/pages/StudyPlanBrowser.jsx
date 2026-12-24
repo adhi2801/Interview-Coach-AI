@@ -6,11 +6,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
-import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
+import { AppHeader, PageIntro } from "../components/app/AppChrome";
 import api from "../lib/api";
 import { buildGraph, humanize, readyTopics, STATUS, summarize } from "./knowledge/graph";
 import TopicMap, { StatusMark } from "./knowledge/TopicMap";
 import Inspector from "./knowledge/Inspector";
+
+// The map gets more width than other pages: six columns and a sheet beside them.
+const WIDE_FRAME = "relative mx-auto w-full max-w-[1560px] px-5 md:px-8";
 
 function headline(stats) {
   if (!stats) return "Every topic, mapped by what it builds on.";
@@ -30,16 +33,16 @@ function Legend({ stats, value, onChange }) {
     { id: STATUS.unattempted, label: "Not attempted", count: stats.unattempted },
   ];
   return (
-    <div role="group" aria-label="Highlight topics by status" className="flex flex-wrap items-center gap-x-1 gap-y-1">
+    <div role="group" aria-label="Highlight topics by status" className="flex flex-wrap items-center gap-2">
       {items.map((it) => {
         const on = value === it.id;
         return (
           <button key={it.id} type="button" aria-pressed={on} onClick={() => onChange(on ? null : it.id)}
-            className={`flex items-center gap-2 px-2.5 py-1.5 text-[13px] transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-300 ${
-              on ? "bg-white/[0.08] text-white" : "text-white/65 hover:text-white"}`}>
+            className={`flex items-center gap-2.5 rounded-full px-4 py-2 text-[16px] transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-300 ${
+              on ? "bg-[#f4f5fb] text-[#1b1938]" : "bg-white/10 text-white hover:bg-white/[0.17]"}`}>
             <StatusMark status={it.id === "ready" ? STATUS.unattempted : it.id} ready={it.id === "ready"} />
             {it.label}
-            <span className="font-mono text-[11.5px] tabular-nums text-white/50">{it.count}</span>
+            <span className="font-semibold tabular-nums">{it.count ?? "–"}</span>
           </button>
         );
       })}
@@ -92,57 +95,60 @@ export default function StudyPlanBrowser({ onGoBack }) {
   }, []);
 
   const searchBox = (
-    <label className="relative block w-full sm:w-64">
+    <label className="relative block w-full sm:w-72">
       <span className="sr-only">Find a topic</span>
-      <Search size={14} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+      <Search size={17} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#cdc9ec]" />
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a topic"
-        className="w-full border border-white/10 rounded-lg bg-[#07070b] py-2 pl-9 pr-3 text-[13px] text-white placeholder:text-white/45 focus:border-indigo-400 focus:outline-none" />
+        className="h-11 w-full rounded-lg border border-white/30 bg-[#120d31] pl-10 pr-3 text-[16px] text-white placeholder:text-[#a49fd0]" />
     </label>
   );
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-transparent font-sans text-slate-200 selection:bg-indigo-500/40">
+    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-transparent font-sans text-white selection:bg-indigo-500/40">
       <AppHeader back={{ label: "Overview", onClick: onGoBack }} />
 
-      <PageIntro
+      <PageIntro frameClassName="max-w-[1560px]"
         title={headline(stats)}
-        subtitle="Each row is a subject; each column is how many prerequisites deep a topic sits. Colours come from your scored answers."
+        subtitle="Each row is a subject; each column is how many prerequisites deep a topic sits. What your scored answers flagged as a gap is highlighted."
       />
 
-      <Frame innerClassName="border-b border-white/[0.08]">
-        <div className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6">
-          {stats ? <Legend stats={stats} value={statusFilter} onChange={setStatusFilter} /> : <span />}
+      <div className={WIDE_FRAME}>
+        <div className="flex flex-col gap-4 pb-6 md:flex-row md:items-center md:justify-between">
+          {/* Drawn before the counts arrive, so the map below doesn't jump. */}
+          <Legend stats={stats || {}} value={statusFilter} onChange={setStatusFilter} />
           {searchBox}
         </div>
-      </Frame>
+      </div>
 
-      <Frame className="flex-1">
+      <div className={`${WIDE_FRAME} flex-1 pb-20`}>
         {error ? (
           <div className="px-6 py-24 text-center">
-            <p className="text-[15px] text-white/80">{error}</p>
-            <button type="button" onClick={load} className="mt-4 glass-control rounded-lg px-4 py-2 text-[13px] text-white hover:bg-white/[0.06]">
+            <p className="text-[17px] text-[#e3dffb]">{error}</p>
+            <button type="button" onClick={load} className="mt-4 rounded-full border border-white/30 px-5 py-2.5 text-[15px] text-white hover:bg-white/[0.06]">
               Try again
             </button>
           </div>
         ) : !graph ? (
           <div aria-busy="true" aria-label="Loading the topic map" className="space-y-px p-6">
-            {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-16 animate-pulse bg-white/[0.03]" />)}
+            {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-16 animate-pulse rounded-lg bg-white/[0.07]" />)}
           </div>
         ) : (
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_23rem]">
-            <div className="min-w-0 border-b border-white/[0.08] lg:border-b-0 lg:border-r">
+          <div className="grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_25rem]">
+            <div className="min-w-0">
               <TopicMap graph={graph} selected={selected} onSelect={select} readySet={readySet}
                 matches={matches} statusFilter={statusFilter} />
               {matches && matches.size === 0 && (
-                <p className="px-6 py-4 text-[13px] text-white/55">No topic matches “{query}”.</p>
+                <p className="px-6 py-4 text-[15px] text-[#cdc9ec]">No topic matches “{query}”.</p>
               )}
             </div>
-            <aside ref={inspectorRef} aria-label="Topic details" className="scroll-mt-20 px-5 py-6 md:px-6 lg:sticky lg:top-16 lg:max-h-[calc(100vh-4rem)] lg:self-start lg:overflow-y-auto" data-lenis-prevent>
+            <aside ref={inspectorRef} aria-label="Topic details" className="on-desk scroll-mt-20 lg:sticky lg:top-24 lg:self-start">
+              <div className="sheet"><div className="sheet-face px-6 py-7 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto" data-lenis-prevent>
               <Inspector graph={graph} selected={selected} readySet={readySet} onSelect={select} />
+              </div></div>
             </aside>
           </div>
         )}
-      </Frame>
+      </div>
     </div>
   );
 }
