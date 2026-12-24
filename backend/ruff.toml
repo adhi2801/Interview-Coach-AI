@@ -1,13 +1,18 @@
-# Lint for bugs, not style: pyflakes (F), syntax errors (E9) and bugbear (B).
+# Lint for bugs, not style: pyflakes (F), syntax errors (E9), bugbear (B)
+# and security (S, flake8-bandit).
 target-version = "py312"
 line-length = 130
 extend-exclude = ["venv", "alembic/versions"]
 
 [lint]
-select = ["F", "E9", "B"]
+select = ["F", "E9", "B", "S"]
 # FastAPI's dependency-injection idiom is Depends(...) in argument defaults.
-ignore = ["B008"]
+# S311: random picks questions and retry jitter here, never a secret.
+ignore = ["B008", "S311"]
 
 [lint.per-file-ignores]
 # Tests import shared pytest fixtures by name and receive them as arguments.
-"tests/**" = ["F811"]
+# They also assert, and use throwaway passwords and keys.
+"tests/**" = ["F811", "S101", "S105", "S106"]
+# Developer tools run by hand on this repo's own problem bank.
+"scripts/**" = ["S101", "S603", "S607"]

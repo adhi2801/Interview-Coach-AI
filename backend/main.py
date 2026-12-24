@@ -17,8 +17,18 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 load_dotenv()
 
+from log_redaction import install_stdlib_redaction, redact_processor, scrub_sentry_event  # noqa: E402
+
 if os.getenv("SENTRY_DSN"):
-    sentry_sdk.init(dsn=os.getenv("SENTRY_DSN"), traces_sample_rate=0.1)
+    sentry_sdk.init(
+        dsn=os.getenv("SENTRY_DSN"),
+        traces_sample_rate=0.1,
+        # Stack-frame variables and request bodies hold answers, code and
+        # passwords; an error report needs neither.
+        include_local_variables=False,
+        max_request_body_size="never",
+        before_send=scrub_sentry_event,
+    )
 
 # Structured logging: every log line is a parseable JSON object with
 # consistent fields, instead of plain print() strings.
@@ -27,16 +37,19 @@ structlog.configure(
         structlog.contextvars.merge_contextvars,  # request_id from RequestContextMiddleware
         structlog.processors.TimeStamper(fmt="iso"),
         structlog.processors.add_log_level,
+        structlog.processors.format_exc_info,  # tracebacks as text (was just "exc_info": true)
+        redact_processor,
         structlog.processors.JSONRenderer()
     ]
 )
 logger = structlog.get_logger()
 logging.basicConfig(level=logging.INFO)
+install_stdlib_redaction()
 
 from api import services  # noqa: E402  (engines log on import; configure logging first)
 from api.deps import limiter  # noqa: E402
 from api.errors import register_error_handlers  # noqa: E402
-from api.middleware import RequestContextMiddleware  # noqa: E402
+from api.middleware import BodySizeLimitMiddleware, RequestContextMiddleware  # noqa: E402
 from api.session_cookie import ALLOWED_ORIGIN_REGEX, ALLOWED_ORIGINS  # noqa: E402
 from api.routes import auth, coaching, coding, interview, meta, replay, user  # noqa: E402
 
@@ -69,6 +82,8 @@ app = FastAPI(title="InterviewCoach AI", version="1.2.0", lifespan=lifespan)
 app.state.limiter = limiter
 register_error_handlers(app)
 
+# Added first = innermost: a 413 still gets CORS and security headers.
+app.add_middleware(BodySizeLimitMiddleware)
 # Direct cross-origin calls carry a bearer header; the session cookie is only
 # ever sent same-origin, through the web app's /api proxy, so credentialed
 # CORS is not needed at all. See api/session_cookie.py for the origin list.

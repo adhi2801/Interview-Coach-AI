@@ -95,6 +95,6 @@ def check_and_charge_token_budget(user_id: int, estimated_tokens: int, limit: in
                 redis_client.decrby(key, estimated_tokens)
                 return False
             return True
-        except Exception:
+        except Exception:  # noqa: S110
             pass  # Redis down mid-request: the local counter takes over
     return _charge_locally(key, estimated_tokens, limit)
