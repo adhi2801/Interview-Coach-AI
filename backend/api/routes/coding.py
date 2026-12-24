@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, Request
 from api import services
 from api.deps import account_key, get_current_user_id, limiter, require_user_id
 from api.errors import APIError
-from api.quota import charge_ai_call
+from api.idempotency import Attempt, once
+from api.quota import charged_ai_call
 from api.schemas import HintRequest, RunCodeRequest, SubmitCodeRequest
 from database import db_session
 from models import CodingProblem, CodingSubmission, CodingTestCase, InterviewSession, User
@@ -24,8 +25,13 @@ router = APIRouter(tags=["coding"])
 def get_coding_hint(payload: HintRequest, request: Request, user_id: int = Depends(require_user_id)):
     # The problem text comes from the client, so this is the route most
     # usable as a general-purpose prompt: it is charged like any other.
-    charge_ai_call(user_id, payload.problem, payload.current_code)
-    return services.coding_engine.get_hint(payload.problem, payload.current_code, payload.language)
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        with charged_ai_call(user_id, payload.problem, payload.current_code):
+            hint = services.coding_engine.get_hint(payload.problem, payload.current_code, payload.language)
+        attempt.save_alone(hint)
+        return hint
 
 
 @router.get("/coding/problems")
@@ -114,6 +120,15 @@ def run_code(request: Request, payload: RunCodeRequest, user_id: int = Depends(r
     """
     # Auth required (require_user_id): every Judge0 call here costs real
     # money against the RapidAPI quota, so it must be tied to an account.
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        response = _run_samples(payload)
+        attempt.save_alone(response)
+        return response
+
+
+def _run_samples(payload: RunCodeRequest) -> dict:
     with db_session() as db:
         problem = db.query(CodingProblem).filter(CodingProblem.id == payload.problem_id).first()
         if not problem:
@@ -150,6 +165,13 @@ def submit_code(request: Request, payload: SubmitCodeRequest, user_id: int = Dep
     concurrent submissions could exhaust SQLAlchemy's connection pool and
     stall every other request in the app.
     """
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        return _grade_and_save(payload, user_id, attempt)
+
+
+def _grade_and_save(payload: SubmitCodeRequest, user_id: int, attempt: Attempt) -> dict:
     with db_session() as db:
         problem = db.query(CodingProblem).filter(CodingProblem.id == payload.problem_id).first()
         if not problem:
@@ -167,8 +189,8 @@ def submit_code(request: Request, payload: SubmitCodeRequest, user_id: int = Dep
         problem_id, problem_difficulty, problem_description = problem.id, problem.difficulty, problem.description
 
     # Charged before Judge0 runs: the quality review is an AI call.
-    charge_ai_call(user_id, problem_description, payload.code)
-    exec_results = services.code_executor.run_test_cases(payload.code, payload.language, test_cases)
+    with charged_ai_call(user_id, problem_description, payload.code):
+        exec_results = services.code_executor.run_test_cases(payload.code, payload.language, test_cases)
     test_results_for_grading = [
         {"passed": r.passed, "input": r.input, "expected": r.expected, "actual": r.actual}
         for r in exec_results
@@ -229,13 +251,8 @@ def submit_code(request: Request, payload: SubmitCodeRequest, user_id: int = Dep
             elo_after=new_elo,
         )
         db.add(submission)
-        db.commit()
-        db.refresh(submission)
-
-        logger.info("coding_submission_graded", user_id=user_id, problem_id=problem_id,
-                    tests_passed=grading["tests_passed"], tests_total=grading["tests_total"], new_elo=new_elo)
-
-        return {
+        db.flush()  # assigns the id
+        response = {
             "submission_id": submission.id,
             "tests_passed": grading["tests_passed"],
             "tests_total": grading["tests_total"],
@@ -248,6 +265,13 @@ def submit_code(request: Request, payload: SubmitCodeRequest, user_id: int = Dep
             "new_elo": new_elo,
             # hidden test case inputs/expected outputs intentionally never returned here
         }
+        attempt.save(db, response)
+        db.commit()
+
+        logger.info("coding_submission_graded", user_id=user_id, problem_id=problem_id,
+                    tests_passed=grading["tests_passed"], tests_total=grading["tests_total"], new_elo=new_elo)
+
+        return response
 
 
 @router.get("/coding/next")

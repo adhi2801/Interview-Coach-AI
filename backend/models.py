@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, Column, Integer, String, Float, DateTime, JSON, Text, ForeignKey, false
+from sqlalchemy import (
+    Boolean, Column, Integer, String, Float, DateTime, JSON, Text, ForeignKey, UniqueConstraint, false,
+)
 from sqlalchemy.orm import declarative_base, relationship
 from timeutil import utcnow
 
@@ -210,3 +212,20 @@ class RevokedToken(Base):
 
     jti = Column(String(64), primary_key=True)
     expires_at = Column(DateTime, nullable=False, index=True)
+
+
+class IdempotencyKey(Base):
+    """One retry-safe request (api/idempotency.py): who sent which key, a hash
+    of what they asked for, and the answer to give a retry. Kept for a day."""
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_idempotency_keys_user_id_key"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    key = Column(String(128), nullable=False)
+    fingerprint = Column(String(64), nullable=False)
+    claim = Column(String(32), nullable=False)  # which request is doing the work
+    claimed_at = Column(DateTime, nullable=False)
+    finished = Column(Boolean, nullable=False, default=False, server_default=false())
+    response = Column(JSON, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)

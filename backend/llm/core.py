@@ -7,6 +7,8 @@
 #   - retries with backoff for transient failures only (llm/retry.py);
 #   - typed, non-retried failures for replies asking again cannot fix
 #     (llm/errors.py): a refusal, a truncated JSON reply, unusable output;
+#   - a circuit breaker, so a provider that keeps failing is left alone for a
+#     while instead of costing everyone a timeout (circuit_breaker.py);
 #   - one structured log event per call (llm_call) with feature, model,
 #     latency, tokens, cost, attempts and outcome.
 
@@ -24,7 +26,9 @@ import anthropic
 import structlog
 
 import ai_budget
+import circuit_breaker
 from ai_budget import AIBudgetExceeded, BudgetedClient, SpendLedger, call_cost_usd
+from circuit_breaker import CircuitOpen
 from llm import retry as _retry
 from llm.errors import LLMError, LLMInvalidOutput, LLMRefused, LLMTruncated
 from llm.retry import DEFAULT_RETRY, RetryPolicy, is_retryable
@@ -128,8 +132,11 @@ class _Tally:
         self.cost_usd += cost
         self.spent_today_usd = ai_budget.record_spend(self.ledger, cost, self.feature)
 
+    def elapsed_s(self) -> float:
+        return time.monotonic() - self.started
+
     def latency_ms(self) -> int:
-        return round((time.monotonic() - self.started) * 1000)
+        return round(self.elapsed_s() * 1000)
 
     def result(self, text: str, data: Any = None) -> LLMResult:
         return LLMResult(text=text, stop_reason=self.stop_reason, model=self.model, usage=self.usage,
@@ -139,6 +146,8 @@ class _Tally:
 def _outcome(exc: BaseException) -> str:
     if isinstance(exc, AIBudgetExceeded):
         return "budget_exceeded"
+    if isinstance(exc, CircuitOpen):
+        return "circuit_open"
     if isinstance(exc, LLMRefused):
         return "refused"
     if isinstance(exc, LLMTruncated):
@@ -161,21 +170,24 @@ def _observed(tally: _Tally) -> Iterator[None]:
         raise
     finally:
         log = logger.info if outcome == "ok" else logger.warning
+        shared = {
+            "feature": tally.feature,
+            "model": tally.model,
+            "outcome": outcome,
+            "error_type": error_type,
+            "attempts": tally.attempts,
+            "latency_ms": tally.latency_ms(),
+            "input_tokens": tally.usage.input_tokens,
+            "output_tokens": tally.usage.output_tokens,
+            "cache_creation_input_tokens": tally.usage.cache_creation_input_tokens,
+            "cache_read_input_tokens": tally.usage.cache_read_input_tokens,
+        }
         log(
             "llm_call",
-            feature=tally.feature,
-            model=tally.model,
+            **shared,
             streamed=tally.streamed,
-            outcome=outcome,
-            error_type=error_type,
             stop_reason=tally.stop_reason,
-            attempts=tally.attempts,
             retried=tally.retried,
-            latency_ms=tally.latency_ms(),
-            input_tokens=tally.usage.input_tokens,
-            output_tokens=tally.usage.output_tokens,
-            cache_creation_input_tokens=tally.usage.cache_creation_input_tokens,
-            cache_read_input_tokens=tally.usage.cache_read_input_tokens,
             cost_usd=round(tally.cost_usd, 6),
             spent_today_usd=tally.spent_today_usd,
         )
@@ -250,10 +262,10 @@ def _complete(client: Any, *, feature: str, messages: list[dict], max_tokens: in
             tally.attempts += 1
             ai_budget.ensure_budget(ledger)
             try:
-                with ai_budget.metered_upstream():
+                with circuit_breaker.ai.guard(is_retryable), ai_budget.metered_upstream():
                     response = client.messages.create(**request)
             except Exception as exc:
-                if not is_retryable(exc) or tally.attempts >= retry.max_attempts:
+                if not is_retryable(exc) or not retry.allows_another(tally.attempts, tally.elapsed_s()):
                     raise
                 tally.retried.append(type(exc).__name__)
                 _retry.sleep(retry.delay_s(tally.attempts, exc))

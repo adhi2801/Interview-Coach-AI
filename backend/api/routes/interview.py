@@ -2,18 +2,21 @@
 # The interview track: starting sessions, submitting answers, the background
 # scoring pipeline, and rating feedback.
 
-from ai_budget import AIBudgetExceeded, budget_left
 import json as json_module
 import uuid
 from datetime import timedelta
 
+import anthropic
 import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 
+import circuit_breaker
+from ai_budget import AIBudgetExceeded, budget_left
 from api import services
 from api.deps import account_key, limiter, require_user_id
 from api.errors import APIError
-from api.quota import charge_ai_call
+from api.idempotency import Attempt, once
+from api.quota import charge_ai_call, charged_ai_call
 from api.schemas import FeedbackRatingRequest, StartSessionRequest, SubmitAnswerRequest
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
@@ -37,7 +40,16 @@ def preview_session(payload: StartSessionRequest, request: Request, user_id: int
     reuse the EXACT SAME question instead of generating a different one
     if the user goes on to actually launch.
     """
-    charge_ai_call(user_id, payload.company, payload.role)
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        with charged_ai_call(user_id, payload.company, payload.role):
+            response = _preview(payload, user_id)
+        attempt.save_alone(response)
+        return response
+
+
+def _preview(payload: StartSessionRequest, user_id: int) -> dict:
     real_elo = payload.elo
     with db_session() as db:
         user = db.query(User).filter(User.id == user_id).first()
@@ -51,8 +63,26 @@ def preview_session(payload: StartSessionRequest, request: Request, user_id: int
     if services.redis_client:
         # Keyed by user too, so one user can't redeem another user's
         # preview_id (and the question/company it was generated for).
-        services.redis_client.setex(f"preview:{user_id}:{preview_id}", 600, json_module.dumps(question_data))
+        try:
+            services.redis_client.setex(f"preview:{user_id}:{preview_id}", 600, json_module.dumps(question_data))
+        except Exception as e:  # the session then starts with a freshly written question
+            logger.warning("preview_not_cached", error_type=type(e).__name__)
     return {"preview_id": preview_id, **question_data}
+
+
+def _take_preview(user_id: int, preview_id: str | None) -> dict | None:
+    """The previewed question, once; None if there is none or Redis is down."""
+    if not preview_id or not services.redis_client:
+        return None
+    key = f"preview:{user_id}:{preview_id}"
+    try:
+        cached = services.redis_client.get(key)
+        if cached:
+            services.redis_client.delete(key)  # single use
+    except Exception as e:
+        logger.warning("preview_not_read", error_type=type(e).__name__)
+        return None
+    return json_module.loads(cached) if cached else None
 
 
 @router.post("/session/start")
@@ -60,55 +90,28 @@ def preview_session(payload: StartSessionRequest, request: Request, user_id: int
 @limiter.limit("30/hour", key_func=account_key)
 def start_session(payload: StartSessionRequest, request: Request, user_id: int = Depends(require_user_id)):
     logger.info("session_start_requested", company=payload.company, role=payload.role, user_id=user_id)
-    charge_ai_call(user_id, payload.company, payload.role)
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        with charged_ai_call(user_id, payload.company, payload.role):
+            return _start_session(payload, user_id, attempt)
 
-    real_elo = payload.elo
+
+def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt) -> dict:
     with db_session() as db:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             # Token outlived its account (e.g. account deleted in another tab).
             raise APIError(401, "Account not found. Please log in again.")
         real_elo = user.elo_rating
-
-        session_record = InterviewSession(
-            user_id=user_id,
-            company_target=payload.company,
-            role=payload.role,
-            persona=payload.persona,
-            difficulty_level=min(10, max(1, int((real_elo - 800) / 100)))
-        )
-        db.add(session_record)
-        db.commit()
-        db.refresh(session_record)
-        new_session_id = session_record.id
-
-    services.replay_system.start_recording(
-        session_id=new_session_id,
-        user_name=payload.user_name,
-        company=payload.company,
-        role=payload.role
-    )
-    cached_preview = None
-    if payload.preview_id and services.redis_client:
-        preview_key = f"preview:{user_id}:{payload.preview_id}"
-        cached_preview = services.redis_client.get(preview_key)
-        if cached_preview:
-            services.redis_client.delete(preview_key)  # single use
-
-    if cached_preview:
-        question_data = json_module.loads(cached_preview)
-    else:
-        question_data = services.difficulty_engine.select_question(
-            elo=real_elo,
-            company=payload.company,
-            role=payload.role,
-            persona=payload.persona
-        )
     difficulty = min(10, max(1, int((real_elo - 800) / 100)))
-    services.replay_system.log_event(new_session_id, "question_asked", question_data)
 
-    return {
-        "session_id": new_session_id,
+    # The slow AI work comes before the first write, so a failure here leaves
+    # no empty session behind and no database connection is held meanwhile.
+    question_data = _take_preview(user_id, payload.preview_id) or services.difficulty_engine.select_question(
+        elo=real_elo, company=payload.company, role=payload.role, persona=payload.persona
+    )
+    response = {
         "question": question_data["question"],
         "persona": payload.persona,
         "scenario": question_data.get("scenario", ""),
@@ -119,6 +122,29 @@ def start_session(payload: StartSessionRequest, request: Request, user_id: int =
         "difficulty": difficulty,
         "company_profile": services.company_engine.get_profile(payload.company)
     }
+
+    with db_session() as db:
+        session_record = InterviewSession(
+            user_id=user_id,
+            company_target=payload.company,
+            role=payload.role,
+            persona=payload.persona,
+            difficulty_level=difficulty
+        )
+        db.add(session_record)
+        db.flush()  # assigns the id
+        response["session_id"] = session_record.id
+        attempt.save(db, response)
+        db.commit()
+
+    services.replay_system.start_recording(
+        session_id=response["session_id"],
+        user_name=payload.user_name,
+        company=payload.company,
+        role=payload.role
+    )
+    services.replay_system.log_event(response["session_id"], "question_asked", question_data)
+    return response
 
 
 SCORING_JOB_TIMEOUT = timedelta(minutes=3)
@@ -240,10 +266,16 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             # ---- Phase 2: every write in one transaction ----
             user = db.query(User).filter(User.id == user_id).with_for_update().first()
             session_record = db.query(InterviewSession).filter(InterviewSession.id == payload.session_id).first()
-            job = db.query(ScoringJob).filter(ScoringJob.id == job_id).first()
+            job = db.query(ScoringJob).filter(ScoringJob.id == job_id).with_for_update().first()
             if not user or not session_record or not job:
                 db.rollback()
                 _mark_job_failed(job_id, "Session no longer exists")
+                return
+            if job.status != "processing":
+                # Reported to the person as timed out, so they may have sent
+                # the answer again: finishing now would move the rating twice.
+                db.rollback()
+                logger.warning("scoring_job_finished_too_late", job_id=job_id)
                 return
 
             new_elo = services.difficulty_engine.update_elo(
@@ -298,6 +330,10 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             db.rollback()
             logger.warning("scoring_job_refused", job_id=job_id)
             _mark_job_failed(job_id, ScoringRefused.user_message, retryable=False)
+        except (circuit_breaker.CircuitOpen, anthropic.APIError) as e:
+            db.rollback()
+            logger.warning("scoring_job_ai_unavailable", job_id=job_id, error_type=type(e).__name__)
+            _mark_job_failed(job_id, circuit_breaker.ai.user_message)
         except Exception as e:
             db.rollback()
             logger.error("scoring_job_failed", job_id=job_id, error=str(e), error_type=type(e).__name__)
@@ -308,6 +344,15 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
 @limiter.limit("20/minute")
 @limiter.limit("120/hour", key_func=account_key)
 def submit_answer(payload: SubmitAnswerRequest, background_tasks: BackgroundTasks, request: Request, user_id: int = Depends(require_user_id)):
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        response = _queue_answer(payload, user_id, attempt)
+    background_tasks.add_task(process_answer_scoring, response["job_id"], payload, user_id)
+    return response
+
+
+def _queue_answer(payload: SubmitAnswerRequest, user_id: int, attempt: Attempt) -> dict:
     with db_session() as db:
         # Ownership check. Without it, any logged-in user could submit an
         # answer against someone else's session_id — and the scoring job
@@ -321,23 +366,25 @@ def submit_answer(payload: SubmitAnswerRequest, background_tasks: BackgroundTask
         if session_record.ended_at:
             raise APIError(409, "This session has already ended")
 
+        # The app-wide AI budget, or an AI outage: say so now, not after the
+        # answer was charged and queued.
+        if not budget_left():
+            raise AIBudgetExceeded()
+        circuit_breaker.ai.check()
         # Token budget check — separate from the request-count limiter above.
         # This catches the case where someone stays under 20 requests/minute
         # but pastes something huge into every single one.
         charge_ai_call(user_id, payload.answer, payload.question, base=0)
-        # The app-wide AI budget: say so now, not after the answer was queued.
-        if not budget_left():
-            raise APIError(503, AIBudgetExceeded.user_message)
 
         job = ScoringJob(session_id=payload.session_id, status="processing")
         db.add(job)
+        db.flush()  # assigns the id
+        response = {"job_id": job.id, "status": "processing"}
+        attempt.save(db, response)
         db.commit()
-        db.refresh(job)
-        job_id = job.id
 
-    logger.info("answer_submitted", session_id=payload.session_id, job_id=job_id, user_id=user_id)
-    background_tasks.add_task(process_answer_scoring, job_id, payload, user_id)
-    return {"job_id": job_id, "status": "processing"}
+    logger.info("answer_submitted", session_id=payload.session_id, job_id=response["job_id"], user_id=user_id)
+    return response
 
 
 @router.get("/answer/status/{job_id}")
@@ -357,9 +404,13 @@ def get_scoring_status(job_id: int, user_id: int = Depends(require_user_id)):
         # OOM), leaving the job "processing" forever and the candidate
         # polling a spinner that never resolves. Time it out.
         if job.status == "processing" and job.created_at and utcnow() - job.created_at > SCORING_JOB_TIMEOUT:
-            job.status = "failed"
-            job.result = {"error": "Scoring timed out"}
+            # Conditional, so a job that finishes at this moment keeps its result.
+            db.query(ScoringJob).filter(ScoringJob.id == job_id, ScoringJob.status == "processing").update(
+                {"status": "failed", "result": {"error": "Scoring timed out"}}, synchronize_session=False)
             db.commit()
+            db.refresh(job)
+            if job.status == "done":
+                return {"status": "done", **job.result}
             logger.warning("scoring_job_timed_out", job_id=job_id)
 
         response = {"status": job.status}

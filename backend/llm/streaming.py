@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import ai_budget
+import circuit_breaker
 from llm import retry as _retry
 from llm.core import (CLAUDE_MODEL, DEFAULT_TIMEOUT_S, LLMResult, Usage, _check_feature, _observed, _refusal,
                       _Tally, _text_of, build_request, ledger_for)
@@ -73,7 +74,7 @@ class LLMStream:
                 ai_budget.ensure_budget(self._ledger)
                 started_output = False
                 try:
-                    with self._client.messages.stream(**self._request) as stream:
+                    with circuit_breaker.ai.guard(is_retryable), self._client.messages.stream(**self._request) as stream:
                         final = None
                         try:
                             for text in stream.text_stream:
@@ -84,7 +85,8 @@ class LLMStream:
                             if final is None:  # failed or abandoned mid-stream: charge what is known
                                 tally.charge(_partial_usage(stream))
                 except Exception as exc:
-                    if started_output or not is_retryable(exc) or tally.attempts >= self._retry.max_attempts:
+                    if (started_output or not is_retryable(exc)
+                            or not self._retry.allows_another(tally.attempts, tally.elapsed_s())):
                         raise
                     tally.retried.append(type(exc).__name__)
                     _retry.sleep(self._retry.delay_s(tally.attempts, exc))

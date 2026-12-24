@@ -4,10 +4,8 @@
 # `services.<name>` (not `from api.services import <name>`) so tests can
 # swap any of them in one place.
 
-import os
 import threading
 
-import redis
 from dotenv import load_dotenv
 
 from code_executor import CodeExecutor
@@ -21,15 +19,12 @@ from engines.replay_system import ReplaySystem
 from engines.scoring import MultiDimensionalScorer
 from engines.transcriber import Transcriber
 from login_throttle import LoginThrottle
+from redis_client import connect
 from timeutil import utcnow
 
 load_dotenv()
 
-try:
-    redis_client = redis.from_url(os.getenv("REDIS_URL"), decode_responses=True, socket_connect_timeout=2)
-    redis_client.ping()
-except Exception:
-    redis_client = None  # same fail-open pattern as company_dna.py — don't crash the app if Redis is down
+redis_client = connect()
 
 login_throttle = LoginThrottle(redis_client)
 
@@ -100,3 +95,17 @@ def check_and_charge_token_budget(user_id: int, estimated_tokens: int, limit: in
         except Exception:  # noqa: S110
             pass  # Redis down mid-request: the local counter takes over
     return _charge_locally(key, estimated_tokens, limit)
+
+
+def refund_token_budget(user_id: int, estimated_tokens: int) -> None:
+    """Gives back a charge whose work never happened."""
+    key = f"token_budget:{user_id}:{utcnow().strftime('%Y-%m-%d')}"
+    if redis_client:
+        try:
+            redis_client.decrby(key, estimated_tokens)
+            return
+        except Exception:  # noqa: S110
+            pass  # Redis down: the charge was, or will be, counted locally
+    with _local_budget_lock:
+        if key in _local_budget:
+            _local_budget[key] = max(0, _local_budget[key] - estimated_tokens)

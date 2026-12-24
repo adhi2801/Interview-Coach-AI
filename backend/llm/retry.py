@@ -71,6 +71,12 @@ class RetryPolicy:
     max_attempts: int = 3
     base_delay_s: float = 0.5
     max_delay_s: float = 8.0
+    # No new attempt starts this long after the first: with 30 s timeouts,
+    # three attempts at a provider that never answers would take 90 s.
+    give_up_after_s: float = 45.0
+
+    def allows_another(self, attempts: int, elapsed_s: float) -> bool:
+        return attempts < self.max_attempts and elapsed_s < self.give_up_after_s
 
     def delay_s(self, attempt: int, exc: BaseException | None = None) -> float:
         """Seconds to wait after failed attempt number `attempt` (1-based)."""
