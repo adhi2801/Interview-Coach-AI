@@ -4,6 +4,7 @@ import "./App.css";
 import { AUTH_EXPIRED_EVENT, AUTH_SESSION_KEY, clearAuth, endSession, hasSession, loadSavedUser, renewTokenIfDue } from "./lib/api";
 import { useTransitionNavigate } from "./lib/navigation";
 import { AppChromeContext, RoomBackdrop } from "./components/app/chrome-base";
+import LogoMark from "./components/app/LogoMark";
 import AppSmoothScroll, { resetScroll } from "./components/fx/AppSmoothScroll";
 
 // Every route-level page is now code-split. Previously all 13 pages were
@@ -85,9 +86,7 @@ const SIGNED_OUT_PAGES = {
 function RouteLoadingFallback() {
   return (
     <div className="h-screen w-full bg-[#1a1344] flex items-center justify-center" role="status" aria-label="Loading">
-      <div
-        className="route-loading-orb h-12 w-9 rounded-[4px] bg-[#f4f5fb] shadow-[0_18px_40px_-12px_rgb(4_0_30/0.9)]"
-      />
+      <LogoMark size={64} motion="wait" />
     </div>
   );
 }

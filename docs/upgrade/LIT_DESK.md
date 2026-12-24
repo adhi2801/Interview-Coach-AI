@@ -70,6 +70,20 @@ Every product claim on the landing page was checked against the code. Corrected 
 Added: "not affiliated" line in the footer, and "our own profile" on setup. 36/36 now says it is our own test and what is
 not measured yet. Rule: no claim goes on a page without a line of code or a report behind it.
 
+## Logo (2026-12-24)
+The loop a grader draws round a sentence, left open as a **C**, with a speech bubble's tail; inside it an **I**, one upright
+stroke of highlighter that is also the waiting text cursor. Geometry lives once in `components/app/logoShapes.js`; the site
+(`LogoMark.jsx`) and every icon file (`scripts/generate-icons.mjs`) are drawn from it. A heavier cut is used at 24 px and below.
+
+- **Why a descriptive mark:** six studies found logos that show what is sold raise brand evaluation, mostly for unfamiliar
+  brands [12]. Recognition is best for harmonious, moderately elaborate marks (195 logos) [13]. Read as abstracts.
+- **Why red, a pen and paper:** of 60 App Store icons for interview practice (US store, 24 Dec 2026) most use a microphone, sound
+  wave, chat bubble, tie, code brackets or a face. None shows marking.
+- **Colours:** paper line + yellow bar in the room; red line + ink bar on paper; red tile for app icons. The tile is the one
+  place red is a background.
+- **Motion:** written once on the landing page, repeated while a page loads, and the I blinks on hover and focus. Off with reduced motion.
+- Before this, the favicon and home-screen icons were still the React starter logo and the installed app was called "React App".
+
 ## Sources
 1. Piepenbrock, Mayr, Buchner: https://docserv.uni-duesseldorf.de/servlets/DerivateServlet/Derivate-31413
 2. While and Sarvghad 2024: https://arxiv.org/html/2409.10841v1
@@ -82,5 +96,8 @@ not measured yet. Rule: no claim goes on a page without a line of code or a repo
 9. Nanavati and Bias: https://journals.uc.edu/index.php/vl/article/view/5765 ; Dyson 2004: https://gwern.net/doc/design/typography/2004-dyson.pdf
 10. Nielsen Norman Group: https://www.nngroup.com/articles/scrolling-and-attention/
 11. Wallace et al. 2022: https://jeffhuang.com/papers/Readability_TOCHI22.pdf
+
+12. Luffarelli, Mukesh, Mahmood 2019, JMR 56(5): https://westminsterresearch.westminster.ac.uk/item/qqv8q/let-the-logo-do-the-talking-the-influence-of-logo-descriptiveness-on-brand-equity
+13. Henderson and Cote 1998, J. Marketing 62(2), doi 10.1177/002224299806200202
 
 Read as abstracts and search summaries, not full papers.

@@ -7,15 +7,14 @@ import React, { useState } from "react";
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import api, { saveAuth } from "../../lib/api";
 import { cn } from "../../lib/utils";
-import { FOCUS, Mark } from "./chrome-base";
+import { FOCUS, Logo } from "./chrome-base";
 
 export default function AuthShell({ title, intro, onBackToHome, footer, children }) {
   return (
     <div className="desk flex min-h-screen flex-col font-sans text-white selection:bg-indigo-500/40">
       <header className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 md:px-8">
         <button type="button" onClick={onBackToHome} className={cn("flex items-center gap-3 rounded", FOCUS)}>
-          <Mark />
-          <span className="text-[18px] font-semibold tracking-tight">InterviewCoach</span>
+          <Logo />
         </button>
         {onBackToHome && (
           <button type="button" onClick={onBackToHome} className={cn("flex items-center gap-1.5 rounded text-[16px] text-[#e3dffb] hover:text-white", FOCUS)}>

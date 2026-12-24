@@ -5,7 +5,7 @@
 import React from "react";
 import { ArrowLeft } from "lucide-react";
 import SmoothScroll from "../components/fx/SmoothScroll";
-import { FOCUS, Mark, PageIntro } from "../components/app/chrome-base";
+import { FOCUS, Logo, PageIntro } from "../components/app/chrome-base";
 import { FRAME } from "../components/app/frame";
 import { BuildLog, Footer, Stack } from "./landing/LowerSections";
 import { cn } from "../lib/utils";
@@ -17,8 +17,7 @@ export default function About({ onGoBack, onNavigatePrivacy, onNavigateTerms }) 
       <header className="sticky top-0 z-40 bg-[#17103d]">
         <div className={cn(FRAME, "flex h-16 max-w-[1400px] items-center justify-between px-5 md:px-8")}>
           <button type="button" onClick={onGoBack} className={cn("flex items-center gap-3 rounded", FOCUS)}>
-            <Mark />
-            <span className="text-[17px] font-semibold tracking-tight">InterviewCoach</span>
+            <Logo />
           </button>
           <button type="button" onClick={onGoBack} className={cn("flex items-center gap-1.5 text-[16px] text-[#e3dffb] transition-colors hover:text-white", FOCUS)}>
             <ArrowLeft size={16} aria-hidden="true" /> Back
