@@ -16,3 +16,13 @@ os.environ["ANTHROPIC_BASE_URL"] = "http://127.0.0.1:9"
 os.environ["REDIS_URL"] = ""
 os.environ["SENTRY_DSN"] = ""
 os.environ["JUDGE0_API_KEY"] = ""
+
+import pytest  # noqa: E402  (the environment above comes first)
+
+
+@pytest.fixture(autouse=True)
+def closed_circuits():
+    """The circuit breakers are process-wide; no test inherits another's outage."""
+    import circuit_breaker
+    for breaker in circuit_breaker.ALL:
+        breaker.reset()

@@ -22,6 +22,8 @@ from datetime import datetime, timezone
 
 import structlog
 
+import redis_client
+
 logger = structlog.get_logger()
 
 # USD per million tokens (input, output), Anthropic first-party prices.
@@ -207,17 +209,7 @@ def ledger() -> SpendLedger:
     """The process-wide ledger, on the app's Redis when it has one."""
     global _ledger
     if _ledger is None:
-        client = None
-        url = os.getenv("REDIS_URL")
-        if url:
-            try:
-                import redis
-
-                client = redis.from_url(url, decode_responses=True, socket_connect_timeout=2)
-                client.ping()
-            except Exception:
-                client = None
-        _ledger = SpendLedger(client)
+        _ledger = SpendLedger(redis_client.connect())
     return _ledger
 
 

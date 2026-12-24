@@ -1,7 +1,9 @@
 # backend/api/errors.py
 # Every failure leaves the API as {"error": "<human-readable message>"} with
-# a real HTTP status code — the one body shape the frontend reads.
+# a real HTTP status code — the one body shape the frontend reads. Failures the
+# frontend may want to act on also carry a stable "code".
 
+import anthropic
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -9,7 +11,10 @@ from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from ai_budget import AIBudgetExceeded
 from api.session_cookie import clear_session_cookie
+from circuit_breaker import CircuitOpen, ai as ai_circuit
+from code_executor import CodeRunnerUnavailable
 
 
 logger = structlog.get_logger()
@@ -24,19 +29,48 @@ class APIError(Exception):
     failure from a success.
     """
     def __init__(self, status_code: int, message: str, clear_session: bool = False,
-                 headers: dict[str, str] | None = None):
+                 headers: dict[str, str] | None = None, code: str | None = None):
         self.status_code = status_code
         self.message = message
         self.headers = headers
+        self.code = code
         # Set when a session cookie turned out to be expired or revoked, so
         # the browser drops it instead of sending it with every request.
         self.clear_session = clear_session
 
 
+RETRY_AFTER_S = 30  # for an outage whose circuit breaker is not open yet
+
+
+def _unavailable(dependency: str, message: str, retry_after_s: int = RETRY_AFTER_S) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"error": message, "code": f"{dependency}_unavailable"},
+                        headers={"Retry-After": str(retry_after_s)})
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(CircuitOpen)
+    async def circuit_open_handler(request: Request, exc: CircuitOpen):
+        return _unavailable(exc.name, exc.user_message, exc.retry_after_s)
+
+    @app.exception_handler(CodeRunnerUnavailable)
+    async def code_runner_handler(request: Request, exc: CodeRunnerUnavailable):
+        logger.error("code_runner_unavailable", path=request.url.path, error=str(exc))
+        return _unavailable("code_runner", exc.user_message)
+
+    @app.exception_handler(anthropic.APIError)
+    async def ai_error_handler(request: Request, exc: anthropic.APIError):
+        # Retries are over by now, or the error (a bad key, say) is ours to fix.
+        logger.error("ai_unavailable", path=request.url.path, error_type=type(exc).__name__, error=str(exc))
+        return _unavailable("ai", ai_circuit.user_message)
+
+    @app.exception_handler(AIBudgetExceeded)
+    async def ai_budget_handler(request: Request, exc: AIBudgetExceeded):
+        return JSONResponse(status_code=503, content={"error": exc.user_message, "code": "ai_budget_spent"})
+
     @app.exception_handler(APIError)
     async def api_error_handler(request: Request, exc: APIError):
-        response = JSONResponse(status_code=exc.status_code, content={"error": exc.message}, headers=exc.headers)
+        body = {"error": exc.message} | ({"code": exc.code} if exc.code else {})
+        response = JSONResponse(status_code=exc.status_code, content=body, headers=exc.headers)
         if exc.clear_session:
             clear_session_cookie(response, request)
         return response
