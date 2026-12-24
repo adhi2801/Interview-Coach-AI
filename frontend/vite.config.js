@@ -153,6 +153,8 @@ export default defineConfig({
   server: { port: 3000, proxy: apiProxy },
   test: { environment: "jsdom", include: ["src/**/*.test.{js,jsx}", "api/**/*.test.js"] },
   preview: { port: 3000, proxy: apiProxy },
+  // The Python worker (landing coding demo) uses top-level await, which only module workers allow.
+  worker: { format: "es" },
   build: {
     // Same output folder CRA used, so Vercel / nginx config is unchanged.
     outDir: "build",
