@@ -24,11 +24,11 @@ import { Label } from "./ScrambleLabel";
 import { FILM_ELO, FILM_SCORES, PALETTE_HEX, buildShots } from "./filmShapes";
 
 export const CHAPTERS = [
-  { k: "Voice", title: "You speak.", body: "Answer out loud. Pace, pauses and filler words are tracked while you talk." },
-  { k: "Transcript", title: "It hears what you meant.", body: "Every word is transcribed, then read for what you actually claimed, not for keywords." },
+  { k: "Voice", title: "You speak.", body: "Answer out loud. When you stop, your pace and filler words are counted." },
+  { k: "Transcript", title: "It hears what you meant.", body: "Every word is transcribed, then read for what you actually claimed." },
   { k: "Graph", title: "It maps what you know.", body: "Each claim lands on the 93-topic graph. Gaps glow amber, traced back to the prerequisite you're missing." },
-  { k: "Scores", title: "Five scores, with reasons.", body: "Technical accuracy, problem solving, communication, culture fit and confidence. Every score comes with a sentence on why." },
-  { k: "Rating", title: "Then it raises the bar.", body: "Your rating moves, and the next question is pitched just above where you are now." },
+  { k: "Scores", title: "Five scores, with reasons.", body: "Technical accuracy, problem solving, communication, culture fit and confidence. With the grader's reasons in writing." },
+  { k: "Rating", title: "Then it raises the bar.", body: "Your rating moves with every answer, and sets how hard the next question is." },
 ];
 
 // Scroll progress -> shot position (0..4) with holds between the morphs, so
@@ -413,7 +413,7 @@ function ShotData({ chapter }) {
 function ShotReadout({ chapter }) {
   const base = "mt-5 flex flex-wrap gap-2 text-[14px]";
   const chip = "rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[#e3dffb]";
-  if (chapter === 0) return <div className={base}><span className={chip}>142 wpm</span><span className={chip}>2 fillers</span><span className={cn(chip, "border-rose-400/30 text-rose-200")}>Listening</span></div>;
+  if (chapter === 0) return <div className={base}><span className={chip}>142 wpm</span><span className={chip}>2 fillers</span><span className={cn(chip, "border-rose-400/30 text-rose-200")}>Recorded</span></div>;
   if (chapter === 1) return <div className={base}><span className={chip}>63 words</span><span className={cn(chip, "border-violet-400/30 text-violet-200")}>Claim: regional budgets</span></div>;
   if (chapter === 2) return <div className={base}><span className={cn(chip, "border-emerald-400/30 text-emerald-200")}>Solid</span><span className={cn(chip, "border-amber-400/40 text-amber-200")}>Gap · Distributed systems</span></div>;
   if (chapter === 3) {

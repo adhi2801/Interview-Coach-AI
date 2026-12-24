@@ -3,7 +3,7 @@
 // The hero's signature: one answer as a marked exam script. The interviewer
 // pushes back, the answer sits on lit paper, and the grader's pen underlines,
 // strikes and highlights the words themselves, with a note in the margin
-// beside each. A rubric card is clipped to the corner. Same materials as the
+// beside each. A study card is clipped to the corner. Same materials as the
 // real debrief (styles/desk.css), so the page shows what you get.
 //
 // CSS motion only, played once (the ring draws, notes fade in); reduced
@@ -11,12 +11,9 @@
 
 import "../../styles/desk.css";
 
-const RUBRIC = [
-  [true, "Clarified the limits first"],
-  [true, "Stated the trade-off"],
-  [false, "Did the capacity maths"],
-  [false, "Had a plan for scrapers"],
-];
+// A real chain from the prerequisite graph (backend/scripts/seed_topics.py):
+// rate_limiting needs caching and hash_maps.
+const STUDY = ["Hash maps", "Caching", "Rate limiting"];
 
 function Note({ children, delay }) {
   return <span className="pen-note hand block text-[20px] leading-[1.12] sm:text-[21px]" style={{ animationDelay: `${delay}s` }}>{children}</span>;
@@ -67,17 +64,17 @@ export default function MarkedAnswer() {
         </div>
       </div>
 
-      {/* The rubric, clipped over the bottom corner. */}
-      <div className="index-card relative -mt-16 ml-auto mr-3 w-[min(100%-1.5rem,21rem)] rotate-[1.6deg] px-5 pb-5 pt-3 sm:-mr-4 lg:-mr-6">
-        <p className="font-headline text-[18px] font-bold">Marked against the L5 rubric</p>
-        <ul className="mt-5 grid gap-2 text-[15.5px]">
-          {RUBRIC.map(([ok, text]) => (
-            <li key={text} className="flex items-center gap-2.5">
-              <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white ${ok ? "bg-[color:var(--tick)]" : "bg-[color:var(--red)]"}`}>{ok ? "✓" : "✕"}</span>
-              <span><span className="sr-only">{ok ? "Covered: " : "Missing: "}</span>{text}</span>
+      {/* What to study, clipped over the bottom corner. */}
+      <div className="index-card relative -mt-16 ml-auto mr-3 w-[min(100%-1.5rem,20rem)] rotate-[1.6deg] px-5 pb-5 pt-3 sm:-mr-4 lg:-mr-6">
+        <p className="font-headline text-[18px] font-bold">What to study, in order</p>
+        <ol className="mt-5 grid gap-2 text-[16px]">
+          {STUDY.map((topic, i) => (
+            <li key={topic} className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[color:var(--ink)] text-[13px] font-bold text-white">{i + 1}</span>
+              {topic}
             </li>
           ))}
-        </ul>
+        </ol>
       </div>
       <figcaption className="mt-5 text-[14px] text-[#cdc9ec]">An example answer and marking.</figcaption>
     </figure>

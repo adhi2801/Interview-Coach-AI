@@ -81,7 +81,7 @@ export function Graph() {
               {TOTAL_KG_NODES} topics. Every prerequisite.
             </SplitReveal>
             <p className="mt-5 max-w-[44ch] text-[18px] leading-relaxed text-[#e3dffb]">
-              Each answer is tagged against the graph. Gaps trace back to what you need first, so you never study the wrong thing.
+              Each answer is tagged against the graph. Gaps trace back to what you need first, so you know where to start.
             </p>
             <div className="mt-8 grid grid-cols-3 gap-3">
               {[["Solid", tally.passed, "text-emerald-300", "bg-emerald-400"], ["Gaps", tally.gap, "text-[#ffe14d]", "bg-[#ffe14d]"], ["Not yet", tally.locked, "text-[#cdc9ec]", "bg-white/40"]].map(([k, v, c, dot]) => (
@@ -292,7 +292,7 @@ export function Stack() {
           <Sparkles size={13} /> Powered by Claude
         </span>
         <p className="text-sm leading-relaxed text-white/55">
-          Question generation and scoring run on Claude — disclosed on purpose, no “proprietary AI”. This codebase wraps it with rubric enforcement, company context and a prerequisite graph.
+          Question generation and scoring run on Claude, disclosed on purpose, no “proprietary AI”. This codebase wraps it with fixed scoring dimensions, company context and a prerequisite graph.
         </p>
       </div>
     </Section>
@@ -414,7 +414,7 @@ export function FinalCta({ onGetStarted }) {
         <motion.h2 style={{ scale, opacity }} className="mx-auto max-w-6xl font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] will-change-transform sm:text-[92px] lg:text-[136px]">
           Stop reading.<br />Start answering.
         </motion.h2>
-        <p className="mx-auto mt-8 max-w-[40ch] text-balance text-[20px] leading-relaxed text-white">One real question, marked the way a panel would mark it. See where you actually stand.</p>
+        <p className="mx-auto mt-8 max-w-[40ch] text-balance text-[20px] leading-relaxed text-white">One question, scored and marked by AI, with what to study next.</p>
         <div className="mt-10 flex justify-center">
           <Magnetic>
             <button onClick={onGetStarted} className={cn("btn-liquid flex items-center gap-2 rounded-full px-10 py-5 text-[18px] font-semibold", FOCUS)}>
@@ -422,7 +422,7 @@ export function FinalCta({ onGetStarted }) {
             </button>
           </Magnetic>
         </div>
-        <p className="mx-auto mt-6 w-fit text-[16px] text-white">No card. No account for the first question. About five minutes.</p>
+        <p className="mx-auto mt-6 w-fit text-[16px] text-white">No card. No account needed to start.</p>
       </div>
     </Band>
   );
@@ -439,7 +439,7 @@ export function Footer({ nav, onNavigatePrivacy, onNavigateTerms }) {
             <LogoMark size={28} />
             InterviewCoach
           </p>
-          <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#cdc9ec]">Interview practice that asks what the company would ask, and scores you like the panel would.</p>
+          <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#cdc9ec]">AI interview practice. Company styles are our own profiles: not affiliated with, or endorsed by, any company named here.</p>
         </div>
         <div className="space-y-2 text-[16px]">
           <p className="text-[#cdc9ec]">Product</p>

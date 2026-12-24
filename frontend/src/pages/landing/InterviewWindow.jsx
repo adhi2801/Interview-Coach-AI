@@ -3,7 +3,7 @@
 // One full interview question as a conversation, drawn for one point `p`
 // (0..1): the interviewer asks (voice orb, serif, like a person talking),
 // you answer out loud with live coaching, the grader's red pen marks the
-// answer, five scores and the rubric fill in, and the interviewer pushes
+// answer, five scores and what to study fill in, and the interviewer pushes
 // back with a harder follow-up while your rating moves.
 //
 // Performance: the window re-renders only when `p` changes (the demo
@@ -37,12 +37,7 @@ const SCENARIO = {
     ["good", "Good: you bounded the error."],
     ["wrong", "Paying customers too?"],
   ],
-  rubric: [
-    [true, "Kept the check local"],
-    [true, "Bounded the error"],
-    [false, "Handled uneven traffic"],
-    [false, "Protected paying customers"],
-  ],
+  study: ["Hash maps", "Caching", "Rate limiting"], // real prerequisites, in order
   scores: [
     ["Technical accuracy", 7.8],
     ["Problem solving", 7.1],
@@ -51,7 +46,7 @@ const SCENARIO = {
     ["Confidence", 6.9],
   ],
   eloBefore: 1284,
-  eloAfter: 1301,
+  eloAfter: 1288, // what update_elo() gives for 7.5 on a difficulty-4 question
   followUp: "One customer now sends 40% of all traffic, from a single region. Your fixed shares just broke. What changes?",
 };
 
@@ -63,11 +58,11 @@ export const PH = { ask: [0.0, 0.16], answer: [0.18, 0.46], mark: [0.48, 0.62], 
 
 // The steps the demo's rail shows; this is also "how it works".
 export const DEMO_STEPS = [
-  { title: "It asks", body: "Your company, level and interviewer shape a fresh question. Nothing to memorise.", range: [PH.ask[0], PH.answer[0]] },
-  { title: "You answer out loud", body: "Talk it through. Pace and filler words are tracked while you speak.", range: [PH.answer[0], PH.mark[0]] },
+  { title: "It asks", body: "Your company, role and interviewer shape a fresh question. Nothing to memorise.", range: [PH.ask[0], PH.answer[0]] },
+  { title: "You answer", body: "Type, or talk. A recording is transcribed when you stop, then checked for pace and filler words.", range: [PH.answer[0], PH.mark[0]] },
   { title: "It marks your answer", body: "The grader marks what you actually said: what landed, what was missing.", range: [PH.mark[0], PH.scores[0]] },
-  { title: "Five scores, with reasons", body: "Each score comes with a sentence on why, against the rubric for your level.", range: [PH.scores[0], PH.push[0]] },
-  { title: "It pushes back", body: "Your rating moves, and the next question goes straight at your weakest point.", range: [PH.push[0], PH.push[1]] },
+  { title: "Five scores, with reasons", body: "Five scores out of ten, the grader's written reasons, and what to study first.", range: [PH.scores[0], PH.push[0]] },
+  { title: "It pushes back", body: "Your rating moves. Score 7 or more and the next question makes the same problem harder.", range: [PH.push[0], PH.push[1]] },
 ];
 
 export function stepFor(p) {
@@ -93,15 +88,17 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
   const fullAnswer = scenario.answer.map(([t]) => t).join("");
   // Whole words only, so the answer reads as speech and doesn't re-wrap per character.
   const shown = (() => {
-    const n = Math.round(fullAnswer.length * aT);
+    const n = Math.round(fullAnswer.length * seg(aT, 0.3, 1));
     if (n >= fullAnswer.length) return n;
     const cut = fullAnswer.lastIndexOf(" ", n);
     return cut < 0 ? 0 : cut;
   })();
   const words = fullAnswer.slice(0, shown).split(/\s+/).filter(Boolean).length;
-  const listening = aT > 0 && aT < 1;
-  const wpm = aT > 0 ? Math.round(118 + 24 * Math.min(1, aT * 1.3)) : 0;
-  const fillers = aT > 0.62 ? 2 : aT > 0.3 ? 1 : 0;
+  // As in the app: you record, and the transcript and its numbers come after.
+  const listening = aT > 0 && aT < 0.3;
+  const transcribing = aT >= 0.3 && aT < 1;
+  const wpm = aT >= 1 ? 142 : 0;
+  const fillers = aT >= 1 ? 2 : 0;
   const markOn = { query: mT > 0.05, good: mT > 0.35, wrong: mT > 0.65 };
   const overall = scenario.scores.reduce((s, [, v]) => s + v, 0) / scenario.scores.length;
   const elo = Math.round(scenario.eloBefore + (scenario.eloAfter - scenario.eloBefore) * pT);
@@ -159,12 +156,12 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
           <div className="mb-3 flex items-center justify-between">
             <p className="text-[14px] text-[#55537a]">Your answer{words ? `, ${words} words` : ""}</p>
             <span className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px]", listening ? "border-[#5a3fd6]/50 bg-[#5a3fd6]/10 text-[#4a2fc4]" : "border-[#1b1938]/20 text-[#55537a]")}>
-              <Mic size={11} aria-hidden="true" /> {listening ? "Listening" : aT >= 1 ? "Submitted" : "Your turn next"}
+              <Mic size={11} aria-hidden="true" /> {listening ? "Recording" : transcribing ? "Transcribing" : aT >= 1 ? "Submitted" : "Your turn next"}
             </span>
           </div>
           <p className="answer-text min-h-[10.5rem] !text-[18px] !leading-[1.7]">
             {answerParts}
-            {listening && <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-[#5a3fd6]" />}
+            {transcribing && <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-[#5a3fd6]" />}
             {aT === 0 && <span className="text-[#55537a]">Waiting for the question…</span>}
           </p>
           <div className="mt-3 grid gap-1.5 sm:grid-cols-3">
@@ -182,13 +179,13 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
           </div>
         </div>
 
-        {/* Coaching while you speak, then the rubric and scores */}
+        {/* Coaching while you speak, then the scores */}
         <div className="p-5 md:col-span-4 md:p-6">
           {sT === 0 ? (
             <>
               <p className="mb-3 text-[13.5px] text-[#cdc9ec]">Live coaching</p>
               <div className="grid grid-cols-3 gap-2 md:grid-cols-1">
-                {[["Pace", wpm ? `${wpm}` : "--", "wpm"], ["Fillers", `${fillers}`, ""], ["Rubric", mT > 0 ? `${scenario.rubric.filter(([ok]) => ok).length}/${scenario.rubric.length}` : "--", "met"]].map(([k, v, unit]) => (
+                {[["Pace", wpm ? `${wpm}` : "--", "wpm"], ["Fillers", `${fillers}`, ""], ["Words", aT >= 1 ? `${words}` : "--", ""]].map(([k, v, unit]) => (
                   <div key={k} className="rounded-card border border-line-1 bg-white/[0.07] px-3 py-2">
                     <p className="text-[13px] text-[#cdc9ec]">{k}</p>
                     <p className="text-lg font-semibold tabular-nums text-ink-1">{v}<span className="ml-1 text-[13px] font-normal text-[#cdc9ec]">{unit}</span></p>
@@ -198,16 +195,8 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
             </>
           ) : (
             <>
-              <p className="mb-3 text-[13.5px] text-[#cdc9ec]">Marked against the L4 rubric</p>
-              <ul className="grid gap-2">
-                {scenario.rubric.map(([ok, text]) => (
-                  <li key={text} className="flex items-start gap-2 text-[13px]">
-                    <span aria-hidden="true" className={cn("mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-bold", ok ? "bg-good/15 text-good" : "bg-[#ff8a70]/20 text-[#ffb3a1]")}>{ok ? "✓" : "✕"}</span>
-                    <span className={ok ? "text-ink-2" : "text-ink-1"}><span className="sr-only">{ok ? "Covered: " : "Missing: "}</span>{text}</span>
-                  </li>
-                ))}
-              </ul>
-              <ul className="mt-4 space-y-2">
+              <p className="mb-3 text-[13.5px] text-[#cdc9ec]">Five scores</p>
+              <ul className="space-y-2.5">
                 {scenario.scores.map(([label, value], i) => {
                   const t = clamp01(sT * 1.35 - i * 0.08);
                   return (
@@ -223,6 +212,8 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
                   );
                 })}
               </ul>
+              <p className="mt-4 text-[13.5px] text-[#cdc9ec]">Study first</p>
+              <p className="mt-0.5 text-[15px] font-medium text-white">{scenario.study.join(", then ").toLowerCase()}</p>
             </>
           )}
         </div>
@@ -246,7 +237,7 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
         <div className="flex items-start gap-3 px-5 py-4 md:col-span-8" style={{ opacity: 0.2 + 0.8 * pT }}>
           <Orb on={pT > 0 && pT < 1} />
           <div>
-            <p className="text-[14px] text-[#ffb3a1]">Follow-up, aimed at your weakest point</p>
+            <p className="text-[14px] text-[#ffb3a1]">Follow-up, because you scored 7 or more</p>
             <p className="mt-1 font-headline font-semibold text-[18px] leading-snug text-ink-1">{scenario.followUp}</p>
           </div>
         </div>
