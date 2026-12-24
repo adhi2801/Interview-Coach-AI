@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 51 of 281 are done and 56 are in progress: 18% done, or 28% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 51 of 281 are done and 57 are in progress: 18% done, or 28% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 14. Settings and account | 3 | 0 | 1 |
 | 15. Global | 0 | 3 | 9 |
 | 16. AI core | 0 | 5 | 13 |
-| 17. Backend and API | 2 | 4 | 6 |
+| 17. Backend and API | 2 | 5 | 5 |
 | 18. Infra and ops | 0 | 1 | 8 |
 | 19. Speed, page by page | 0 | 0 | 12 |
 | 20. Accessibility, page by page | 0 | 10 | 0 |
@@ -39,7 +39,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 26. New technical features | 2 | 0 | 12 |
 | 27. Coding room, new features | 0 | 0 | 14 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
-| **All** | 51 | 56 | 174 |
+| **All** | 51 | 57 | 173 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -235,7 +235,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 ## 17. Backend and API
 158. [ ] **U** BE · OpenAPI schema with a generated, typed frontend client
 159. [ ] **U** BE · Every endpoint validated with clear error bodies (schema audit)
-160. [ ] **N** BE · Background job queue for scoring, plans and email (off the request thread)
+160. [~] **N** BE · Background job queue for scoring, plans and email (off the request thread) (scoring done; plans and email not)
 161. [~] **N** BE · Server-sent events for scoring progress (real stages only)
 162. [x] **U** BE · Per-user and per-IP rate limits on AI endpoints
 163. [~] **U** BE · Database: indexes, N+1 audit, connection pooling

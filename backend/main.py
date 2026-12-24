@@ -47,6 +47,7 @@ logging.basicConfig(level=logging.INFO)
 install_stdlib_redaction()
 
 import ai_calls  # noqa: E402
+import scoring_queue  # noqa: E402
 from api import services  # noqa: E402  (engines log on import; configure logging first)
 from api.deps import limiter  # noqa: E402
 from api.errors import register_error_handlers  # noqa: E402
@@ -83,7 +84,10 @@ async def lifespan(app: FastAPI):
     if os.getenv("WHISPER_PRELOAD", "").lower() in ("1", "true", "yes"):
         _warm_in_background("whisper", services.transcriber.warm_up)
     threading.Thread(target=_delete_old_ai_calls, name="delete-old-ai-calls", daemon=True).start()
+    sweeper = scoring_queue.Sweeper(interview.run_scoring_job)
+    sweeper.start()
     yield
+    sweeper.stop()
     services.code_executor.close()
 
 
