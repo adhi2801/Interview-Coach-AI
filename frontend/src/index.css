@@ -538,13 +538,8 @@
   to { opacity: 1; transform: none; filter: blur(0); }
 }
 .page-intro-rise { animation: page-intro-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes route-loading-pulse {
-  0%, 100% { opacity: 0.4; transform: scale(0.92); }
-  50% { opacity: 1; transform: scale(1); }
-}
-.route-loading-orb { animation: route-loading-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .page-intro-rise, .route-loading-orb { animation: none; }
+  .page-intro-rise { animation: none; }
 }
 
 /* Landing hero: CSS-only entrance, so the hero paints without waiting for an
@@ -633,3 +628,23 @@
   .mask-up, .fade-in, .fade-up, .nav-drop { animation: none; }
   .magnetic { transition: none; }
 }
+
+/* =====================================================================
+   Logo (components/app/LogoMark.jsx): the loop is written, the tail
+   flicks out as the pen passes it, then the I drops in. Hover and focus
+   blink the I like a waiting cursor.
+   ===================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .nav-drop { --logo-delay: 0.55s; } /* after the landing header has arrived */
+  .logo-mark[data-motion] .logo-loop { stroke-dasharray: 1.2; animation: logo-write 0.7s var(--ease-expo) var(--logo-delay, 0s) both; }
+  .logo-mark[data-motion] .logo-tail { transform-origin: 30% 65%; animation: logo-flick 0.3s var(--ease-expo) calc(var(--logo-delay, 0s) + 0.24s) both; }
+  .logo-mark[data-motion] .logo-bar { animation: logo-drop 0.36s var(--ease-spring) calc(var(--logo-delay, 0s) + 0.46s) both; }
+  .logo-mark[data-motion="wait"] .logo-loop { animation: logo-write 1.5s var(--ease-apple) infinite alternate; }
+  .logo-mark[data-motion="wait"] .logo-tail { animation: none; }
+  .logo-mark[data-motion="wait"] .logo-bar,
+  :is(a, button):is(:hover, :focus-visible) .logo-mark .logo-bar { animation: logo-cursor 0.9s steps(1) infinite; }
+}
+@keyframes logo-write { from { stroke-dashoffset: 1.2; } to { stroke-dashoffset: 0; } }
+@keyframes logo-flick { from { opacity: 0; transform: scale(0.3); } }
+@keyframes logo-drop { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes logo-cursor { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }

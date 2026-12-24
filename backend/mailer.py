@@ -40,6 +40,7 @@ def _as_html(subject: str, body: str) -> str:
         '<!doctype html><html lang="en"><body style="margin:0;padding:32px 16px;background:#1a1344">'
         '<div style="max-width:520px;margin:0 auto;padding:36px 32px 20px;border-radius:10px;background:#f4f5fb;'
         "color:#1b1938;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif\">"
+        '<p style="margin:0 0 28px;font-size:18px;font-weight:800;letter-spacing:-0.03em;color:#d3203f">InterviewCoach</p>'
         f'<h1 style="margin:0 0 20px;font-size:27px;line-height:1.15;letter-spacing:-0.02em">{html.escape(subject)}</h1>'
         f'{"".join(blocks)}</div></body></html>'
     )

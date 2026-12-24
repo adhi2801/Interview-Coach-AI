@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { LANGUAGES, MOD_KEY, diffTier, formatElapsed } from "./coding/constants";
-import { Mark } from "../components/app/chrome-base";
+import { Logo } from "../components/app/chrome-base";
 import { CustomDropdown, GlassPanel } from "./coding/ui";
 import ProblemPane from "./coding/ProblemPane";
 import { OutputTab, Review } from "./coding/Results";
@@ -310,8 +310,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
       <header className="h-16 bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-50 shrink-0 relative gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
-            <Mark />
-            <span className="text-white text-[17px] font-semibold tracking-tight hidden lg:block">InterviewCoach</span>
+            <Logo nameClassName="hidden lg:block" />
           </div>
           <div className="w-px h-4 bg-white/10 hidden sm:block" />
           <span className="hidden sm:inline text-[15px] font-medium shrink-0" style={{ color: tier.hue }}>
