@@ -10,6 +10,7 @@ import { usePreferences } from "../lib/preferences";
 import QuestionPane from "./interview/QuestionPane";
 import TelemetryPane from "./interview/TelemetryPane";
 import Debrief from "./interview/Debrief";
+import "../styles/desk.css";
 import InterviewHeader from "./interview/InterviewHeader";
 import AnswerCanvas from "./interview/AnswerCanvas";
 import EndEarlyDialog from "./interview/EndEarlyDialog";
@@ -318,7 +319,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
   return (
     <div
-      className="h-screen w-full bg-transparent text-slate-100 font-sans flex flex-col overflow-hidden selection:bg-blue-500/30 relative"
+      className="desk relative flex h-dvh w-full flex-col overflow-hidden font-sans text-white selection:bg-[#5a3fd6]/40"
       style={personaStyleVars}
     >
 
@@ -329,20 +330,10 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
         @keyframes dockShim { 0% { transform: translateX(-120%) rotate(25deg); } 100% { transform: translateX(260%) rotate(25deg); } }
       `}</style>
 
-      {/* Persona-driven ambient glow. Two layers on desktop for the full
-          mockup look; mobile only gets the smaller one, and the global
-          blur media query in App.css strips both on small viewports
-          regardless, so this never costs mobile GPU. */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div
-          className="absolute top-[-15%] left-[-10%] w-[45vw] h-[45vw] rounded-full blur-[130px] transition-colors duration-700"
-          style={{ background: `rgba(var(--accent-rgb), 0.12)` }}
-        />
-        <div
-          className="hidden lg:block absolute bottom-[-15%] right-[-8%] w-[35vw] h-[35vw] rounded-full blur-[130px] transition-colors duration-700"
-          style={{ background: `rgba(var(--accent-rgb), 0.08)` }}
-        />
-      </div>
+      {/* The room takes on the interviewer's colour: one soft light behind the
+          sheet. A static gradient, so it costs nothing while you type. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-700"
+        style={{ background: "radial-gradient(56rem 34rem at 92% 0%, rgba(var(--accent-rgb), 0.2), transparent 70%)" }} />
 
       <InterviewHeader
         company={company} companyMeta={companyMeta} role={sessionData?.role} personaMeta={personaMeta} phase={phase}
@@ -358,10 +349,11 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
              ACT 1: THE INTERROGATION CHAMBER — persona-reactive, mobile-stacked
              ==================================================================== */
           <div
-            className="w-full h-full flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden transition-opacity duration-500"
+            className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-8 overflow-y-auto px-4 pb-8 pt-6 transition-opacity duration-500 sm:px-6 md:px-10 lg:flex-row lg:gap-12 lg:overflow-hidden lg:pt-8"
             style={{ opacity: mounted ? 1 : 0 }}
           >
 
+            <div className="flex min-w-0 flex-none flex-col gap-7 lg:min-h-0 lg:flex-1">
             <QuestionPane
               question={question} category={category} scenario={scenario}
               constraints={constraints} ask={ask} personaMeta={personaMeta}
@@ -374,6 +366,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               scoringError={scoringError} onDismissError={() => setScoringError("")}
               showHint={showHint} onToggleHint={() => setShowHint((v) => !v)} loading={loading} onSubmit={() => submitAnswer()}
             />
+            </div>
 
             <TelemetryPane
               personaMeta={personaMeta} liveCoaching={liveCoaching} wsConnected={wsConnected}

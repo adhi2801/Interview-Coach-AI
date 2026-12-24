@@ -25,7 +25,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import { ArrowRight, GitBranch, Play } from "lucide-react";
 import DotField from "../components/fx/DotField";
 import { cn } from "../lib/utils";
-import { FRAME, Iridescent } from "./landing/blueprint";
+import { Iridescent } from "./landing/blueprint";
 import { useProblemCount } from "./landing/liveCounts";
 import MarkedAnswer from "./landing/MarkedAnswer";
 import LogoMark from "../components/app/LogoMark";
@@ -91,7 +91,7 @@ export default function Landing({ onGetStarted, onSignIn, onNavigatePrivacy, onN
   }, []);
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip bg-[#050507] font-sans text-white selection:bg-indigo-500/40">
+    <div className="relative min-h-screen w-full overflow-x-clip bg-[#0d0926] font-sans text-white selection:bg-indigo-500/40">
       <TopNav onGetStarted={onGetStarted} onSignIn={onSignIn} goTo={goTo} />
       <main>
         <Hero onGetStarted={onGetStarted} />
@@ -154,26 +154,26 @@ function TopNav({ onGetStarted, onSignIn, goTo }) {
     // Only transform animates here: animating opacity would make the header a
     // "backdrop root", and the glass would have nothing behind it to blur.
     <header
-      className="nav-glass nav-drop fixed inset-x-0 top-0 z-50 border-b border-white/[0.08]"
+      className="nav-drop fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#17103d]"
     >
       <div>
-        <nav aria-label="Primary" className={cn(FRAME, "flex h-16 items-center justify-between border-x border-white/[0.08] px-5")}>
+        <nav aria-label="Primary" className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between px-5 sm:px-8 xl:px-12">
           <a href="#top" onClick={(e) => go(e, "top")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
             <LogoMark size={28} />
-            <span className="text-[15px] font-semibold tracking-tight">InterviewCoach</span>
+            <span className="font-headline text-[18px] font-bold tracking-[-0.02em]">InterviewCoach</span>
           </a>
           <ul className="hidden items-center gap-7 lg:flex">
             {NAV.map((n) => (
               <li key={n.id}>
-                <a href={`#${n.id}`} onClick={(e) => go(e, n.id)} className={cn("text-[13px] text-white/55 transition-colors hover:text-white", FOCUS)}>
+                <a href={`#${n.id}`} onClick={(e) => go(e, n.id)} className={cn("text-[15px] text-[#cdc9ec] transition-colors hover:text-white", FOCUS)}>
                   {n.label}
                 </a>
               </li>
             ))}
           </ul>
           <div className="flex items-center gap-4">
-            <button onClick={onSignIn} className={cn("hidden text-[13px] text-white/60 transition-colors hover:text-white sm:block", FOCUS)}>Sign in</button>
-            <button onClick={onGetStarted} className={cn("group flex items-center gap-2 bg-white px-4 py-2 text-[13px] font-semibold text-black transition-colors hover:bg-indigo-100", FOCUS)}>
+            <button onClick={onSignIn} className={cn("hidden text-[15px] text-[#e3dffb] transition-colors hover:text-white sm:block", FOCUS)}>Sign in</button>
+            <button onClick={onGetStarted} className={cn("group flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[15px] font-semibold text-black transition-colors hover:bg-indigo-100", FOCUS)}>
               Start free <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>

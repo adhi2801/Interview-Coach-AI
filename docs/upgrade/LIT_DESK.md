@@ -14,7 +14,7 @@ on it reads as "only the font changed".
 | Dark text on a light background is proofread better than the reverse, at any age [1]; preference varies by person [2] | Good for reading; individual exceptions | Long reading (your answer, feedback, study notes, legal) is on paper. The room around it stays dark |
 | Visual complexity and familiarity shape appeal within 50 ms; complexity matters more than colour [3][4] | Good | One dominant object per screen. Fewer boxes and rules, more size difference |
 | More saturated, brighter colour raises arousal; saturated bright colours are rated most pleasant [5] | One study, N = 62 | Rich violet for landing and debrief; calmer, darker room while someone is answering |
-| "Red harms test performance" | Weak: a 2020 meta-analysis found no evidence once publication bias was corrected [6] | Red is safe as the grader's pen. It still never appears while answering, only after |
+| "Red harms test performance" | Weak: a 2020 meta-analysis found no evidence once publication bias was corrected [6] | Red is safe as the grader's pen. The pen never appears while answering, only after |
 | Material split across places costs learners effort; integrated layouts help, with exceptions [7] | Good, mixed at the edges | Notes sit beside the words they are about |
 | Comments tied to the task help more than a bare grade [8] | Good, debated in detail | The score is small beside the marked answer, never alone |
 | 45-75 characters a line suits most reading [9] | Good | Reading text is capped at 66 characters |
@@ -34,8 +34,8 @@ Unsupported and not used: "whitespace raises comprehension 20%" (no traceable st
 |---|---|---|
 | Debrief | Your answer as a marked exam script | Built on `redesign/lit-desk` |
 | Landing hero | A marked script beside the headline, first screen | Built |
-| Landing, below the hero | Film, demo, features, proof, graph, prompts: every section kept, moved into the room and onto paper | Next |
-| Interview room | A blank sheet you write on; question pinned above it, clock and coaching at the edge | Planned |
+| Landing, below the hero | Film on a violet stage, manifesto and proof on paper, demo marked on paper, folder tabs, prompt cards | Built |
+| Interview room | A blank sheet you write on; question in large type above it, clock and coaching at the edge | Built |
 | Overview | Today's one next step, then the rating line | Planned |
 | Setup | Pick who is across the table; the interview card fills in as you choose | Planned |
 | Sessions, replay | A stack of past scripts; replay opens one, marked | Planned |
