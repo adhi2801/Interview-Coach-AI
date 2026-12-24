@@ -39,12 +39,13 @@ async function open(page, { question = STARTER.question, jobs = [DONE] } = {}) {
 for (const viewport of [{ width: 390, height: 844 }, { width: 1536, height: 730 }]) {
   test(`a visitor's answer comes back marked at ${viewport.width}px, and they can carry on`, async ({ page, backend }) => {
     await page.setViewportSize(viewport);
-    const { box, sent, send } = await open(page, { jobs: [{ status: "processing" }, DONE] });
+    const { box, sent, send } = await open(page, { jobs: [{ status: "processing" }, { status: "processing", stage: "scored" }, DONE] });
     expect(backend.calls.some((c) => c.path === "/auth/guest")).toBe(false); // nothing is sent before they ask
     await box.fill(ANSWER);
     if (process.env.SHOTS) { await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env.SHOTS}/try-write-${viewport.width}.png` }); }
     await send.click();
     await expect(page.getByRole("status").filter({ hasText: "Reading it now" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Your answer is scored" })).toBeVisible();
 
     const marked = page.getByRole("region", { name: "Your marked answer" });
     await expect(marked).toBeVisible({ timeout: 10000 });

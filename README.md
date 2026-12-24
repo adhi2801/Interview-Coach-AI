@@ -79,7 +79,7 @@ flowchart TB
 | Adaptive Difficulty | Dynamically adjusts question difficulty using an Elo rating system. |
 | Company DNA | Our own profiles of how companies interview; not information from, or endorsed by, those companies. |
 | Knowledge Graph | Identifies prerequisite topics and recommends study paths. |
-| Confidence Coach | Confidence estimate and filler words while typing; pace after a voice answer. |
+| Confidence Coach | Filler words and a coach tip while typing; pace after a voice answer. |
 | 5-Dimension Scoring | Evaluates technical and behavioral performance. |
 | Peer Comparison | Percentile against other stored answers, hidden below 20. |
 | Replay System | Reconstructs complete interview sessions. |

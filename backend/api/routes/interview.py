@@ -4,7 +4,10 @@
 
 import json as json_module
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import timedelta
+from functools import partial
 
 import anthropic
 import structlog
@@ -164,6 +167,38 @@ def _mark_job_failed(job_id: int, reason: str, retryable: bool = True):
             db.commit()
 
 
+def _report_stage(db, job_id: int, stage: str) -> None:
+    """Tells the waiting page how far the job is. Only while it is still running."""
+    db.query(ScoringJob).filter(ScoringJob.id == job_id, ScoringJob.status == "processing").update(
+        {"result": {"stage": stage}}, synchronize_session=False)
+    db.commit()
+
+
+# Below this score the next question goes back to what the answer was missing.
+FOLLOW_GAP_BELOW = 5
+
+
+def _next_question(payload: SubmitAnswerRequest, question: str, answer: str, overall: float, company: str,
+                   elo: float, gaps: list | None = None) -> dict:
+    if overall >= 7:
+        return services.difficulty_engine.select_followup_question(
+            previous_question=question,
+            previous_answer=answer,
+            elo=elo,
+            company=company,
+            role=payload.role,
+            previous_category=payload.category,
+            persona=payload.persona
+        )
+    return services.difficulty_engine.select_question(
+        elo=elo,
+        company=company,
+        role=payload.role,
+        failed_topic=gaps[0].get("gap") if (overall < FOLLOW_GAP_BELOW and gaps) else None,
+        persona=payload.persona
+    )
+
+
 def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: int):
     """
     Runs in the background. Does all the heavy work — Claude scoring,
@@ -231,40 +266,31 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                 scores["score_confidence"]
             ) / 5, 1)
 
-            gaps, gap_analysis_failed = services.gap_engine.extract_gaps(
-                question=question, answer=clean_answer,
-                technical_score=scores["score_technical"], company=payload.company
-            )
-            topics_addressed, _topics_analysis_failed = services.gap_engine.identify_topics_addressed(
-                question=question, answer=clean_answer
-            )
-            peer = services.peer_engine.get_percentile(your_score=overall, difficulty=real_difficulty)
+            _report_stage(db, job_id, "scored")
 
             # Used only to pick the next question's difficulty; the persisted
             # value is recomputed below from the locked, current ELO.
-            provisional_elo = services.difficulty_engine.update_elo(
-                current_elo=start_elo, question_difficulty=real_difficulty, score=overall
+            next_question = partial(
+                _next_question, payload, question, clean_answer, overall, payload.company or default_company,
+                services.difficulty_engine.update_elo(
+                    current_elo=start_elo, question_difficulty=real_difficulty, score=overall),
             )
-            company = payload.company or default_company
-            if overall >= 7:
-                next_question_data = services.difficulty_engine.select_followup_question(
-                    previous_question=question,
-                    previous_answer=clean_answer,
-                    elo=provisional_elo,
-                    company=company,
-                    role=payload.role,
-                    previous_category=payload.category,
-                    persona=payload.persona
+            # The person is waiting: calls that don't need each other's reply
+            # run side by side. Only a weak answer's next question has to wait,
+            # because it goes back to the first gap found.
+            with ThreadPoolExecutor(max_workers=2, thread_name_prefix="after-scoring") as pool:
+                def beside(call, **kwargs):
+                    return pool.submit(copy_context().run, partial(call, **kwargs))
+
+                topics_job = beside(services.gap_engine.identify_topics_addressed, question=question, answer=clean_answer)
+                next_job = beside(next_question) if overall >= FOLLOW_GAP_BELOW else None
+                gaps, gap_analysis_failed = services.gap_engine.extract_gaps(
+                    question=question, answer=clean_answer,
+                    technical_score=scores["score_technical"], company=payload.company
                 )
-            else:
-                failed_topic = gaps[0].get("gap") if (overall < 5 and gaps) else None
-                next_question_data = services.difficulty_engine.select_question(
-                    elo=provisional_elo,
-                    company=company,
-                    role=payload.role,
-                    failed_topic=failed_topic,
-                    persona=payload.persona
-                )
+                next_question_data = next_job.result() if next_job else next_question(gaps=gaps)
+                topics_addressed, _topics_analysis_failed = topics_job.result()
+            peer = services.peer_engine.get_percentile(your_score=overall, difficulty=real_difficulty)
 
             scores["marks"] = services.marker.collect(pending_marks)
 
@@ -419,6 +445,8 @@ def get_scoring_status(job_id: int, user_id: int = Depends(require_user_id)):
             logger.warning("scoring_job_timed_out", job_id=job_id)
 
         response = {"status": job.status}
+        if job.status == "processing" and job.result:
+            response["stage"] = job.result.get("stage")
         if job.status == "failed":
             response["error"] = (job.result or {}).get("error", "Scoring failed")
             response["retryable"] = (job.result or {}).get("retryable", True)

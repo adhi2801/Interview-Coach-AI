@@ -31,7 +31,7 @@ async function openSession() {
   }
 }
 
-async function result(jobId) {
+async function result(jobId, onScored) {
   const giveUp = Date.now() + GIVE_UP_MS;
   let misses = 0;
   for (let delay = 1000; Date.now() < giveUp; delay = Math.min(delay + 100, 3000)) {
@@ -45,19 +45,20 @@ async function result(jobId) {
       continue;
     }
     if (data.status === "done") return data;
+    if (data.stage === "scored") onScored?.();
     if (data.status === "failed") throw new Error(data.error || "Your answer couldn't be marked. Please try again.");
   }
   throw new Error("Marking took too long. Please try again.");
 }
 
-/** Resolves to { user, answer, ...the scoring result }. */
-export async function markAnswer(answer) {
+/** Resolves to { user, answer, ...the scoring result }. `onScored` is called once the score is in and the rest is being written. */
+export async function markAnswer(answer, onScored) {
   await openSession();
   const { data } = await postOnce("/answer/submit", {
     session_id: session.session_id, question: STARTER.question, answer, category: STARTER.category,
     difficulty: session.difficulty, elo: 1200, company: "google", role: "Software Engineer", persona: "standard",
   }, { timeout: 15000 });
-  const marked = await result(data.job_id);
+  const marked = await result(data.job_id, onScored);
   const user = { ...guest, elo_rating: marked.new_elo ?? guest.elo_rating };
   saveUser(user);
   api.post(`/replay/${session.session_id}/end`).catch(() => { /* it closes on its own later */ });

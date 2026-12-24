@@ -31,7 +31,7 @@ export default function TryQuestion({ onAuth }) {
     setState({ phase: "marking", error: "", result: null });
     try {
       const [{ markAnswer }] = await Promise.all([loadScore(), loadResult()]);
-      setState({ phase: "marked", error: "", result: await markAnswer(answer.trim()) });
+      setState({ phase: "marked", error: "", result: await markAnswer(answer.trim(), () => setState((s) => ({ ...s, scored: true }))) });
     } catch (err) {
       setState({ phase: "writing", error: err.message || "Your answer couldn't be marked. Please try again.", result: null });
     }
@@ -65,7 +65,7 @@ export default function TryQuestion({ onAuth }) {
             </button>
             <p className="text-[15px] tabular-nums text-[#55537a]">{words} {words === 1 ? "word" : "words"}</p>
           </div>
-          <p role="status" className="mt-3 text-[16px] font-medium">{marking && "Reading it now. This can take a minute."}</p>
+          <p role="status" className="mt-3 text-[16px] font-medium">{marking && (state.scored ? "Your answer is scored. Writing the follow-up question…" : "Reading it now. This can take a minute.")}</p>
           {state.error && <p role="alert" className="text-[16px] font-medium text-[#b3152f]">{state.error}</p>}
           <p id="try-note" className="mt-2 text-[15px] leading-relaxed text-[#55537a]">
             No sign-up. Your answer goes to an AI grader and is kept in a guest account for 7 days.
