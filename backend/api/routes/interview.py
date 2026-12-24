@@ -11,8 +11,9 @@ import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 
 from api import services
-from api.deps import limiter, require_user_id
+from api.deps import account_key, limiter, require_user_id
 from api.errors import APIError
+from api.quota import charge_ai_call
 from api.schemas import FeedbackRatingRequest, StartSessionRequest, SubmitAnswerRequest
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
@@ -26,6 +27,7 @@ router = APIRouter(tags=["interview"])
 
 @router.post("/session/preview")
 @limiter.limit("15/minute")
+@limiter.limit("60/hour", key_func=account_key)
 def preview_session(payload: StartSessionRequest, request: Request, user_id: int = Depends(require_user_id)):
     """
     User-initiated only — the frontend calls this from a 'Preview Opening
@@ -35,6 +37,7 @@ def preview_session(payload: StartSessionRequest, request: Request, user_id: int
     reuse the EXACT SAME question instead of generating a different one
     if the user goes on to actually launch.
     """
+    charge_ai_call(user_id, payload.company, payload.role)
     real_elo = payload.elo
     with db_session() as db:
         user = db.query(User).filter(User.id == user_id).first()
@@ -54,8 +57,10 @@ def preview_session(payload: StartSessionRequest, request: Request, user_id: int
 
 @router.post("/session/start")
 @limiter.limit("10/minute")
+@limiter.limit("30/hour", key_func=account_key)
 def start_session(payload: StartSessionRequest, request: Request, user_id: int = Depends(require_user_id)):
     logger.info("session_start_requested", company=payload.company, role=payload.role, user_id=user_id)
+    charge_ai_call(user_id, payload.company, payload.role)
 
     real_elo = payload.elo
     with db_session() as db:
@@ -296,6 +301,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
 
 @router.post("/answer/submit")
 @limiter.limit("20/minute")
+@limiter.limit("120/hour", key_func=account_key)
 def submit_answer(payload: SubmitAnswerRequest, background_tasks: BackgroundTasks, request: Request, user_id: int = Depends(require_user_id)):
     with db_session() as db:
         # Ownership check. Without it, any logged-in user could submit an
@@ -313,9 +319,7 @@ def submit_answer(payload: SubmitAnswerRequest, background_tasks: BackgroundTask
         # Token budget check — separate from the request-count limiter above.
         # This catches the case where someone stays under 20 requests/minute
         # but pastes something huge into every single one.
-        estimated = services.estimate_tokens(payload.answer) + services.estimate_tokens(payload.question)
-        if not services.check_and_charge_token_budget(user_id, estimated, limit=_daily_limit(user_id)):
-            raise APIError(429, "Daily usage limit reached. Please try again tomorrow.")
+        charge_ai_call(user_id, payload.answer, payload.question, base=0)
         # The app-wide AI budget: say so now, not after the answer was queued.
         if not budget_left():
             raise APIError(503, AIBudgetExceeded.user_message)
@@ -329,12 +333,6 @@ def submit_answer(payload: SubmitAnswerRequest, background_tasks: BackgroundTask
     logger.info("answer_submitted", session_id=payload.session_id, job_id=job_id, user_id=user_id)
     background_tasks.add_task(process_answer_scoring, job_id, payload, user_id)
     return {"job_id": job_id, "status": "processing"}
-
-
-def _daily_limit(user_id: int) -> int:
-    with db_session() as db:
-        guest = db.query(User.is_guest).filter(User.id == user_id).scalar()
-    return services.GUEST_DAILY_TOKEN_BUDGET if guest else services.DAILY_TOKEN_BUDGET
 
 
 @router.get("/answer/status/{job_id}")

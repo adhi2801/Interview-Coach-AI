@@ -48,8 +48,38 @@ def client_ip(request: Request) -> str:
 
 
 # Rate limiter: protects the Anthropic API budget (and logins from
-# guessing) by capping how many requests one address can make per window.
-limiter = Limiter(key_func=client_ip)
+# guessing) by capping how many requests one address, or one account, can
+# make per window. Counters live in Redis when REDIS_URL is set, so every
+# worker and replica shares them (in memory each process had its own, which
+# multiplied every limit by the worker count); if Redis goes away the
+# limiter switches to per-process memory instead of failing open.
+_REDIS_URL = os.getenv("REDIS_URL", "").strip()
+limiter = Limiter(
+    key_func=client_ip,
+    storage_uri=_REDIS_URL or "memory://",
+    storage_options={"socket_connect_timeout": 2, "socket_timeout": 2} if _REDIS_URL else {},
+    in_memory_fallback_enabled=bool(_REDIS_URL),
+    key_prefix="rl",
+)
+
+
+def _request_token(request: Request) -> str | None:
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return request.cookies.get(COOKIE_NAME)
+
+
+def account_key(request: Request) -> str:
+    """Rate-limit key for per-account caps: the signed-in user, whichever
+    address they come from (a script rotating IPs or proxies still hits
+    one bucket). Falls back to the address for anonymous callers. The token
+    was already verified by the route's auth dependency, which runs first."""
+    token = _request_token(request)
+    payload = decode_access_token(token) if token else None
+    if payload and payload.get("user_id"):
+        return f"user:{payload['user_id']}"
+    return "ip:" + client_ip(request)
 
 
 def get_current_user_id(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)) -> int | None:

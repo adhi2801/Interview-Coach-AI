@@ -45,6 +45,7 @@ def db_factory(monkeypatch):
     database.SessionLocal.configure(bind=engine)
     monkeypatch.setattr(services, "redis_client", None)
     monkeypatch.setattr(services, "login_throttle", LoginThrottle())  # no failures carried between tests
+    monkeypatch.setattr(services, "_local_budget", {})  # nor AI allowance spent
     monkeypatch.setattr(main.limiter, "enabled", False)
 
     # Every paid / networked dependency is stubbed.

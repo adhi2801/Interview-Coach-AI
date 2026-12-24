@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
 from api import services
-from api.deps import limiter, require_user_id
+from api.deps import account_key, limiter, require_user_id
 from api.errors import APIError
 from auth import create_ws_ticket, decode_ws_ticket
 from database import db_session
@@ -47,6 +47,7 @@ def _payload(feedback: CoachingFeedback) -> dict:
 
 @router.post("/ws/coaching/{session_id}/ticket")
 @limiter.limit("30/minute")
+@limiter.limit("120/hour", key_func=account_key)
 def issue_coaching_ticket(session_id: int, request: Request, user_id: int = Depends(require_user_id)):
     """One-minute ticket to open the coaching socket for this session."""
     if not _owns_session(session_id, user_id):
