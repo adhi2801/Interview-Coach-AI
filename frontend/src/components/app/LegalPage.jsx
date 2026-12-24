@@ -8,7 +8,7 @@ import { ArrowLeft, Check, Copy } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { prefersReducedMotion } from "../../lib/motion";
 import { FRAME } from "./frame";
-import { FOCUS, Mark, PageIntro } from "./chrome-base";
+import { FOCUS, Logo, PageIntro } from "./chrome-base";
 
 export default function LegalPage({ title, intro, sections, meta, copyTitle, onGoBack }) {
   const [copied, setCopied] = useState(false);
@@ -31,8 +31,7 @@ export default function LegalPage({ title, intro, sections, meta, copyTitle, onG
       <header className="sticky top-0 z-40 bg-[#17103d]">
         <div className={cn(FRAME, "flex h-16 items-center justify-between px-5 md:px-8")}>
           <button onClick={onGoBack} className={cn("flex items-center gap-3 rounded", FOCUS)}>
-            <Mark />
-            <span className="text-[17px] font-semibold tracking-tight">InterviewCoach</span>
+            <Logo />
           </button>
           <button onClick={onGoBack} className={cn("flex items-center gap-1.5 rounded text-[16px] text-[#e3dffb] transition-colors hover:text-white", FOCUS)}>
             <ArrowLeft size={16} aria-hidden="true" /> Back

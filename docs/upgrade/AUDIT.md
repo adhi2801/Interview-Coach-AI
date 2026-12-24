@@ -358,3 +358,11 @@ Build first: 1, 10, the voice interviewer (72) and grader vs human scores (147).
 12. [ ] **N** BE · Machine-learning coding round: k-means, attention, metrics from scratch
 13. [ ] **N** AI · You write the tests: scored by how many planted bugs they catch
 14. [ ] **N** FE · Pattern trainer: name the technique before coding; missed patterns come back later
+
+## 28. After the user's feedback on the design (2026-12-24)
+Bar for every item here and every page: beside the version on `main` before it, it must look and work clearly better. New colours or fonts alone do not count.
+1. [x] **R** FE · Logo: new mark, one `Logo` on every page, favicon, app icons, installed-app name, link-share image, motion, a line in the email, icon test
+2. [ ] **R** FE · Landing, coding demo: the visitor runs real code
+3. [ ] **R** FE · Landing, interviewer demo: the visitor answers and is pushed back on
+4. [ ] **R** FE · Landing, voice demo: the visitor speaks and sees their own pace and fillers
+5. [ ] **R** FE · Landing, main demo: driven by the visitor, result kept on signup

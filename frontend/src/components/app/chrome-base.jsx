@@ -1,7 +1,7 @@
 // frontend/src/components/app/chrome-base.jsx
 //
 // The parts of the app frame that need no animation library: the chrome
-// context, focus ring, section list, logo mark, the lit-room backdrop and the
+// context, focus ring, section list, logo, the lit-room backdrop and the
 // page heading band (its entrance is a CSS animation, .page-intro-rise).
 // Signed-out pages (login, legal, about) import from here, so they never
 // download Motion; AppChrome.jsx re-exports all of it.
@@ -9,7 +9,6 @@
 import { createContext } from "react";
 import { cn } from "../../lib/utils";
 import { FRAME } from "./frame";
-import LogoMark from "./LogoMark";
 import "../../styles/desk.css";
 
 export const AppChromeContext = createContext({ user: null, onLogout: null, openPalette: null });
@@ -25,9 +24,7 @@ export const APP_NAV = [
   { to: "/settings", label: "Settings", match: (p) => p.startsWith("/settings") },
 ];
 
-export function Mark({ className }) {
-  return <LogoMark size={28} className={cn("shrink-0", className)} />;
-}
+export { Logo } from "./LogoMark";
 
 export function RoomBackdrop() {
   return (

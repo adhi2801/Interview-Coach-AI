@@ -2,7 +2,7 @@
 // this question, where you are in the session, and the way out; then a
 // progress strip with one segment per question.
 import { CheckCircle2 } from "lucide-react";
-import LogoMark from "../../components/app/LogoMark";
+import { Logo } from "../../components/app/LogoMark";
 import { TOTAL_NODES, formatTime } from "./constants";
 
 export default function InterviewHeader({
@@ -14,8 +14,7 @@ export default function InterviewHeader({
     <header className="bg-[#17103d] h-16 flex items-center justify-between px-4 md:px-6 z-50 shrink-0 sticky top-0">
       <div className="flex items-center gap-3 md:gap-4 min-w-0">
         <div className="flex items-center gap-2 shrink-0">
-          <LogoMark size={26} />
-          <span className="hidden font-headline text-[17px] font-bold tracking-[-0.02em] text-white lg:block">InterviewCoach</span>
+          <Logo className="text-white" nameClassName="hidden lg:block" />
         </div>
         <div className="w-px h-4 bg-white/10 hidden sm:block" />
         <div className="flex items-center gap-2 min-w-0">

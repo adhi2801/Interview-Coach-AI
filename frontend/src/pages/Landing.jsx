@@ -28,7 +28,7 @@ import { cn } from "../lib/utils";
 import { Iridescent } from "./landing/blueprint";
 import { useProblemCount } from "./landing/liveCounts";
 import MarkedAnswer from "./landing/MarkedAnswer";
-import LogoMark from "../components/app/LogoMark";
+import { Logo } from "../components/app/LogoMark";
 
 // Same as LowerSections' GITHUB_URL; repeated so the hero's chunk stays small.
 const GITHUB_URL = "https://github.com/adhi2801/Interview-Coach-AI";
@@ -161,8 +161,7 @@ function TopNav({ onGetStarted, onSignIn, goTo }) {
       <div>
         <nav aria-label="Primary" className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between px-5 sm:px-8 xl:px-12">
           <a href="#top" onClick={(e) => go(e, "top")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
-            <LogoMark size={28} />
-            <span className="font-headline text-[18px] font-bold tracking-[-0.02em]">InterviewCoach</span>
+            <Logo motion="draw" />
           </a>
           <ul className="hidden items-center gap-7 lg:flex">
             {NAV.map((n) => (

@@ -19,9 +19,9 @@ import { useTransitionNavigate } from "../../lib/navigation";
 import { ease } from "../../lib/motion";
 import { cn, MOD_KEY } from "../../lib/utils";
 import { FRAME } from "./frame";
-import { AppChromeContext, APP_NAV, FOCUS, Mark } from "./chrome-base";
+import { AppChromeContext, APP_NAV, FOCUS, Logo } from "./chrome-base";
 
-export { AppChromeContext, APP_NAV, FOCUS, Frame, Mark, PageIntro, RoomBackdrop, Stat } from "./chrome-base";
+export { AppChromeContext, APP_NAV, FOCUS, Frame, Logo, PageIntro, RoomBackdrop, Stat } from "./chrome-base";
 
 
 // `children` renders on the right of the bar (page-specific controls).
@@ -59,8 +59,7 @@ export function AppHeader({ children, back }) {
             </button>
           )}
           <button aria-label="InterviewCoach, go to Overview" onClick={() => navigate("/")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
-            <Mark />
-            <span className="hidden font-headline text-[18px] font-bold tracking-[-0.02em] sm:inline">InterviewCoach</span>
+            <Logo nameClassName="hidden sm:inline" />
           </button>
         </div>
 
