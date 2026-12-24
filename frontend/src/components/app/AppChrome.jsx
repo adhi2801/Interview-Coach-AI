@@ -25,7 +25,7 @@ export { AppChromeContext, APP_NAV, FOCUS, Frame, Logo, PageIntro, RoomBackdrop,
 
 
 // `children` renders on the right of the bar (page-specific controls).
-export function AppHeader({ children, back }) {
+export function AppHeader({ children, back, frameClassName }) {
   const { user, onLogout, openPalette } = useContext(AppChromeContext);
   const navigate = useTransitionNavigate();
   const { pathname } = useLocation();
@@ -51,7 +51,7 @@ export function AppHeader({ children, back }) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#17103d] text-white">
-      <nav aria-label="App" className={cn(FRAME, "flex h-16 items-center justify-between gap-4 px-4 md:px-8")}>
+      <nav aria-label="App" className={cn(FRAME, "flex h-16 items-center justify-between gap-4 px-4 md:px-8", frameClassName)}>
         <div className="flex min-w-0 items-center gap-3">
           {back && (
             <button onClick={back.onClick} className={cn("mr-1 flex min-h-11 items-center gap-1.5 lg:hidden glass-control rounded-lg px-2.5 py-1.5 text-[14px] text-white/70 transition-colors hover:border-white/30 hover:text-white", FOCUS)}>

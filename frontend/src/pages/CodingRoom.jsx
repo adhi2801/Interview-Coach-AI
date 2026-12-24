@@ -17,7 +17,7 @@ import { defineEditorTheme } from "./coding/editorTheme";
 
 const RIGHT_TABS = [{ id: "output", label: "Output" }, { id: "review", label: "Review" }];
 
-export default function CodingRoom({ problemSlug = null, sessionId, user, onFinish, onEloUpdate }) {
+export default function CodingRoom({ problemSlug = null, sessionId, onFinish, onEloUpdate }) {
   const [focusMode, setFocusMode] = useState(false);
   const [problem, setProblem] = useState(null);
   const [problemLoading, setProblemLoading] = useState(true);
@@ -49,7 +49,6 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
 
   const [review, setReview] = useState(null); // the last submit's response
   const [allProblems, setAllProblems] = useState([]);
-  const [liveElo, setLiveElo] = useState(null);
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const decorationsRef = useRef([]);
@@ -81,7 +80,6 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
 
   const currentLangObj = LANGUAGES.find((l) => l.id === language) || LANGUAGES[0];
   const tier = diffTier(problem?.difficulty);
-  const realElo = liveElo ?? (user?.elo_rating ? Math.round(user.elo_rating) : null);
 
   // beforeMount receives ONE argument: (monaco) => {}
   const handleEditorBeforeMount = (monaco) => {
@@ -253,9 +251,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
         { timeout: 90000 }); // full test run + AI quality review
       setRunResults(res.data);
       setRunState("output");
-      if (typeof res.data.new_elo === "number") {
-        setLiveElo(Math.round(res.data.new_elo));
-        if (onEloUpdate) onEloUpdate(res.data.new_elo);
+      if (typeof res.data.new_elo === "number" && onEloUpdate) {
+        onEloUpdate(res.data.new_elo);
       }
       setRunHistory((prev) => [...prev, { type: "submit", at: Date.now(), passed: res.data.tests_passed, total: res.data.tests_total }].slice(-10));
       // Submit's response is the review; show it straight away.
@@ -339,11 +336,6 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
           </button>
 
           <div className="w-px h-4 bg-white/10 hidden sm:block" />
-          <div className="items-center gap-2 hidden sm:flex text-[15px]">
-            <span className="text-[#cdc9ec]">Rating</span>
-            <span className="text-sm font-mono font-bold text-white tabular-nums">{realElo != null ? realElo.toLocaleString() : "—"}</span>
-          </div>
-
           {onFinish && (
             <button type="button" onClick={onFinish}
               className="flex items-center gap-1.5 text-[15px] text-[#e3dffb] hover:text-white rounded-full border border-white/30 px-4 py-1.5 hover:bg-white/10 transition-colors">

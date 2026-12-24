@@ -65,3 +65,18 @@ test("the interview room shows the time, the question and nothing about your rat
   await expect(page.getByRole("button", { name: /Submit answer/ })).toBeInViewport();
   if (process.env.SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${process.env.SHOTS}/room.png` }); }
 });
+
+test("the coding room keeps your rating for after you submit", async ({ page, backend: _, signedIn: __ }) => {
+  await page.goto("/coding");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Submit" })).toBeVisible();
+  await expect(page.getByText("Rating", { exact: true })).toHaveCount(0);
+});
+
+test("the knowledge graph lines up with the menu above it", async ({ page, backend: _, signedIn: __ }) => {
+  await page.setViewportSize({ width: 1536, height: 730 });
+  await page.goto("/study-plan");
+  const left = async (locator) => (await locator.boundingBox()).x;
+  const title = await left(page.getByRole("heading", { level: 1 }));
+  expect(Math.abs(title - await left(page.getByRole("button", { name: /go to Overview/ })))).toBeLessThanOrEqual(8);
+});
