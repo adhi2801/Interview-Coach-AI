@@ -6,7 +6,7 @@ import { COMPANIES } from "../constants/companies";
 import { TOTAL_NODES, computeTimeLimit, getPersonaMeta } from "./interview/constants";
 import { useCoachingSocket } from "./interview/useCoachingSocket";
 import { useRecorder } from "./interview/useRecorder";
-import { usePreferences } from "../lib/preferences";
+import { savePreference, usePreferences } from "../lib/preferences";
 import QuestionPane from "./interview/QuestionPane";
 import TelemetryPane from "./interview/TelemetryPane";
 import Debrief from "./interview/Debrief";
@@ -50,7 +50,6 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [scoringError, setScoringError] = useState("");
   const [eloBand, setEloBand] = useState(null);
   const [showAbortConfirm, setShowAbortConfirm] = useState(false);
-  const [sessionElapsed, setSessionElapsed] = useState(0); // real wall-clock time since this session mounted — not a fabricated stat
   // Stops the scoring poll loop from setting state after the candidate
   // navigates away mid-scoring.
   const mountedRef = useRef(true);
@@ -65,13 +64,6 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
   useEffect(() => {
     setTimeout(() => setMounted(true), 100);
-  }, []);
-
-  // Real elapsed-session clock — ticks from the moment this room mounted.
-  useEffect(() => {
-    const start = Date.now();
-    const tick = setInterval(() => setSessionElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
-    return () => clearInterval(tick);
   }, []);
 
   // The newest handlers and state, for listeners and timers that are set up
@@ -337,7 +329,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
       <InterviewHeader
         company={company} companyMeta={companyMeta} role={sessionData?.role} personaMeta={personaMeta} phase={phase}
-        timeLeft={timeLeft} questionNum={questionNum} sessionElapsed={sessionElapsed} currentElo={currentElo}
+        timeLeft={timeLeft} questionNum={questionNum}
         onEndEarly={() => setShowAbortConfirm(true)}
       />
 
@@ -369,10 +361,9 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
             </div>
 
             <TelemetryPane
-              personaMeta={personaMeta} liveCoaching={liveCoaching} wsConnected={wsConnected}
-              wordCount={answer.trim() ? answer.trim().split(/\s+/).length : 0}
-              intervention={intervention} eloBand={eloBand} currentElo={currentElo}
+              liveCoaching={liveCoaching} wsConnected={wsConnected} intervention={intervention}
               showCoaching={prefs.live_coaching_telemetry !== false} coachingKnown={prefs.loaded}
+              onShowCoaching={(on) => savePreference("live_coaching_telemetry", on)}
             />
           </div>
         ) : (

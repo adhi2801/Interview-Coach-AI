@@ -57,7 +57,7 @@ flowchart TB
 - Elo-based difficulty adjustment.
 - Company-specific interview simulation.
 - Knowledge gap detection with prerequisite recommendations.
-- Coaching while you type (a confidence estimate and filler words); voice answers are recorded, transcribed after you stop, then checked for pace and filler words.
+- Coaching while you type (filler words); voice answers are recorded, transcribed after you stop, then checked for pace and filler words.
 - The grader's marks on your own words: quotes that landed, need backing up, or are wrong.
 - Peer percentile, shown once at least 20 answers exist in the same difficulty band.
 - Session replay and diagnostics.
