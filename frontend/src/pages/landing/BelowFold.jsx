@@ -21,10 +21,19 @@ import ScrollFilm from "./ScrollFilm";
 import { useProblemCount } from "./liveCounts";
 import { FinalCta, Footer, Graph, Prompts } from "./LowerSections";
 
+const PARTS = 6;
+
 export default function BelowFold({ nav, onGetStarted, onNavigatePrivacy, onNavigateTerms, onMounted }) {
+  // Mounted in parts, one per idle moment: laying out the whole page at
+  // once would freeze a phone for a second.
+  const [part, setPart] = useState(1);
   useEffect(() => {
-    onMounted?.();
-  }, [onMounted]);
+    if (part === PARTS) { onMounted?.(); return undefined; }
+    const next = () => setPart((n) => n + 1);
+    if (!("requestIdleCallback" in window)) { const t = setTimeout(next, 60); return () => clearTimeout(t); }
+    const id = window.requestIdleCallback(next, { timeout: 300 });
+    return () => window.cancelIdleCallback(id);
+  }, [part, onMounted]);
   return (
     <MotionScope>
       {/* Smooth scrolling drives the scroll-scrubbed sequences; the app
@@ -32,13 +41,17 @@ export default function BelowFold({ nav, onGetStarted, onNavigatePrivacy, onNavi
       <SmoothScroll />
       <ScrollFilm />
       <Manifesto />
-      <DemoSection />
-      <Features />
-      <Proof />
-      <Graph />
-      <Prompts />
-      <FinalCta onGetStarted={onGetStarted} />
-      <Footer nav={nav} onNavigatePrivacy={onNavigatePrivacy} onNavigateTerms={onNavigateTerms} />
+      {part >= 2 && <DemoSection />}
+      {part >= 3 && <Features />}
+      {part >= 4 && <Proof />}
+      {part >= 5 && <Graph />}
+      {part >= PARTS && (
+        <>
+          <Prompts />
+          <FinalCta onGetStarted={onGetStarted} />
+          <Footer nav={nav} onNavigatePrivacy={onNavigatePrivacy} onNavigateTerms={onNavigateTerms} />
+        </>
+      )}
     </MotionScope>
   );
 }

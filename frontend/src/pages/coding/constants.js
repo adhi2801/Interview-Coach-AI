@@ -8,11 +8,11 @@ export const LANGUAGES = [
 ];
 
 // Difficulty tiering from the problem's difficulty (1-10). Drives the
-// ambient glow and the colour of the difficulty label.
+// colour of the difficulty label.
 export const DIFF_TOKENS = {
-  easy:   { label: "Easy",   hue: "#34d399", glowA: "rgba(16,185,129,.16)", glowB: "rgba(16,185,129,.09)" },
-  medium: { label: "Medium", hue: "#fbbf24", glowA: "rgba(245,158,11,.17)", glowB: "rgba(245,158,11,.09)" },
-  hard:   { label: "Hard",   hue: "#fb7185", glowA: "rgba(244,63,94,.18)",  glowB: "rgba(244,63,94,.10)" },
+  easy:   { label: "Easy",   hue: "#34d399" },
+  medium: { label: "Medium", hue: "#fbbf24" },
+  hard:   { label: "Hard",   hue: "#fb7185" },
 };
 export function diffTier(difficulty) {
   if (!difficulty) return DIFF_TOKENS.medium;

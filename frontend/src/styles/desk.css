@@ -72,3 +72,49 @@
 @keyframes shape-open { from { transform: scale(0.2); opacity: 0; } }
 
 @media (max-width: 767px) { .answer-text { font-size: 1.1875rem; line-height: 1.75; } }
+
+/* Topic status, on the dark map and on paper alike. */
+.km-dot { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 999px; border: 2px solid transparent; }
+.km-dot--passed { background: #34d399; }
+.km-dot--gap { background: var(--hilite, #ffe14d); }
+.km-dot--locked { background: rgb(205 201 236 / 0.55); transform: scale(0.65); }
+.km-dot--open { border-color: rgb(205 201 236 / 0.75); }
+.km-dot--ready { border-color: #b7a6ff; box-shadow: 0 0 0 3px rgb(183 166 255 / 0.25); }
+.sheet-face .km-dot--passed { background: #0a7547; }
+.sheet-face .km-dot--gap { border-color: var(--ink); }
+.sheet-face .km-dot--locked { background: #8d8bae; }
+.sheet-face .km-dot--open { border-color: #77759a; }
+.sheet-face .km-dot--ready { border-color: #5a3fd6; }
+.sheet-face { color-scheme: light; }
+.km-dot--on-mark { background: var(--ink, #1b1938); }
+
+/* The landing film: the same pen and highlighter, drawn by the scroll. --m,
+   --n and --ring run 0 to 1 (ScrollFilm.jsx). */
+.film-stage { background: radial-gradient(70rem 48rem at 70% 42%, #35217f, #1a1145 55%, #0d0926); }
+.film-shade { background: linear-gradient(90deg, rgb(13 9 38 / 0.72), transparent 46%), linear-gradient(0deg, rgb(13 9 38 / 0.85), transparent 22%); }
+.film-word { transition: opacity 0.18s linear; }
+.film-mark { background-repeat: no-repeat; }
+.film-mark--query { background-image: linear-gradient(176deg, transparent 12%, var(--hilite) 14%, var(--hilite) 86%, transparent 88%); background-size: calc(var(--m, 0) * 100%) 100%; }
+.film-mark--good, .film-mark--wrong {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 C 30 4, 60 7, 99 5' fill='none' stroke='%23cf1f3c' stroke-width='2.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  background-size: calc(var(--m, 0) * 100%) 0.3em; background-position: 0 100%; padding-bottom: 0.14em;
+}
+.film-mark--wrong { background-position: 0 56%; }
+.film-note { opacity: var(--n, 0); transform: translateX(calc((1 - var(--n, 0)) * 10px)) rotate(-1.2deg); }
+.film-ring { stroke: var(--red); stroke-width: 3.5; fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--ring, 0)); opacity: min(1, var(--ring, 0) * 20); }
+.film-total { opacity: calc((var(--ring, 0) - 0.5) * 2); }
+@media (max-width: 1023px) { .film-shade { background: linear-gradient(0deg, rgb(13 9 38 / 0.95) 30%, transparent 52%); } }
+@media (prefers-reduced-motion: no-preference) { .path-step { animation: path-step 0.4s var(--ease-expo) both; } }
+@keyframes path-step { from { opacity: 0; transform: translateX(-14px); } }
+
+/* Dialogs and notices: a sheet of paper laid over the room. */
+.desk-dialog { margin: auto; width: min(30rem, calc(100% - 2rem)); padding: 0; border: 0; background: none; color: var(--ink); overflow: visible; }
+.desk-dialog .sheet-face { border-radius: 10px; box-shadow: 0 40px 90px -20px rgb(4 0 30 / 0.9); }
+.desk-dialog::backdrop { background: rgb(13 9 38 / 0.78); }
+@media (prefers-reduced-motion: no-preference) {
+  .desk-dialog[open] { animation: lay-down 0.32s var(--ease-expo); }
+  .desk-dialog[open]::backdrop { animation: dim 0.2s linear; }
+  .desk-toast { animation: lay-down 0.4s var(--ease-expo); }
+}
+@keyframes lay-down { from { opacity: 0; transform: translateY(26px) rotate(-1.2deg); } }
+@keyframes dim { from { opacity: 0; } }

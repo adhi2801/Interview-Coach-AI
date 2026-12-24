@@ -45,7 +45,7 @@ export default function ResetPassword({ onAuth, onForgotPassword, onBackToHome }
     return (
       <AuthShell title="This link isn't complete" onBackToHome={onBackToHome}
         footer={<TextLink onClick={onForgotPassword}>Ask for a new reset link</TextLink>}>
-        <p className="text-[15px] leading-relaxed text-white/70">Open the link from the email exactly as it was sent. If it has expired, ask for a new one; each link works once, for 30 minutes.</p>
+        <p className="text-[17px] leading-relaxed text-[#55537a]">Open the link from the email exactly as it was sent. If it has expired, ask for a new one; each link works once, for 30 minutes.</p>
       </AuthShell>
     );
   }

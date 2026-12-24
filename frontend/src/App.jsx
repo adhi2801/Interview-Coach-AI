@@ -84,9 +84,9 @@ const SIGNED_OUT_PAGES = {
 // often invisible.
 function RouteLoadingFallback() {
   return (
-    <div className="h-screen w-full bg-black flex items-center justify-center">
+    <div className="h-screen w-full bg-[#1a1344] flex items-center justify-center" role="status" aria-label="Loading">
       <div
-        className="route-loading-orb w-10 h-10 rounded-full bg-[radial-gradient(circle_at_35%_30%,#c7d2fe,#6366f1_45%,#1e1b4b_80%)] shadow-[0_0_40px_rgba(99,102,241,0.6)]"
+        className="route-loading-orb h-12 w-9 rounded-[4px] bg-[#f4f5fb] shadow-[0_18px_40px_-12px_rgb(4_0_30/0.9)]"
       />
     </div>
   );

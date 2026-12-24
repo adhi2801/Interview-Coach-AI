@@ -29,9 +29,9 @@ export default function ForgotPassword({ onBackToLogin, onBackToHome }) {
       footer={<>Remembered it? <TextLink onClick={onBackToLogin}>Back to log in</TextLink></>}
     >
       {sentMessage ? (
-        <div role="status" className="space-y-3 text-[15px] leading-relaxed text-white/75">
+        <div role="status" className="space-y-3 text-[17px] leading-relaxed text-[#55537a]">
           <p>{sentMessage}</p>
-          <p className="text-white/55">Nothing after a few minutes? Check spam, or <TextLink onClick={() => setSentMessage("")}>try another email</TextLink>.</p>
+          <p className="text-[#55537a]">Nothing after a few minutes? Check spam, or <TextLink onClick={() => setSentMessage("")}>try another email</TextLink>.</p>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">

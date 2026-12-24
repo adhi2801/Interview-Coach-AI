@@ -34,14 +34,16 @@ Unsupported and not used: "whitespace raises comprehension 20%" (no traceable st
 |---|---|---|
 | Debrief | Your answer as a marked exam script | Built on `redesign/lit-desk` |
 | Landing hero | A marked script beside the headline, first screen | Built |
+| Landing film | One answer in six chapters: the voice as a field of light, the real marked sheet, the gap in the graph, the rating | Built |
+| Landing, features | Knowledge graph tab: pick a missed topic, the real graph draws what to study first | Built |
 | Landing, below the hero | Film on a violet stage, manifesto and proof on paper, demo marked on paper, folder tabs, prompt cards | Built |
 | Interview room | A blank sheet you write on; question in large type above it, clock and coaching at the edge | Built |
 | Overview | The one next step on paper, the rating line beside it | Built |
 | Setup | Choices on the left; the interview card fills in as you choose | Built |
 | Sessions, replay | Past sessions on a sheet; replay opens the marked script | Built |
-| Knowledge graph | The map itself, full width; gaps in highlighter | Planned |
-| Coding room | Editor stays dark; review comes back as margin notes | Planned |
-| Study plan, auth, settings, about, legal | Paper sheets in the same room | Planned |
+| Knowledge graph | The map itself, full width; gaps in highlighter | Built |
+| Coding room | Problem on paper, editor and results dark | Built |
+| Study plan, auth, settings, about, legal | Paper sheets in the same room | Built |
 
 ## Where the marks come from
 `backend/engines/marking.py` makes its own call after the score is final, so it cannot move the grader's numbers and the
