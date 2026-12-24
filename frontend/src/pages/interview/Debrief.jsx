@@ -157,7 +157,7 @@ export default function Debrief({
   question, eloBand, annotations,
   answer, liveCoaching, currentAnswerId, feedbackRating, onRateFeedback, onOpenStudyPlan, onRetry, onNext, onFinish,
 }) {
-  const overall = overallScore(scores) ?? 0;
+  const overall = overallScore(scores) ?? null; // null: nothing was scored, which is not a zero
   const { manipulation, flagged } = gradingFlags(scores);
   const verdict = verdictFor(overall, flagged);
   const best = strongestDimension(scores, { flagged });
@@ -180,11 +180,11 @@ export default function Debrief({
             Question {questionNum} of {TOTAL_NODES} · {personaMeta.label.toLowerCase()} interviewer
           </p>
           <div className="mt-4 grid gap-x-12 gap-y-5 md:grid-cols-[auto_minmax(0,1fr)] md:items-end">
-            <p className="flex items-baseline gap-2" aria-label={`Score ${overall.toFixed(1)} out of 10`}>
+            <p className="flex items-baseline gap-2" aria-label={overall == null ? "Not scored" : `Score ${overall.toFixed(1)} out of 10`}>
               <span className={`font-display text-[96px] leading-[0.9] tabular-nums tracking-[-0.02em] md:text-display-1 ${flagged ? "text-pen" : "text-ink-1"}`}>
-                {overall.toFixed(1)}
+                {overall == null ? "–" : overall.toFixed(1)}
               </span>
-              <span className="text-[17px] text-ink-3">/10</span>
+              {overall != null && <span className="text-[17px] text-ink-3">/10</span>}
             </p>
             <div className="min-w-0 md:pb-2">
               <h2 id="verdict" className="text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] text-ink-1 md:text-[34px]">{verdict}</h2>
@@ -243,7 +243,7 @@ export default function Debrief({
             <div>
               <Eyebrow id="strongest">Before the next one</Eyebrow>
               <p className="mt-2 text-pretty font-display text-[28px] leading-[1.15] text-ink-1">
-                {flagged ? "Answer the question the way you would to a person across the table." : "This answer wasn't scored, so there's nothing to call out."}
+                {flagged ? "Answer the question the way you would to a person across the table." : "There's no score to learn from here. Retry the question, or move on."}
               </p>
             </div>
           )}

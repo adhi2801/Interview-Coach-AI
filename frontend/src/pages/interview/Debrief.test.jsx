@@ -37,6 +37,13 @@ describe("Debrief", () => {
     expect(screen.getByText("Above the L4 Band this role is set at.")).toBeTruthy();
   });
 
+  it("says an unscored answer wasn't scored, never 0.0", () => {
+    setup({ scores: null });
+    expect(screen.getByRole("heading", { name: "This answer wasn't scored." })).toBeTruthy();
+    expect(screen.getByLabelText("Not scored")).toBeTruthy();
+    expect(screen.queryByText("0.0")).toBeNull();
+  });
+
   it("ends on the strongest dimension and exactly one next step", () => {
     const props = setup();
     const end = screen.getByRole("region", { name: "Where to go from here" });
