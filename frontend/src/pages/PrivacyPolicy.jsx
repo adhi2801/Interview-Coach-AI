@@ -15,7 +15,7 @@ const POLICY_SECTIONS = [
   },
   {
     title: "Who else receives it",
-    body: "Interview answers and code go to Anthropic's Claude API to write questions, scores, hints and reviews. Code also goes to Judge0, which runs it. Password-reset emails are sent through an email provider. When error monitoring is switched on, crash reports go to Sentry with sensitive fields masked.",
+    body: "Interview answers and code go to Groq, which runs the AI models, to write questions, scores, hints and reviews. Code also goes to Judge0, which runs it. Password-reset emails are sent through an email provider. When error monitoring is switched on, crash reports go to Sentry with sensitive fields masked.",
   },
   {
     title: "Your control",

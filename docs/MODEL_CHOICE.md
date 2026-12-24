@@ -1,44 +1,40 @@
-# Which model should grade and interview? (draft, 2026-12-18)
+# Which model grades and interviews?
 
-Today every AI call uses Claude through the Anthropic SDK; the model is `CLAUDE_MODEL`, default `claude-sonnet-4-6`
-(`backend/llm.py`). Grading and coding review use structured outputs (`output_config.format` with a JSON schema).
-No call sets `temperature`, prefills the assistant turn or forces `tool_choice`, so moving to a current Claude model
-needs no request changes beyond setting the effort level.
+Decided 2026-12-24: open models on Groq's free plan. Claude stays available with `LLM_PROVIDER=anthropic`, and is
+never used unless named, so a key left in the environment cannot start a bill.
 
-## Published prices (per million tokens, input / output)
+| Job | Model | Why this one |
+|---|---|---|
+| Scoring answers, reviewing code | `openai/gpt-oss-120b` | Strict JSON schemas [2]; not yet measured against people |
+| Questions, follow-ups, hints, margin marks | `qwen/qwen3.8-27b` | Strict JSON schemas [2]; a preview model, so it has stand-ins |
+| Sorting answers into topics | `openai/gpt-oss-20b` | A small job, kept off the other two models' limits |
 
-| Provider | Model | Price | Notes |
-|---|---|---|---|
-| Anthropic | Claude Sonnet 4.6 (in use) | $3 / $15 | |
-| Anthropic | Claude Sonnet 5.5 | $2 / $10 | current Sonnet; a third cheaper than the model in use |
-| Anthropic | Claude Opus 5.5 | $4 / $20 | most capable Opus; effort defaults to `medium` |
-| Anthropic | Claude Haiku 5.5 | $0.10 / $0.50 | prompts up to 100K tokens |
-| Google | Gemini 3.1 Pro | $2 / $12 | up to 200K-token prompts [1][2] |
-| Google | Gemini 3.8 Flash | $0.75 / $3.75 | introductory rate to 31 Dec 2026; reported to rise to $1.50 / $7.50 [1][3] |
-| Google | Gemini 2.5 Flash-Lite | $0.10 / $0.40 | [3] |
+If a model reaches its limit or is withdrawn, the next one steps in (`backend/llm/groq.py`). A grade never falls to
+the smallest model. When all are used up for the day, the app says so.
 
-Gemini prices are from third-party aggregators and Google's Cloud pricing page as of December 2026; check
-ai.google.dev before relying on them. OpenAI was not priced here.
+## Why Groq
 
-## Price is not the decision
+- **What people write is not kept by default**, apart from up to 30 days for troubleshooting or suspected abuse, with an opt-out [3].
+- Gemini's free tier uses inputs to improve Google's products, and human reviewers may read them [4]. Not acceptable for interview answers.
+- A local model was ruled out: a 4 GB graphics card cannot run one we would trust to grade.
 
-A grader that disagrees with human interviewers is expensive at any price. The choice is made by measurement, on the
-grader evaluation already in the plan:
+## Limits to know about
 
-1. **Labelled set**: ~150 real answers, each scored on the five dimensions by two people independently, so the
-   human-human agreement is the ceiling a model can be held to.
-2. **Candidates**: Claude Sonnet 4.6 (today), Claude Sonnet 5.5, Claude Haiku 5.5 at low and medium effort, and
-   Gemini 3.1 Pro and 3.8 Flash behind the same JSON schema (one provider interface, so the comparison is fair).
-3. **Measured per model**: quadratic-weighted Cohen's kappa against each human (bootstrap 95% CI), score consistency
-   across 3 re-runs, prompt-injection resistance on the attack suite, p50/p95 latency, and cost per graded answer.
-4. **Pick per job**, not one model for everything: the grader needs agreement; live coaching and hints need speed;
-   the interviewer's follow-ups need judgement. The winner of each goes into `CLAUDE_MODEL`-style settings per route.
+- Groq's page shows 10 requests a minute, 100 a day and 200,000 tokens a day per model [1]. It does not label which
+  plan that table is for; the account's own limits page is the answer.
+- An answer takes about four calls over three models, so expect tens of scored answers a day, not hundreds.
+- The services agreement lets a customer offer the models to end users through its own application, but it also says
+  the service is "not for consumer use" [5]. Ask Groq before a real launch.
 
-Adding Gemini means a second SDK and a provider interface; it is worth it only if a Gemini model wins a job on this
-evaluation. The results table goes in the README either way.
+## Not measured yet
 
-## Sources
-1. Google Cloud, Gemini pricing: https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
-2. MetaCTO, Gemini API pricing: https://www.metacto.com/blogs/the-true-cost-of-google-gemini-a-guide-to-api-pricing-and-integration
-3. Aight, Gemini API pricing: https://getaight.ai/blog/gemini-api-pricing/
-4. Anthropic model prices: Claude API reference, models table (cached 2026-11-03).
+No claim is made that these grade as well as Claude or as people do. The published injection result (36 of 36 flagged)
+was measured on Claude Sonnet 4.6 and does not carry over. To decide with numbers: the injection suite, repeat-run
+consistency and agreement with two human raters (`backend/grader_eval/README.md`).
+
+## Sources (read 2026-12-24)
+1. https://console.groq.com/docs/rate-limits
+2. https://console.groq.com/docs/structured-outputs
+3. https://console.groq.com/docs/your-data
+4. https://ai.google.dev/gemini-api/terms
+5. https://console.groq.com/docs/legal/services-agreement

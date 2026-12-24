@@ -1,5 +1,5 @@
 # backend/ai_budget.py
-# A hard daily cap on what the whole app spends on the Claude API.
+# A hard daily cap on what the whole app spends on AI models.
 #
 # Every engine calls Claude through the llm package, which checks today's
 # spend before each attempt (ensure_budget) and refuses once the cap is
@@ -35,6 +35,11 @@ PRICES: dict[str, tuple[float, float]] = {
     "claude-sonnet-4-6": (3.0, 15.0),
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-haiku-4-5": (1.0, 5.0),
+    # Groq's list prices. The free plan charges nothing; pricing it anyway keeps
+    # the cap right if the account is ever moved to a paid plan.
+    "openai/gpt-oss-120b": (0.33, 0.71),
+    "openai/gpt-oss-20b": (0.33, 0.71),  # not looked up: its bigger sibling's price
+    "qwen/qwen3.8-27b": (0.80, 4.0),
 }
 # A model missing from the table is priced as the most expensive one listed,
 # so a new model can never make the cap too generous.
