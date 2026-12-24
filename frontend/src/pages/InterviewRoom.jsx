@@ -1,4 +1,4 @@
-import api from "../lib/api";
+import api, { postOnce } from "../lib/api";
 import React, { useState, useEffect, useRef } from "react";
 import StudyPlan from "./StudyPlan";
 import { AnimatePresence } from "motion/react";
@@ -155,7 +155,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     setScoringError("");
     clearInterval(timerRef.current);
     try {
-      const startRes = await api.post(
+      const startRes = await postOnce(
         `/answer/submit`,
         {
           session_id: sessionData.session_id,
