@@ -36,6 +36,9 @@ engine = create_engine(
     # that idle timeout in the first place, as a second line of defense.
     pool_pre_ping=True,
     pool_recycle=280,
+    # A failed statement's error text would otherwise quote its values
+    # (emails, answers) into the logs.
+    hide_parameters=True,
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

@@ -1,8 +1,6 @@
-import json
-import time
 import structlog
-from ai_budget import AIBudgetExceeded
-from llm import CLAUDE_MODEL, fence, make_client, strip_markdown_fence
+import llm
+from llm import fence, make_client
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -58,7 +56,7 @@ def build_user_message(question: str, answer: str) -> str:
     )
 
 
-class ScoringRefused(ValueError):
+class ScoringRefused(llm.LLMRefused, ValueError):
     """The model declined to grade this answer. Asking again gets the same reply, so it is not retried."""
 
     user_message = (
@@ -66,45 +64,34 @@ class ScoringRefused(ValueError):
         "and submit again."
     )
 
+    def __init__(self, message: str, *, feature: str = "scoring", category: str | None = None):
+        super().__init__(message, feature=feature, category=category)
+
 
 class MultiDimensionalScorer:
     def __init__(self):
         self.client = make_client()
 
     def score(self, question: str, answer: str) -> dict:
-        last_err = None
-        for attempt in range(2):
-            try:
-                response = self.client.messages.create(
-                    model=CLAUDE_MODEL,
-                    max_tokens=800,
-                    system=SYSTEM_PROMPT,
-                    output_config={"format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
-                    messages=[{"role": "user", "content": build_user_message(question, answer)}],
-                )
-                if response.stop_reason == "refusal":
-                    raise ScoringRefused("Scoring response ended with stop_reason=refusal")
-                if response.stop_reason == "max_tokens":
-                    raise ValueError("Scoring response ended with stop_reason=max_tokens")
+        """Grades one answer.
 
-                raw = next(b.text for b in response.content if b.type == "text").strip()
-                scores = json.loads(strip_markdown_fence(raw))
-                return self._validate_scores(scores)
-            except (AIBudgetExceeded, ScoringRefused):
-                raise  # retrying cannot help, and must not wait or pay twice
-            except Exception as e:
-                last_err = e
-                logger.warning(
-                    "scoring_attempt_failed",
-                    attempt=attempt + 1,
-                    error=str(e),
-                    error_type=type(e).__name__,
-                )
-                if attempt == 0:
-                    time.sleep(1.5)
-
-        logger.error("scoring_all_attempts_failed", error=str(last_err))
-        raise last_err
+        Raises ScoringRefused if the model declines and AIBudgetExceeded if
+        today's budget is spent (the job is failed as not retryable), or a
+        ValueError (llm.LLMTruncated, llm.LLMInvalidOutput) if no usable grade
+        came back. A reply that fails validation is asked for once more."""
+        try:
+            return llm.complete_json(
+                self.client,
+                feature="scoring",
+                max_tokens=800,
+                system=SYSTEM_PROMPT,
+                cache_system=True,
+                json_schema=OUTPUT_SCHEMA,
+                validate=self._validate_scores,
+                messages=[{"role": "user", "content": build_user_message(question, answer)}],
+            )
+        except llm.LLMRefused as e:
+            raise ScoringRefused(str(e), feature=e.feature, category=e.category) from e
 
     def _validate_scores(self, scores: dict) -> dict:
         for key in SCORE_KEYS:

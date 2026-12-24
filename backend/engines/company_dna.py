@@ -1,9 +1,9 @@
 import os
-import time
 import redis
 import json as json_module
 import structlog
-from llm import CLAUDE_MODEL, make_client, strip_markdown_fence
+import llm
+from llm import make_client
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -93,6 +93,17 @@ def is_known_company(company_name: str) -> bool:
     return company_name.lower().strip() in COMPANY_PROFILES
 
 
+def _require_profile_keys(profile) -> dict:
+    """complete_json validator: a profile missing a key is asked for again.
+    Values are not checked here; _sanitize_profile coerces them."""
+    if not isinstance(profile, dict):
+        raise TypeError(f"expected a JSON object, got {type(profile).__name__}")
+    missing = [k for k in REQUIRED_PROFILE_KEYS if k not in profile]
+    if missing:
+        raise ValueError(f"profile missing key(s): {missing}")
+    return profile
+
+
 def _sanitize_profile(profile: dict, company_name: str) -> dict:
     """Generated profiles are rendered in the UI and fed into later prompts,
     so types are enforced rather than trusted: lists are lists of short
@@ -147,33 +158,26 @@ class CompanyDNAEngine:
         return dict(profile)
 
     def _generate_dynamic_profile(self, company_name: str) -> tuple:
-        for attempt in range(2):
-            try:
-                response = self.client.messages.create(
-                    model=CLAUDE_MODEL,
-                    max_tokens=500,
-                    system="Return only valid JSON. No preamble. No markdown.",
-                    messages=[{"role": "user", "content":
-                        f"Generate an interview profile for {company_name} with exactly these keys: "
-                        f"name, focus_areas, behavioral_framework, question_style, red_flags, green_flags, values, "
-                        f"typical_rounds, difficulty_bias "
-                        f"(typical_rounds should be a short string like '2x Coding · 1x System Design · 1x Behavioral', "
-                        f"difficulty_bias should be a float between 0.7 and 1.4 reflecting how demanding this company's "
-                        f"interviews are relative to average, 1.0 = average)"}]
-                )
-                raw = response.content[0].text.strip()
-                raw = strip_markdown_fence(raw)
-
-                profile = json_module.loads(raw)
-                if all(k in profile for k in REQUIRED_PROFILE_KEYS):
-                    return profile, True
-                logger.warning("company_dna_incomplete_profile", company=company_name, attempt=attempt + 1, missing=[k for k in REQUIRED_PROFILE_KEYS if k not in profile])
-            except Exception as e:
-                logger.warning("company_dna_generation_failed", company=company_name, attempt=attempt + 1, error=str(e))
-            if attempt == 0:
-                time.sleep(1.5)
-
-        logger.error("company_dna_all_attempts_failed", company=company_name)
+        try:
+            profile = llm.complete_json(
+                self.client,
+                feature="company_dna",
+                validate=_require_profile_keys,
+                max_tokens=500,
+                system="Return only valid JSON. No preamble. No markdown.",
+                messages=[{"role": "user", "content":
+                    f"Generate an interview profile for {company_name} with exactly these keys: "
+                    f"name, focus_areas, behavioral_framework, question_style, red_flags, green_flags, values, "
+                    f"typical_rounds, difficulty_bias "
+                    f"(typical_rounds should be a short string like '2x Coding · 1x System Design · 1x Behavioral', "
+                    f"difficulty_bias should be a float between 0.7 and 1.4 reflecting how demanding this company's "
+                    f"interviews are relative to average, 1.0 = average)"}]
+            )
+            return profile, True
+        except Exception as e:
+            # Any failure, a spent budget included, degrades to a generic
+            # profile: an interview can still start without one.
+            logger.error("company_dna_generation_failed", company=company_name, error=str(e), error_type=type(e).__name__)
         return {
             "name": company_name.title(),
             "focus_areas": "general software engineering practices",

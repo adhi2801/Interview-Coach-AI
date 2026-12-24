@@ -94,7 +94,7 @@ def test_scorer_does_not_retry_when_the_budget_is_spent(monkeypatch):
         raise AIBudgetExceeded()
 
     monkeypatch.setattr(scorer.client.messages, "create", refuse)
-    monkeypatch.setattr("engines.scoring.time.sleep", lambda s: pytest.fail("must not wait to retry"))
+    monkeypatch.setattr("llm.retry.sleep", lambda s: pytest.fail("must not wait to retry"))
     with pytest.raises(AIBudgetExceeded):
         scorer.score("q", "a")
     assert len(calls) == 1

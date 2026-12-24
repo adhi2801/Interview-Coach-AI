@@ -42,10 +42,11 @@ def test_db_session():
 
 
 def _mock_claude_response(text: str) -> MagicMock:
-    """Builds a fake Anthropic response shaped like response.content[0].text,
-    matching exactly what extract_gaps() reads."""
+    """Builds a fake Anthropic response: one text block and a normal stop,
+    the fields the llm layer reads."""
     mock_response = MagicMock()
-    mock_response.content = [MagicMock(text=text)]
+    mock_response.content = [MagicMock(type="text", text=text)]
+    mock_response.stop_reason = "end_turn"
     return mock_response
 
 

@@ -131,4 +131,5 @@ def test_guests_get_the_smaller_allowance(client, monkeypatch):  # noqa: F811
     client.post("/answer/submit", headers=headers, json=answer_payload(start_session(client, headers)))
     real_headers, _ = signup(client)
     client.post("/answer/submit", headers=real_headers, json=answer_payload(start_session(client, real_headers)))
-    assert seen == [services.GUEST_DAILY_TOKEN_BUDGET, services.DAILY_TOKEN_BUDGET]
+    # Session start and the answer are both charged, each against the right allowance.
+    assert seen == [services.GUEST_DAILY_TOKEN_BUDGET] * 2 + [services.DAILY_TOKEN_BUDGET] * 2

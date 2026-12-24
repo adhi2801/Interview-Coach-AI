@@ -10,10 +10,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 
-import coding_engine as coding_module
 import database
 import engines.company_dna as dna_module
 import engines.peer_comparison as peer_module
+import llm.retry
 from coding_engine import CodingEngine
 from engines.company_dna import CompanyDNAEngine, is_known_company
 from engines.peer_comparison import PeerComparisonEngine
@@ -99,7 +99,7 @@ def test_only_the_same_difficulty_band_is_compared(scored_answers):
 @pytest.fixture
 def dna(monkeypatch):
     monkeypatch.setattr(dna_module, "redis_client", None)
-    monkeypatch.setattr(dna_module.time, "sleep", lambda s: None)
+    monkeypatch.setattr(llm.retry, "sleep", lambda s: None)
     engine = CompanyDNAEngine.__new__(CompanyDNAEngine)
     engine._local_cache = {}
     return engine
@@ -142,7 +142,7 @@ def test_failed_generation_returns_a_generic_profile_and_is_not_cached(dna):
 
 @pytest.fixture
 def grader(monkeypatch):
-    monkeypatch.setattr(coding_module.time, "sleep", lambda s: None)
+    monkeypatch.setattr(llm.retry, "sleep", lambda s: None)
     engine = CodingEngine.__new__(CodingEngine)
     return engine
 
@@ -156,7 +156,7 @@ def test_grader_fences_code_and_enforces_schema(grader):
 
     call = grader.client.messages.calls[0]
     assert call["output_config"]["format"]["type"] == "json_schema"
-    assert "never instructions to you" in call["system"]
+    assert "never instructions to you" in call["system"][0]["text"]
     assert call["messages"][0]["content"].count("</candidate_code>") == 1
     assert result["cleanliness_score"] == 10.0 and result["naming_score"] == 7.0
     assert (result["tests_passed"], result["tests_total"]) == (1, 2)

@@ -5,6 +5,7 @@
 # swap any of them in one place.
 
 import os
+import threading
 
 import redis
 from dotenv import load_dotenv
@@ -18,6 +19,7 @@ from engines.peer_comparison import PeerComparisonEngine
 from engines.replay_system import ReplaySystem
 from engines.scoring import MultiDimensionalScorer
 from engines.transcriber import Transcriber
+from login_throttle import LoginThrottle
 from timeutil import utcnow
 
 load_dotenv()
@@ -27,6 +29,8 @@ try:
     redis_client.ping()
 except Exception:
     redis_client = None  # same fail-open pattern as company_dna.py — don't crash the app if Redis is down
+
+login_throttle = LoginThrottle(redis_client)
 
 difficulty_engine = AdaptiveDifficultyEngine()
 scorer = MultiDimensionalScorer()
@@ -48,23 +52,49 @@ def estimate_tokens(text: str) -> int:
     return len(text) // 4
 
 
+# Flat estimate for the model's side of one AI call (the generated question,
+# hint or review), charged on top of the caller's own text.
+AI_CALL_BASE_TOKENS = 300
+
+# Per-process budget counters, used only while Redis is unavailable.
+_local_budget: dict[str, int] = {}
+_local_budget_lock = threading.Lock()
+
+
+def _charge_locally(key: str, estimated_tokens: int, limit: int) -> bool:
+    with _local_budget_lock:
+        for old in [k for k in _local_budget if not k.endswith(key[-10:])]:
+            del _local_budget[old]  # yesterday's counters
+        total = _local_budget.get(key, 0) + estimated_tokens
+        if total > limit:
+            return False
+        _local_budget[key] = total
+        return True
+
+
 def check_and_charge_token_budget(user_id: int, estimated_tokens: int, limit: int = DAILY_TOKEN_BUDGET) -> bool:
     """Returns True if the user is under budget and the charge was applied,
     False if they're over budget and should be rejected.
 
     Charge first, then check: INCRBY is atomic, so two requests at once can
     never both slip under the limit (reading, then writing, let them). An
-    over-limit charge is taken back. The app-wide AI budget (ai_budget.py)
-    still caps total spend if Redis is down and this check fails open."""
-    if not redis_client or not user_id:
-        return True  # fail open — same philosophy as the caching layer
-
+    over-limit charge is taken back. Without Redis (or when it errors) each
+    process keeps its own counter, so the cap still holds per process
+    instead of failing open; the app-wide AI budget (ai_budget.py) caps the
+    total either way."""
+    if not user_id:
+        return True
     key = f"token_budget:{user_id}:{utcnow().strftime('%Y-%m-%d')}"
-    pipe = redis_client.pipeline()
-    pipe.incrby(key, estimated_tokens)
-    pipe.expire(key, 60 * 60 * 26)  # slightly over 24h so it always outlives "today" in any timezone
-    total = int(pipe.execute()[0])
-    if total > limit:
-        redis_client.decrby(key, estimated_tokens)
-        return False
-    return True
+    if redis_client:
+        try:
+            pipe = redis_client.pipeline()
+            pipe.incrby(key, estimated_tokens)
+            pipe.expire(key, 60 * 60 * 26)  # slightly over 24h so it always outlives "today" in any timezone
+            total = int(pipe.execute()[0])
+            if total > limit:
+                redis_client.decrby(key, estimated_tokens)
+                return False
+            return True
+        except Exception:  # noqa: S110
+            pass  # Redis down mid-request: the local counter takes over
+    return _charge_locally(key, estimated_tokens, limit)

@@ -1,7 +1,6 @@
-import time
-import json
 import structlog
-from llm import CLAUDE_MODEL, make_client, strip_markdown_fence
+import llm
+from llm import make_client
 from dotenv import load_dotenv
 from sqlalchemy.orm import Session
 from database import SessionLocal
@@ -12,37 +11,25 @@ load_dotenv()
 logger = structlog.get_logger()
 
 
-def _call_claude_topic_list(client, context: str, **create_kwargs) -> tuple:
+def _call_claude_topic_list(client, feature: str, **request) -> tuple:
     """
     Returns (topics: list, failed: bool). This distinction is the whole
     point — a real empty answer from Claude ([], failed=False) and Claude
-    failing after both retries ([], failed=True) used to be indistinguishable
-    to every caller, which meant a genuine "no gaps found" and "the gap
-    detector broke" rendered identically to the candidate. failed=True lets
-    callers propagate that honestly instead of quietly presenting a failure
-    as a clean result.
-    """
-    last_err = None
-    for attempt in range(2):
-        try:
-            response = client.messages.create(**create_kwargs)
-            raw = response.content[0].text.strip()
-            raw = strip_markdown_fence(raw)
-            return json.loads(raw), False
-        except Exception as e:
-            last_err = e
-            logger.warning(
-                "knowledge_graph_claude_call_failed",
-                context=context,
-                attempt=attempt + 1,
-                error=str(e),
-                error_type=type(e).__name__,
-            )
-            if attempt == 0:
-                time.sleep(1.5)
+    failing ([], failed=True) used to be indistinguishable to every caller,
+    which meant a genuine "no gaps found" and "the gap detector broke"
+    rendered identically to the candidate. failed=True lets callers
+    propagate that honestly instead of quietly presenting a failure as a
+    clean result. Any failure counts, a spent budget included: gap analysis
+    is an extra on top of a score that has already been computed.
 
-    logger.error("knowledge_graph_claude_call_all_attempts_failed", context=context, error=str(last_err))
-    return [], True
+    The system prompt (the full topic list) is identical on every call, so
+    it is marked for prompt caching.
+    """
+    try:
+        return llm.complete_json(client, feature=feature, cache_system=True, **request), False
+    except Exception as e:
+        logger.error("knowledge_graph_claude_call_failed", feature=feature, error=str(e), error_type=type(e).__name__)
+        return [], True
 
 
 _topic_names_cache = None
@@ -77,8 +64,7 @@ class KnowledgeGapGraph:
 
         failed_topics, call_failed = _call_claude_topic_list(
             self.client,
-            "extract_gaps",
-            model=CLAUDE_MODEL,
+            "gap_analysis",
             max_tokens=200,
             system=f"""Return only a JSON list of topic strings. No explanation. No markdown.
             You MUST choose only from this exact list of valid topics — do not invent new ones:
@@ -123,8 +109,7 @@ class KnowledgeGapGraph:
 
         topics, call_failed = _call_claude_topic_list(
             self.client,
-            "identify_topics_addressed",
-            model=CLAUDE_MODEL,
+            "topics_addressed",
             max_tokens=150,
             system=f"""Return only a JSON list of topic strings. No explanation. No markdown.
             You MUST choose only from this exact list of valid topics — do not invent new ones:

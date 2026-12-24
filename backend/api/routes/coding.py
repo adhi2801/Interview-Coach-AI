@@ -7,8 +7,9 @@ import structlog
 from fastapi import APIRouter, Depends, Request
 
 from api import services
-from api.deps import get_current_user_id, limiter, require_user_id
+from api.deps import account_key, get_current_user_id, limiter, require_user_id
 from api.errors import APIError
+from api.quota import charge_ai_call
 from api.schemas import HintRequest, RunCodeRequest, SubmitCodeRequest
 from database import db_session
 from models import CodingProblem, CodingSubmission, CodingTestCase, InterviewSession, User
@@ -19,7 +20,11 @@ router = APIRouter(tags=["coding"])
 
 @router.post("/coding/hint")
 @limiter.limit("15/minute")
+@limiter.limit("40/hour", key_func=account_key)
 def get_coding_hint(payload: HintRequest, request: Request, user_id: int = Depends(require_user_id)):
+    # The problem text comes from the client, so this is the route most
+    # usable as a general-purpose prompt: it is charged like any other.
+    charge_ai_call(user_id, payload.problem, payload.current_code)
     return services.coding_engine.get_hint(payload.problem, payload.current_code, payload.language)
 
 
@@ -101,6 +106,7 @@ def get_reference_solution(slug: str, user_id: int = Depends(require_user_id)):
 
 @router.post("/coding/run")
 @limiter.limit("20/minute")
+@limiter.limit("120/hour", key_func=account_key)
 def run_code(request: Request, payload: RunCodeRequest, user_id: int = Depends(require_user_id)):
     """
     'Run' button — executes against VISIBLE sample cases only. Self-check for the
@@ -133,6 +139,7 @@ def run_code(request: Request, payload: RunCodeRequest, user_id: int = Depends(r
 
 @router.post("/coding/submit")
 @limiter.limit("10/minute")
+@limiter.limit("60/hour", key_func=account_key)
 def submit_code(request: Request, payload: SubmitCodeRequest, user_id: int = Depends(require_user_id)):
     """
     'Submit' button — executes against ALL test cases (visible + hidden), grades
@@ -159,6 +166,8 @@ def submit_code(request: Request, payload: SubmitCodeRequest, user_id: int = Dep
         test_cases = [{"input": tc.input_data, "expected_output": tc.expected_output} for tc in all_cases]
         problem_id, problem_difficulty, problem_description = problem.id, problem.difficulty, problem.description
 
+    # Charged before Judge0 runs: the quality review is an AI call.
+    charge_ai_call(user_id, problem_description, payload.code)
     exec_results = services.code_executor.run_test_cases(payload.code, payload.language, test_cases)
     test_results_for_grading = [
         {"passed": r.passed, "input": r.input, "expected": r.expected, "actual": r.actual}
