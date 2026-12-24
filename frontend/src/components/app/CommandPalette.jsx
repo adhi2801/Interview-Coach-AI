@@ -3,7 +3,7 @@
 // The Ctrl/⌘+K "go to" palette. Its own chunk: App loads it the first time
 // the palette opens, so Motion is not on the critical path of any page.
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Search, LayoutGrid, Code2, LogOut, Settings as SettingsIcon, Play, Database, History } from "lucide-react";
 
@@ -11,6 +11,12 @@ function CommandPalette({ isOpen, onClose, navigate, onLogout }) {
   const [search, setSearch] = useState("");
   const [cursor, setCursor] = useState(0);
 
+  // Closing puts focus back where it was.
+  const opener = useRef(document.activeElement);
+  useEffect(() => {
+    const el = opener.current;
+    return () => { if (el?.isConnected) el.focus({ preventScroll: true }); };
+  }, []);
   useEffect(() => {
     if (isOpen) { setSearch(""); setCursor(0); }
   }, [isOpen]);
@@ -36,6 +42,7 @@ function CommandPalette({ isOpen, onClose, navigate, onLogout }) {
     if (!isOpen) return undefined;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") onClose();
+      else if (e.key === "Tab") e.preventDefault(); // the arrows move; focus stays in the box
       else if (e.key === "ArrowDown") { e.preventDefault(); setCursor((c) => (c + 1) % Math.max(1, filteredActions.length)); }
       else if (e.key === "ArrowUp") { e.preventDefault(); setCursor((c) => (c - 1 + filteredActions.length) % Math.max(1, filteredActions.length)); }
       else if (e.key === "Enter" && filteredActions[safeCursor]) { e.preventDefault(); run(filteredActions[safeCursor]); }
@@ -49,43 +56,45 @@ function CommandPalette({ isOpen, onClose, navigate, onLogout }) {
   return (
     <div className="fixed inset-0 z-9999 flex items-start justify-center pt-[14vh] px-4">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}
-        className="absolute inset-0 bg-[#04050a]/55 backdrop-blur-[3px]" onClick={onClose} />
+        className="absolute inset-0 bg-[#0d0926]/75" onClick={onClose} />
       <motion.div
         role="dialog" aria-modal="true" aria-label="Go to"
         initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.99 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="glass relative w-full max-w-lg overflow-hidden rounded-2xl"
+        className="relative w-full max-w-xl overflow-hidden rounded-xl bg-[#f4f5fb] text-[#1b1938] shadow-[0_40px_90px_-20px_rgb(4_0_30/0.9)]"
       >
-        <div className="flex items-center border-b border-white/[0.08] px-4">
-          <Search size={16} aria-hidden="true" className="mr-3 text-white/50" />
+        <div className="flex items-center border-b border-[#1b1938]/15 px-5">
+          <Search size={20} aria-hidden="true" className="mr-3 shrink-0 text-[#55537a]" />
           <input
             autoFocus
             value={search}
             onChange={(e) => { setSearch(e.target.value); setCursor(0); }}
-            placeholder="Go to…"
+            placeholder="Where to?"
+            role="combobox" aria-expanded="true" aria-controls="go-to-list"
+            aria-activedescendant={filteredActions.length ? `go-to-${safeCursor}` : undefined}
             aria-label="Search pages and actions"
-            className="w-full bg-transparent py-4 text-[16px] text-white outline-none placeholder-white/40"
+            className="w-full bg-transparent py-5 text-[20px] font-medium !shadow-none !outline-none placeholder:text-[#6b6990]"
             spellCheck={false}
           />
         </div>
-        <div className="max-h-[60vh] overflow-y-auto p-1.5" role="listbox" aria-label="Pages and actions" data-lenis-prevent>
+        <div className="max-h-[60vh] overflow-y-auto p-2" id="go-to-list" role="listbox" aria-label="Pages and actions" data-lenis-prevent>
           {filteredActions.length === 0 ? (
-            <p className="px-3 py-8 text-center text-[14px] text-white/55">Nothing matches “{search}”.</p>
+            <p className="px-3 py-8 text-center text-[16px] text-[#55537a]">Nothing called “{search}”. Try “coding” or “sessions”.</p>
           ) : (
             filteredActions.map((action, i) => {
               const selected = i === safeCursor;
               return (
-                <button key={action.label} type="button" role="option" aria-selected={selected}
+                <button key={action.label} id={`go-to-${i}`} type="button" tabIndex={-1} role="option" aria-selected={selected}
                   onMouseEnter={() => setCursor(i)} onClick={() => run(action)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] outline-none transition-colors ${selected ? (action.danger ? "bg-rose-500/10 text-rose-200" : "bg-white/[0.07] text-white") : action.danger ? "text-rose-200/80" : "text-white/75"}`}>
-                  <action.icon size={15} aria-hidden="true" className={action.danger ? "text-rose-300" : "text-white/50"} />
+                  className={`flex w-full items-center gap-3 rounded-lg px-3.5 py-3 text-left text-[17px] font-medium outline-none ${selected ? (action.danger ? "bg-[#cf1f3c] text-white" : "bg-[#1b1938] text-white") : action.danger ? "text-[#b3152f]" : ""}`}>
+                  <action.icon size={18} aria-hidden="true" className="opacity-80" />
                   {action.label}
                 </button>
               );
             })
           )}
         </div>
-        <p className="border-t border-white/[0.06] px-4 py-2 text-[12.5px] text-white/50">↑ ↓ to move, Enter to open, Esc to close</p>
+        <p className="hidden border-t border-[#1b1938]/15 px-5 py-3 text-[14px] text-[#55537a] sm:block">↑ ↓ to move, Enter to open, Esc to close</p>
       </motion.div>
     </div>
   );

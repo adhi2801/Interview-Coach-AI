@@ -10,6 +10,7 @@
 
 import { MotionConfig, motion } from "motion/react";
 import { ArrowRight, RefreshCw } from "lucide-react";
+import { MOD_KEY } from "../../lib/utils";
 import { humanize } from "../knowledge/graph";
 import { TOTAL_NODES } from "./constants";
 import MarkedScript from "./MarkedScript";
@@ -107,7 +108,7 @@ function Strongest({ best }) {
         {best.level ? `Every dimension at ${best.score.toFixed(1)}` : <>{best.label}, <span className="tabular-nums">{best.score.toFixed(1)}</span></>}
       </p>
       {!best.level && best.tiedWith.length > 0 && (
-        <p className="mt-1 text-[13px] text-ink-3">Level with {best.tiedWith.join(" and ")}.</p>
+        <p className="mt-1 text-[15px] text-[#cdc9ec]">Level with {best.tiedWith.join(" and ")}.</p>
       )}
       {!best.level && best.note && (
         <blockquote className="mt-4 max-w-[46ch]">
@@ -214,7 +215,7 @@ export default function Debrief({
                 ))}
               </div>
             )}
-            <button type="button" onClick={onFinish} className="justify-self-start text-[13.5px] text-ink-3 underline-offset-4 hover:text-ink-1 hover:underline sm:hidden">
+            <button type="button" onClick={onFinish} className="justify-self-start py-2 text-[16px] text-[#e3dffb] underline underline-offset-4 sm:hidden">
               End session
             </button>
           </div>
@@ -225,15 +226,15 @@ export default function Debrief({
       <div className="sticky bottom-0 z-20 border-t border-white/10 bg-[#120d31]">
         <div className="mx-auto flex w-full max-w-[1320px] items-center gap-2 px-4 py-3.5 sm:gap-3 sm:px-6 md:px-10">
           <button type="button" onClick={isLastNode ? onFinish : onNext}
-            className="btn-liquid debrief-cta flex flex-1 items-center justify-center sm:flex-none gap-2 px-5 py-2.5 text-[14px] font-semibold">
+            className="btn-liquid debrief-cta flex flex-1 items-center justify-center sm:flex-none gap-2 px-5 py-3 text-[16px] font-semibold">
             {next.action}
-            <kbd className="hidden rounded bg-black/10 px-1.5 py-0.5 font-mono text-[10.5px] text-black/60 sm:inline">Ctrl ↵</kbd>
+            <kbd className="hidden rounded bg-black/10 px-1.5 py-0.5 font-sans text-[14px] text-black/70 sm:inline">{MOD_KEY}+Enter</kbd>
           </button>
           <button type="button" onClick={onRetry}
-            className="flex items-center gap-2 rounded-xl border border-line-2 px-3.5 py-2.5 text-[13.5px] text-ink-1 transition-colors hover:border-ink-4 hover:bg-white/[0.05] sm:px-4 sm:text-[14px]">
+            className="flex items-center gap-2 rounded-xl border border-line-2 px-3.5 py-3 text-[15px] font-medium text-white transition-colors hover:bg-white/10 sm:px-4 sm:text-[16px]">
             <RefreshCw size={13} aria-hidden="true" /> Retry this question
           </button>
-          <button type="button" onClick={onFinish} className="ml-auto hidden px-3 py-2.5 text-[14px] text-ink-3 hover:text-ink-1 sm:block">
+          <button type="button" onClick={onFinish} className="ml-auto hidden px-3 py-3 text-[16px] text-[#cdc9ec] hover:text-white sm:block">
             End session
           </button>
         </div>

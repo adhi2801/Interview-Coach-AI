@@ -144,34 +144,38 @@ class KnowledgeGapGraph:
         return "low"
 
     def _get_prerequisites(self, db: Session, topic_id: int) -> list:
-        links = db.query(TopicPrerequisite).filter(TopicPrerequisite.topic_id == topic_id).all()
-        prereq_names = []
-        for link in links:
-            prereq_topic = db.query(Topic).filter(Topic.id == link.prerequisite_id).first()
-            if prereq_topic:
-                prereq_names.append(prereq_topic.name)
-        return prereq_names
+        rows = (db.query(Topic.name)
+                .join(TopicPrerequisite, TopicPrerequisite.prerequisite_id == Topic.id)
+                .filter(TopicPrerequisite.topic_id == topic_id)
+                .order_by(TopicPrerequisite.id))
+        return [name for (name,) in rows]
 
     def get_full_study_path(self, topic_name: str) -> list:
+        """Everything the topic rests on, each topic after what it needs, the
+        topic itself last; [] for an unknown topic. The whole graph (93 topics,
+        about as many links) is read once, not queried topic by topic."""
         db = SessionLocal()
+        try:
+            names = dict(db.query(Topic.id, Topic.name).all())
+            links = (db.query(TopicPrerequisite.topic_id, TopicPrerequisite.prerequisite_id)
+                     .order_by(TopicPrerequisite.id).all())
+        finally:
+            db.close()
+
+        needs = {}
+        for topic_id, prerequisite_id in links:
+            needs.setdefault(names.get(topic_id), []).append(names.get(prerequisite_id))
+        known = set(names.values())
         visited = set()
         path = []
 
         def visit(name):
-            if name in visited:
+            if name in visited or name not in known:
                 return
             visited.add(name)
-            topic = db.query(Topic).filter(Topic.name == name).first()
-            if not topic:
-                return
-            prereqs = self._get_prerequisites(db, topic.id)
-            for p in prereqs:
-                visit(p)
+            for need in needs.get(name, []):
+                visit(need)
             path.append(name)
 
-        try:
-            visit(topic_name.lower().replace(" ", "_"))
-        finally:
-            db.close()
-
+        visit(topic_name.lower().replace(" ", "_"))
         return path
