@@ -40,7 +40,7 @@ export default function AuthShell({ title, intro, onBackToHome, footer, children
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-[#1b1938]/35 bg-white px-3.5 py-3 text-[17px] text-[#1b1938] placeholder:text-[#77759a] focus:border-[#5a3fd6] focus:outline-none focus:ring-2 focus:ring-[#5a3fd6]/40 aria-[invalid=true]:border-[#b3202f]";
+  "w-full rounded-lg border border-[#1b1938]/55 bg-white px-3.5 py-3 text-[17px] text-[#1b1938] placeholder:text-[#77759a] focus:border-[#5a3fd6] focus:outline-none focus:ring-2 focus:ring-[#5a3fd6]/40 aria-[invalid=true]:border-[#b3202f]";
 
 export function Field({ id, label, hint, children }) {
   return (

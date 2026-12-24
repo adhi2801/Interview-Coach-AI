@@ -2,6 +2,7 @@
 // one of them — each question, how it scored and why, the answer, the gaps
 // it found, and what the live coach said while it was being written.
 
+import { useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { ArrowLeft, Search } from "lucide-react";
@@ -148,7 +149,7 @@ function SessionsList({ onSelectSession, onExit }) {
 function Replay({ sessionId, onBack }) {
   const [replay, setReplay] = useState(null);
   const [error, setError] = useState("");
-  const [index, setIndex] = useState(0);
+  const [params, setParams] = useSearchParams();
   const [studyTopic, setStudyTopic] = useState(null);
 
   const load = useCallback(() => {
@@ -159,15 +160,20 @@ function Replay({ sessionId, onBack }) {
   useEffect(load, [load]);
 
   const questions = replay?.questions || [];
+  // The open question is in the address (?q=2): a refresh stays on it, and it can be linked to.
+  const last = Math.max(0, questions.length - 1);
+  const index = Math.min(last, Math.max(0, (parseInt(params.get("q"), 10) || 1) - 1));
+  const setIndex = useCallback((i) => setParams(i > 0 ? { q: String(i + 1) } : {}, { replace: true }), [setParams]);
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.("input, textarea, select")) return;
-      if (e.key === "ArrowRight") setIndex((i) => Math.min(questions.length - 1, i + 1));
-      if (e.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
+      if (e.altKey || e.ctrlKey || e.metaKey) return; // the browser's own back and forward
+      if (e.key === "ArrowRight" && index < last) setIndex(index + 1);
+      if (e.key === "ArrowLeft" && index > 0) setIndex(index - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [questions.length]);
+  }, [index, last, setIndex]);
 
   const q = questions[index];
   const scored = questions.map((x) => overallScore(x.scores)).filter((v) => v != null);
@@ -178,7 +184,7 @@ function Replay({ sessionId, onBack }) {
       <AppHeader back={{ label: "Sessions", onClick: onBack }} />
       <Frame>
         <div className="px-5 pb-8 pt-10 md:px-8 md:pt-12">
-          <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-[16px] text-[#cdc9ec] hover:text-white">
+          <button type="button" onClick={onBack} className="hidden items-center gap-1.5 text-[16px] text-[#cdc9ec] hover:text-white lg:flex">
             <ArrowLeft size={13} aria-hidden="true" /> All sessions
           </button>
           {error ? (

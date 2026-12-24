@@ -23,10 +23,11 @@ export default function SkillShape({ dimensions, className = "" }) {
       </g>
       {dimensions.map((d, i) => {
         const [x, y] = at(i, n, R + 17);
+        // The drawing is shown at about 0.8 of its size, so 17.5 reads as 14px.
         return (
-          <text key={d.key} x={x} y={y + 4} fontSize="12.5" fill="#dcd9f5"
+          <text key={d.key} x={x} y={y + 4} fontSize="17.5" fill="#dcd9f5"
             textAnchor={Math.abs(x - C) < 12 ? "middle" : x > C ? "start" : "end"}>
-            {d.short}
+            {d.short.split(" ").map((word, line) => <tspan key={word} x={x} dy={line ? 19 : 0}>{word}</tspan>)}
           </text>
         );
       })}

@@ -37,6 +37,12 @@ test.describe("sessions and replay", () => {
     await expect(page.getByText("What the live coach said")).toBeVisible();
     expect(await axe(page)).toEqual([]);
 
+    // The address holds the open question, so a refresh stays on it.
+    await expect(page).toHaveURL(/\/replay\/9\?q=2$/);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 2 })).toContainText("three regions");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/replay.png` });
+
     await page.getByRole("button", { name: "All sessions" }).click();
     await expect(page).toHaveURL(/\/replay$/);
   });
