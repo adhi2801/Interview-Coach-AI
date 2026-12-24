@@ -20,6 +20,8 @@ class StartSessionRequest(BaseModel):
     elo: float = 1200.0
     persona: str = Field(default="standard", max_length=30)
     preview_id: Optional[str] = Field(default=None, max_length=64)
+    # Open with the landing page's own question (engines/starter.py).
+    starter: bool = False
 
 
 class SubmitAnswerRequest(BaseModel):

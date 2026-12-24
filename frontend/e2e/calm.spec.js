@@ -31,7 +31,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1536, height: 730 
     await page.mouse.wheel(0, 300);
     const demo = page.locator("#demo");
     await demo.waitFor({ state: "attached" });
-    await demo.scrollIntoViewIfNeeded();
+    await demo.getByRole("button", { name: "See an example first" }).click();
     await page.mouse.wheel(0, 300); // still gliding when Next is pressed
     const next = demo.getByRole("button", { name: "Next", exact: true });
     for (const part of ["answer", "answer", "scores", "push"]) {
