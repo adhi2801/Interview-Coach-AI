@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Checked against the code on the evening of 2026-12-24, on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 47 of 281 are done and 58 are in progress: 17% done, or 27% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 51 of 281 are done and 56 are in progress: 18% done, or 28% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -22,9 +22,9 @@ Checked against the code on the evening of 2026-12-24, on the branch `redesign/l
 | 9. Debrief | 3 | 1 | 7 |
 | 10. Coding room | 0 | 1 | 11 |
 | 11. Knowledge graph | 1 | 0 | 4 |
-| 12. Sessions and replay | 1 | 0 | 3 |
+| 12. Sessions and replay | 2 | 0 | 2 |
 | 13. Study plan | 1 | 0 | 4 |
-| 14. Settings and account | 0 | 2 | 2 |
+| 14. Settings and account | 3 | 0 | 1 |
 | 15. Global | 0 | 3 | 9 |
 | 16. AI core | 0 | 5 | 13 |
 | 17. Backend and API | 2 | 4 | 6 |
@@ -39,7 +39,7 @@ Checked against the code on the evening of 2026-12-24, on the branch `redesign/l
 | 26. New technical features | 2 | 0 | 12 |
 | 27. Coding room, new features | 0 | 0 | 14 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
-| **All** | **47** | **58** | **176** |
+| **All** | 51 | 56 | 174 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -183,7 +183,7 @@ Checked against the code on the evening of 2026-12-24, on the branch `redesign/l
 115. [x] **U** FE · Sessions list: search, filters, sort
 116. [ ] **U** FE · Replay: scrubbable timeline with transcript and scores
 117. [ ] **N** FE · Two sessions side by side
-118. [ ] **U** FE · Deep link to any question in a replay
+118. [x] **U** FE · Deep link to any question in a replay
 
 ## 13. Study plan
 119. [ ] **R** FE · Rebuilt as a calendar plan counting down to the interview date
@@ -193,10 +193,10 @@ Checked against the code on the evening of 2026-12-24, on the branch `redesign/l
 123. [x] **U** FE · Plan browser redesigned
 
 ## 14. Settings and account
-124. [~] **U** FE · Settings: sections, instant save with confirmation
-125. [~] **U** BE · Delete account end to end (export offered first), tested
+124. [x] **U** FE · Settings: sections, instant save with confirmation
+125. [x] **U** BE · Delete account end to end (export offered first), tested
 126. [ ] **N** BE · Opt-in weekly progress email and practice reminders
-127. [ ] **U** FE · Data page shows what is stored and for how long
+127. [x] **U** FE · Data page shows what is stored and for how long
 
 ## 15. Global
 128. [~] **U** FE · Ctrl+K search becomes a command palette with plain-English commands ("start a Meta system design interview")

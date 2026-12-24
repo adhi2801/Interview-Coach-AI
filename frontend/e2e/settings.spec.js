@@ -14,3 +14,10 @@ test("Download my data saves everything the account holds as one JSON file", asy
   expect(data.account.email).toBe("ada@example.com");
   expect(backend.calls.some((c) => c.path === "/user/me/export")).toBe(true);
 });
+
+test("a changed switch says it was saved, and deleting offers a copy first", async ({ page, backend: _, signedIn: __ }) => {
+  await page.goto("/settings");
+  await page.getByRole("switch", { name: "High-contrast code editor" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "download your data" })).toHaveAttribute("href", "#data");
+});

@@ -42,6 +42,7 @@ function Switch({ checked, onChange, label, description, state }) {
         <p className="text-[17px] text-[#1b1938]">{label}</p>
         <p className="mt-0.5 max-w-lg text-[15px] leading-relaxed text-[#55537a]">{description}</p>
         {state === "error" && <p role="alert" className="mt-1 text-[15px] text-[#b3202f]">Couldn't save that. Try again.</p>}
+        <p role="status" className="text-[15px] text-[#0a7547]">{state === "saved" && "Saved."}</p>
       </div>
       <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-busy={state === "saving"} onClick={onChange}
         className={`relative mt-0.5 h-8 w-14 shrink-0 rounded-full border transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#5a3fd6] ${
@@ -81,7 +82,7 @@ function Profile({ profile, onRename, onLogout }) {
               <form onSubmit={save} className="flex items-center gap-2">
                 <label className="sr-only" htmlFor="name-input">Name</label>
                 <input id="name-input" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={100}
-                  className="w-56 rounded-lg border border-[#1b1938]/35 bg-white px-3 py-1.5 text-[17px] text-[#1b1938] focus:border-[#5a3fd6]" />
+                  className="w-56 rounded-lg border border-[#1b1938]/55 bg-white px-3 py-1.5 text-[17px] text-[#1b1938] focus:border-[#5a3fd6]" />
                 <button type="submit" aria-label="Save name" disabled={state === "saving"} className="p-1.5 text-[#0a7547] hover:text-[#0a7547]"><Check size={16} /></button>
                 <button type="button" aria-label="Cancel editing name" onClick={() => setEditing(false)} className="p-1.5 text-[#55537a] hover:text-[#1b1938]"><X size={16} /></button>
               </form>
@@ -137,6 +138,9 @@ function YourData() {
         Download everything stored about you as one JSON file: your profile, every interview, answer and score, replays and
         coding submissions. Voice is never stored; each recording is turned into text on the server, and only the text is kept.
       </p>
+      <p className="mt-3 max-w-xl text-[17px] leading-relaxed text-[#1b1938]">
+        It is kept until you delete your account. A guest account is deleted 7 days after it was made.
+      </p>
       <button type="button" onClick={download} disabled={state.busy}
         className="mt-5 flex items-center gap-2 rounded-full border border-[#1b1938]/35 px-5 py-2.5 text-[16px] text-[#1b1938] hover:bg-[#1b1938]/[0.07] disabled:opacity-50">
         <Download size={14} aria-hidden="true" /> {state.busy ? "Preparing…" : "Download my data"}
@@ -164,7 +168,7 @@ function ClaimAccount({ onClaimed }) {
     }
   }
 
-  const input = "mt-1 w-full rounded-lg border border-[#1b1938]/35 bg-white px-3 py-2.5 text-[16px] text-[#1b1938] focus:border-[#5a3fd6]";
+  const input = "mt-1 w-full rounded-lg border border-[#1b1938]/55 bg-white px-3 py-2.5 text-[16px] text-[#1b1938] focus:border-[#5a3fd6]";
   return (
     <form onSubmit={claim} className="max-w-md space-y-4">
       <p className="text-[17px] leading-relaxed text-[#1b1938]">
@@ -207,6 +211,7 @@ function DeleteAccount({ onDeleted }) {
     <>
       <p className="max-w-xl text-[17px] leading-relaxed text-[#1b1938]">
         Deletes your account, every interview and coding submission, your answers and your rating history. This can't be undone.
+        If you want a copy, <a href="#data" className="font-medium underline underline-offset-4 hover:text-[#5a3fd6]">download your data</a> first.
       </p>
       {!confirming ? (
         <button type="button" onClick={() => setConfirming(true)} className="mt-5 rounded-full border border-[#b3202f]/60 px-5 py-2.5 text-[16px] text-[#b3202f] hover:bg-[#b3202f]/10">
@@ -216,7 +221,7 @@ function DeleteAccount({ onDeleted }) {
         <div className="mt-5 max-w-md">
           <label className="block text-[15px] text-[#55537a]" htmlFor="confirm-delete">Type <span className="font-mono text-[#1b1938]">delete</span> to confirm</label>
           <input id="confirm-delete" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off"
-            className="mt-1.5 w-full rounded-lg border border-[#1b1938]/35 bg-white px-3 py-2 text-[16px] text-[#1b1938] " />
+            className="mt-1.5 w-full rounded-lg border border-[#1b1938]/55 bg-white px-3 py-2 text-[16px] text-[#1b1938] " />
           {state.error && <p role="alert" className="mt-2 text-[15px] text-[#b3202f]">{state.error}</p>}
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => { setConfirming(false); setTyped(""); }} className="rounded-full border border-[#1b1938]/35 px-5 py-2.5 text-[16px] text-[#1b1938] hover:bg-[#1b1938]/[0.07]">Cancel</button>
@@ -258,7 +263,7 @@ export default function Settings({ onLogout, onGoBack, onProfileUpdate }) {
     try {
       await api.patch("/user/preferences", { key, value: next });
       updatePreferenceCache(key, next);
-      setPrefState((s) => ({ ...s, [key]: null }));
+      setPrefState((s) => ({ ...s, [key]: "saved" }));
     } catch {
       setPrefs((p) => ({ ...p, [key]: !next }));
       setPrefState((s) => ({ ...s, [key]: "error" }));

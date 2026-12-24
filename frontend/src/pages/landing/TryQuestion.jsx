@@ -58,7 +58,7 @@ export default function TryQuestion({ onAuth }) {
             onFocus={() => { loadScore(); loadResult(); }} onChange={(e) => setAnswer(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(e); }}
             placeholder="Two or three sentences is plenty." aria-describedby="try-note" aria-invalid={Boolean(state.error) || undefined}
-            className="answer-text mt-5 block w-full resize-y rounded-lg border border-[#1b1938]/45 bg-white px-4 py-3 !text-[18px] !leading-[1.6] placeholder:text-[#6b6990] focus:outline-none focus-visible:border-[#5a3fd6] focus-visible:ring-2 focus-visible:ring-[#5a3fd6]" />
+            className="answer-text mt-5 block w-full resize-y rounded-lg border border-[#1b1938]/55 bg-white px-4 py-3 !text-[18px] !leading-[1.6] placeholder:text-[#6b6990] focus:outline-none focus-visible:border-[#5a3fd6] focus-visible:ring-2 focus-visible:ring-[#5a3fd6]" />
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
             <button type="submit" aria-disabled={marking} className="min-h-12 rounded-full bg-[#1b1938] px-6 text-[16px] font-bold text-white transition-[transform,background-color] hover:bg-[#2c2960] active:scale-[0.97] aria-disabled:cursor-wait aria-disabled:opacity-80">
               {marking ? "Marking your answer…" : "Mark my answer"}

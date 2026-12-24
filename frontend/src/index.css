@@ -415,8 +415,6 @@
    opaque bar instead (fixed + backdrop-filter janks on iOS Safari). */
 /* Landing, lower half. */
 .caret { animation: rec 1s steps(2, start) infinite; }
-.hub-pulse { transform-box: fill-box; transform-origin: center; animation: hub 2.4s ease-out infinite; }
-@keyframes hub { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
 .spot-card { --sx: -400px; --sy: -400px; }
 .spot-card::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s;

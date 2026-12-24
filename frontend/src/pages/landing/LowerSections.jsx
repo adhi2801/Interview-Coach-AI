@@ -7,13 +7,13 @@
 //                small live preview of that stage of the product
 //   Graph      — topics get "diagnosed" one by one as you scroll; press one
 //                and the real graph lists what to study before it
-//   Stack      — the real architecture as a diagram whose wires draw with
-//                scroll, with requests travelling along them
+//   Stack      — the real architecture as a diagram; the visitor sends a
+//                request through and sees the path it takes
 //   BuildLog   — an incident log with a progress rail
 //   Prompts    — sample questions drifting with scroll velocity
 //   FinalCta / Footer — a closing headline and a wordmark that fills in
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import DotField from "../../components/fx/DotField";
@@ -168,12 +168,39 @@ const NODES = {
 const NW = { wide: [190, 80], tall: [140, 76] };
 const NW_SMALL = [110, 76];
 const EDGES = [
-  { from: "web", to: "api", label: "HTTPS · JSON", lane: -16, dur: 2.2 },
-  { from: "web", to: "api", label: "WebSocket · voice", lane: 16, dur: 1.6, back: true },
-  { from: "api", to: "claude", dur: 2.6 },
-  { from: "api", to: "pg", dur: 1.9 },
-  { from: "api", to: "judge", dur: 2.4 },
+  { from: "web", to: "api", label: "HTTPS · JSON", lane: -16 },
+  { from: "web", to: "api", label: "WebSocket · voice", lane: 16 },
+  { from: "api", to: "claude" },
+  { from: "api", to: "pg" },
+  { from: "api", to: "judge" },
 ];
+// What the visitor can send through the diagram: the edges it crosses, in
+// order, and back where the reply returns.
+const TRIPS = [
+  { name: "Submit an answer", legs: [[0], [2], [2, "back"], [3], [0, "back"]], says: "FastAPI sends the answer to Claude to be scored, saves the result in PostgreSQL, and the browser picks it up." },
+  { name: "Run code", legs: [[0], [4], [4, "back"], [0, "back"]], says: "Judge0 runs the code against the tests in a sandbox, and the results come back." },
+  { name: "Speak", legs: [[1], [1, "back"]], says: "The recording goes over the WebSocket. The server turns it into text and sends the text back; the audio isn't kept." },
+];
+const LEG_MS = 850;
+
+// Moves the dot of one diagram along a trip; returns a stop function.
+function travel(svg, legs) {
+  const dot = svg.querySelector("[data-dot]");
+  const wires = legs.map(([edge]) => svg.querySelector(`[data-edge="${edge}"]`));
+  let frame = 0;
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.max(0, now - start) / LEG_MS;
+    const leg = Math.floor(t);
+    if (leg >= legs.length) { dot.setAttribute("opacity", "0"); return; }
+    const along = legs[leg][1] ? 1 - (t - leg) : t - leg;
+    const { x, y } = wires[leg].getPointAtLength(along * wires[leg].getTotalLength());
+    dot.setAttribute("cx", x); dot.setAttribute("cy", y); dot.setAttribute("opacity", "1");
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return () => { cancelAnimationFrame(frame); dot.setAttribute("opacity", "0"); };
+}
 
 function box(key, mode) {
   const [x, y] = NODES[key][mode];
@@ -204,7 +231,7 @@ function edgePath(e, mode) {
 function Diagram({ mode, progress, className }) {
   const vb = mode === "wide" ? "0 0 1000 420" : "0 0 360 600";
   return (
-    <svg viewBox={vb} className={className} role="img" aria-label="Architecture: the browser talks to a FastAPI backend over HTTPS and a voice WebSocket; the backend calls Claude, PostgreSQL and Judge0.">
+    <svg data-diagram={mode} viewBox={vb} className={className} role="img" aria-label="Architecture: the browser talks to a FastAPI backend over HTTPS and a voice WebSocket; the backend calls Claude, PostgreSQL and Judge0.">
       <defs>
         <linearGradient id={`wire-${mode}`} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#a78bff" />
@@ -216,15 +243,8 @@ function Diagram({ mode, progress, className }) {
         const id = `edge-${mode}-${i}`;
         return (
           <g key={id}>
-            <path d={d} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
+            <path data-edge={i} d={d} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
             <Wire d={d} id={id} i={i} progress={progress} stroke={`url(#wire-${mode})`} />
-            {[0, 0.5].map((off) => (
-              <circle key={off} r="3.2" fill={e.back ? "#ff8a70" : "#ffe14d"}>
-                <animateMotion dur={`${e.dur}s`} begin={`${off * e.dur}s`} repeatCount="indefinite" keyPoints={e.back ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear">
-                  <mpath href={`#${id}`} />
-                </animateMotion>
-              </circle>
-            ))}
             {e.label && mode === "wide" && (
               <text x={(box(e.from, mode).x + box(e.from, mode).w + box(e.to, mode).x) / 2} y={box(e.from, mode).cy + (e.lane || 0) + (e.lane < 0 ? -10 : 20)} textAnchor="middle" className="fill-[#cdc9ec] text-[14px]">{e.label}</text>
             )}
@@ -238,7 +258,7 @@ function Diagram({ mode, progress, className }) {
         return (
           <g key={k}>
             <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="12" fill={hub ? "#5a3fd6" : "#231a55"} />
-            {hub && <rect x={b.x - 5} y={b.y - 5} width={b.w + 10} height={b.h + 10} rx="16" fill="none" stroke="rgba(167,139,255,0.45)" className="hub-pulse" />}
+            {hub && <rect x={b.x - 5} y={b.y - 5} width={b.w + 10} height={b.h + 10} rx="16" fill="none" stroke="rgba(167,139,255,0.45)" />}
             <text x={b.cx} y={b.cy - 4} textAnchor="middle" className="fill-white text-[17px] font-bold">{n.label}</text>
             <text x={b.cx} y={b.cy + 17} textAnchor="middle" className="fill-[#e3dffb] text-[13px]">
               {mode === "tall" && b.w < 130 ? n.sub.split(" · ")[0] : n.sub}
@@ -246,6 +266,7 @@ function Diagram({ mode, progress, className }) {
           </g>
         );
       })}
+      <circle data-dot r="6.5" fill="#ffe14d" opacity="0" />
     </svg>
   );
 }
@@ -258,13 +279,34 @@ function Wire({ d, id, i, progress, stroke }) {
 export function Stack() {
   const ref = useRef(null);
   const progress = useSectionProgress(ref, ["start 85%", "end 40%"]);
+  const [trip, setTrip] = useState(null);
+  const stop = useRef(null);
+  useEffect(() => () => stop.current?.(), []);
+  function send(next) {
+    stop.current?.();
+    setTrip(next);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; // the sentence says it all
+    const shown = [...ref.current.querySelectorAll("svg[data-diagram]")].find((svg) => svg.getBoundingClientRect().width > 0);
+    if (shown) stop.current = travel(shown, next.legs);
+  }
   return (
     <>
       <Band id="stack" tone="film">
-        <div ref={ref} className={cn(WIDE, "py-14 md:py-20")}>
-          <Diagram mode="wide" progress={progress} className="hidden w-full md:block" />
-          <Diagram mode="tall" progress={progress} className="mx-auto block w-full max-w-[420px] md:hidden" />
-          <p className="mt-4 text-center text-[16px] text-[#cdc9ec]">These are the real request paths. The moving dots are only an illustration.</p>
+        <div ref={ref} className={cn(WIDE, "py-10 md:py-12")}>
+          <div className="text-center">
+            <p className="text-[16px] text-[#cdc9ec]">These are the real request paths. Send something through to see which one it takes.</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+              {TRIPS.map((t) => (
+                <button key={t.name} type="button" onClick={() => send(t)} aria-pressed={trip === t}
+                  className={cn("min-h-11 rounded-full px-5 text-[16px] font-semibold transition-colors", trip === t ? "bg-[#f4f5fb] text-[#1b1938]" : "bg-white/10 text-white hover:bg-white/20")}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+            <p role="status" className="mx-auto mt-4 min-h-[3.4em] max-w-[62ch] text-balance text-[17px] leading-relaxed text-white">{trip?.says}</p>
+          </div>
+          <Diagram mode="wide" progress={progress} className="mt-4 hidden max-h-[calc(100svh-18.5rem)] min-h-[20rem] w-full md:block" />
+          <Diagram mode="tall" progress={progress} className="mx-auto mt-4 block w-full max-w-[420px] md:hidden" />
         </div>
       </Band>
       <Band tone="paper">

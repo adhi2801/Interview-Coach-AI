@@ -95,3 +95,20 @@ test("while an answer is scored, the room says how far it is", async ({ page, ba
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/room-scoring.png` });
   await expect(page.getByRole("button", { name: /Submit answer/ })).toHaveCount(0, { timeout: 10000 });
 });
+
+test("the architecture diagram is still until the visitor sends something through", async ({ page, backend: _ }) => {
+  await page.goto("/about");
+  const dot = page.locator("svg[data-diagram=wide] [data-dot]");
+  await expect(dot).toHaveAttribute("opacity", "0");
+  await expect(page.locator("animateMotion")).toHaveCount(0);
+  // On a laptop the button and the whole diagram are on screen together.
+  await page.setViewportSize({ width: 1536, height: 730 });
+  await page.getByText("These are the real request paths.").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 84));
+  await page.getByRole("button", { name: "Run code" }).click();
+  await expect(page.locator("svg[data-diagram=wide]")).toBeInViewport({ ratio: 0.99 });
+  await expect(page.getByRole("button", { name: "Run code" })).toBeInViewport();
+  await expect(dot).toHaveAttribute("opacity", "1");
+  await expect(page.getByRole("status").filter({ hasText: "Judge0 runs the code" })).toBeVisible();
+  if (process.env.SHOTS) { await page.waitForTimeout(1300); await page.screenshot({ path: `${process.env.SHOTS}/about.png` }); }
+  await expect(dot).toHaveAttribute("opacity", "0", { timeout: 8000 }); // it stops by itself
+});
