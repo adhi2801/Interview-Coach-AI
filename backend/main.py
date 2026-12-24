@@ -46,12 +46,13 @@ logger = structlog.get_logger()
 logging.basicConfig(level=logging.INFO)
 install_stdlib_redaction()
 
+import ai_calls  # noqa: E402
 from api import services  # noqa: E402  (engines log on import; configure logging first)
 from api.deps import limiter  # noqa: E402
 from api.errors import register_error_handlers  # noqa: E402
 from api.middleware import BodySizeLimitMiddleware, RequestContextMiddleware  # noqa: E402
 from api.session_cookie import ALLOWED_ORIGIN_REGEX, ALLOWED_ORIGINS  # noqa: E402
-from api.routes import auth, coaching, coding, interview, meta, replay, user  # noqa: E402
+from api.routes import admin, auth, coaching, coding, interview, meta, replay, user  # noqa: E402
 
 
 def _warm_in_background(name: str, load) -> None:
@@ -64,6 +65,13 @@ def _warm_in_background(name: str, load) -> None:
     threading.Thread(target=run, name=f"warm-{name}", daemon=True).start()
 
 
+def _delete_old_ai_calls() -> None:
+    try:
+        ai_calls.delete_old()
+    except Exception as e:  # housekeeping; the next start tries again
+        logger.warning("ai_calls_cleanup_failed", error_type=type(e).__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("application_started", note="schema managed by Alembic migrations")
@@ -74,6 +82,7 @@ async def lifespan(app: FastAPI):
     _warm_in_background("embeddings", services.difficulty_engine.vector_store.warm_up)
     if os.getenv("WHISPER_PRELOAD", "").lower() in ("1", "true", "yes"):
         _warm_in_background("whisper", services.transcriber.warm_up)
+    threading.Thread(target=_delete_old_ai_calls, name="delete-old-ai-calls", daemon=True).start()
     yield
     services.code_executor.close()
 
@@ -100,5 +109,5 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 # Added last = outermost: the request id is bound before anything else runs.
 app.add_middleware(RequestContextMiddleware)
 
-for module in (meta, auth, interview, replay, user, coding, coaching):
+for module in (meta, auth, interview, replay, user, coding, coaching, admin):
     app.include_router(module.router)

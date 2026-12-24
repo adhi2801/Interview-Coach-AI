@@ -10,7 +10,8 @@
 #   - a circuit breaker, so a provider that keeps failing is left alone for a
 #     while instead of costing everyone a timeout (circuit_breaker.py);
 #   - one structured log event per call (llm_call) with feature, model,
-#     latency, tokens, cost, attempts and outcome.
+#     latency, tokens, cost, attempts and outcome, also kept as a row for the
+#     admin report (ai_calls.py).
 
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ import anthropic
 import structlog
 
 import ai_budget
+import ai_calls
 import circuit_breaker
 from ai_budget import AIBudgetExceeded, BudgetedClient, SpendLedger, call_cost_usd
 from circuit_breaker import CircuitOpen
@@ -161,7 +163,8 @@ def _outcome(exc: BaseException) -> str:
 
 @contextmanager
 def _observed(tally: _Tally) -> Iterator[None]:
-    """Emits exactly one llm_call event when the call ends, however it ends."""
+    """Emits exactly one llm_call event, and stores one ai_calls row, when the
+    call ends, however it ends."""
     outcome, error_type = "ok", None
     try:
         yield
@@ -191,6 +194,7 @@ def _observed(tally: _Tally) -> Iterator[None]:
             cost_usd=round(tally.cost_usd, 6),
             spent_today_usd=tally.spent_today_usd,
         )
+        ai_calls.record(**shared, cost_usd=tally.cost_usd)
 
 
 def ledger_for(client: Any) -> SpendLedger:

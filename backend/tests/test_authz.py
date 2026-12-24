@@ -30,6 +30,7 @@ MARKER = "ADA-PRIVATE-7f3c"
 # public: no user data. self: acts on the caller's own account only, takes no
 # foreign id. owner: takes an id of a user-owned row; tested one by one below.
 ROUTE_POLICY = {
+    ("GET", "/admin/ai-usage"): "admin",  # ADMIN_USER_IDS only: tests/test_ai_calls.py
     ("GET", "/"): "public",
     ("GET", "/health"): "public",
     ("GET", "/companies"): "public",
