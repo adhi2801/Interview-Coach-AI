@@ -408,8 +408,6 @@
 }
 
 /* Feature-tab progress rail. */
-.tab-progress { transform: scaleX(0); animation: tab-progress linear forwards; }
-@keyframes tab-progress { to { transform: scaleX(1); } }
 
 /* The one live-blur surface on the landing page. Touch devices get an
    opaque bar instead (fixed + backdrop-filter janks on iOS Safari). */
@@ -443,7 +441,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .voice-bar { animation: none; transform: scaleY(0.5); }
-  .tab-progress { animation: none; transform: scaleX(1); }
 }
 
 /* Knowledge map ------------------------------------------------------- */

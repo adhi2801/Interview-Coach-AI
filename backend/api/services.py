@@ -15,6 +15,7 @@ from engines.company_dna import CompanyDNAEngine
 from engines.knowledge_graph import KnowledgeGapGraph
 from engines.marking import AnswerMarker
 from engines.peer_comparison import PeerComparisonEngine
+from engines.pushback import PushbackInterviewer
 from engines.replay_system import ReplaySystem
 from engines.scoring import MultiDimensionalScorer
 from engines.transcriber import Transcriber
@@ -35,6 +36,7 @@ company_engine = CompanyDNAEngine()
 gap_engine = KnowledgeGapGraph()
 peer_engine = PeerComparisonEngine()
 replay_system = ReplaySystem()
+pushback = PushbackInterviewer()
 coding_engine = CodingEngine()
 code_executor = CodeExecutor()
 transcriber = Transcriber()

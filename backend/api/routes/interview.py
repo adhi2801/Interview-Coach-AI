@@ -20,7 +20,7 @@ from api.deps import account_key, limiter, require_user_id
 from api.errors import APIError
 from api.idempotency import Attempt, once
 from api.quota import charge_ai_call, charged_ai_call
-from api.schemas import FeedbackRatingRequest, StartSessionRequest, SubmitAnswerRequest
+from api.schemas import FeedbackRatingRequest, PushbackRequest, StartSessionRequest, SubmitAnswerRequest
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
 from engines.scoring import ScoringRefused
@@ -87,6 +87,17 @@ def _take_preview(user_id: int, preview_id: str | None) -> dict | None:
         logger.warning("preview_not_read", error_type=type(e).__name__)
         return None
     return json_module.loads(cached) if cached else None
+
+
+@router.post("/landing/pushback")
+@limiter.limit("10/minute")
+@limiter.limit("30/hour", key_func=account_key)
+def landing_pushback(payload: PushbackRequest, request: Request, user_id: int = Depends(require_user_id)):
+    """The landing page's interviewer answers what a visitor typed. Needs a
+    guest account, so the daily allowance and the caps on new guests hold."""
+    earlier = [(turn.said, turn.back) for turn in payload.earlier]
+    with charged_ai_call(user_id, payload.answer, *(text for turn in earlier for text in turn)):
+        return services.pushback.reply(payload.company, payload.answer, earlier)
 
 
 @router.post("/session/start")

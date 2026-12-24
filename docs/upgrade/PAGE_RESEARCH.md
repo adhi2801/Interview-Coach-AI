@@ -108,3 +108,9 @@ thinking aloud would tell us more than another round of reading.
 - One study found that visible timers lowered children's anticipatory anxiety ([PMC12731990](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12731990/)). No evidence on adults was found, so keeping the time left on screen is a judgement.
 - Evidence on watching your own performance under pressure is mixed. The rating and the live confidence number were removed from the answering screen as a judgement; coaching can be hidden.
 - While an answer is scored, the page names the real stage it is at. It never shows an invented percentage.
+
+## Landing features: working panels, not slides (2026-12-24)
+
+- User feedback: the section "looks like ppt". Causes found in the code: tabs changed by themselves every 7 s, each tab was a title, a paragraph and ticked bullets beside a demo, and the interviewer only took prepared answers.
+- Now nothing changes by itself. Each panel is the product at full width, and it fits a 730 px high laptop screen (tested).
+- The interviewer reads the visitor's own words through `/landing/pushback`: fixed questions, 800 characters, three rounds, the guest allowance. If the AI can't be reached, a suggestion gets a prepared reply and the page says so.

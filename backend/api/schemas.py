@@ -24,6 +24,17 @@ class StartSessionRequest(BaseModel):
     starter: bool = False
 
 
+class PushbackTurn(BaseModel):
+    said: str = Field(min_length=1, max_length=800)
+    back: str = Field(min_length=1, max_length=400)
+
+
+class PushbackRequest(BaseModel):
+    company: Literal["google", "meta", "amazon", "microsoft", "apple", "netflix", "startup"]
+    answer: str = Field(min_length=1, max_length=800)
+    earlier: list[PushbackTurn] = Field(default=[], max_length=2)
+
+
 class SubmitAnswerRequest(BaseModel):
     session_id: int
     question: str = Field(min_length=1, max_length=5000)
