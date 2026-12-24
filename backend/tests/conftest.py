@@ -10,6 +10,9 @@ import os
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-long-enough-for-hs256"
 os.environ["ANTHROPIC_API_KEY"] = "test-key-never-sent"
+# A test whose fake client is not actually wired in must fail on a closed
+# local port, not reach api.anthropic.com.
+os.environ["ANTHROPIC_BASE_URL"] = "http://127.0.0.1:9"
 os.environ["REDIS_URL"] = ""
 os.environ["SENTRY_DSN"] = ""
 os.environ["JUDGE0_API_KEY"] = ""

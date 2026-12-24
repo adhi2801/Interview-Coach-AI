@@ -47,6 +47,25 @@ def is_forged_write(request: Request) -> bool:
     return request.method in _UNSAFE_METHODS and not is_allowed_origin(request.headers.get("origin"))
 
 
+def reject_cross_site_auth(request: Request) -> None:
+    """Router dependency for the auth routes, which set or clear the cookie
+    without needing one (login, signup, guest, reset, logout).
+
+    - A browser always sends Origin on these POSTs; one from another site
+      is refused, which stops login CSRF (signing the victim into the
+      attacker's account) and cross-site logout even if CORS or the proxy
+      were ever loosened.
+    - Cookie mode with no Origin at all is refused too: only the web app
+      asks for a cookie, and it always runs in a browser.
+    Scripts and tests that send neither keep working with bearer tokens."""
+    if request.method not in _UNSAFE_METHODS:
+        return
+    origin = request.headers.get("origin")
+    if (origin is not None or wants_cookie(request)) and not is_allowed_origin(origin):
+        from api.errors import APIError  # local import: api.errors imports this module
+        raise APIError(403, "This request didn't come from the InterviewCoach app.")
+
+
 def _secure(request: Request) -> bool:
     # Plain http only for local development; everywhere else (Railway sees
     # https through its proxy) the cookie never travels unencrypted.

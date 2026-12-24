@@ -20,6 +20,7 @@ import main
 from api import services
 from auth import create_ws_ticket
 from code_executor import TestCaseResult as ExecResult  # aliased so pytest does not try to collect it
+from login_throttle import LoginThrottle
 from models import (
     Answer, Base, CodingProblem, CodingSubmission, CodingTestCase, InterviewSession, ReplayManifest,
     ScoringJob, User,
@@ -43,6 +44,8 @@ def db_factory(monkeypatch):
     # it reaches the routers, replay system, and peer engine at once.
     database.SessionLocal.configure(bind=engine)
     monkeypatch.setattr(services, "redis_client", None)
+    monkeypatch.setattr(services, "login_throttle", LoginThrottle())  # no failures carried between tests
+    monkeypatch.setattr(services, "_local_budget", {})  # nor AI allowance spent
     monkeypatch.setattr(main.limiter, "enabled", False)
 
     # Every paid / networked dependency is stubbed.

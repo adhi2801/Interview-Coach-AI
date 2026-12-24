@@ -5,9 +5,10 @@
 
 import hashlib
 import os
+import secrets
 import bcrypt
 from datetime import datetime, timedelta, timezone
-from jose import JWTError, jwt
+import jwt
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -59,7 +60,9 @@ def validate_password_strength(password: str) -> str | None:
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
+    # jti names this one token, so logging out on one device can revoke it
+    # alone (api.deps checks the revoked_tokens table).
+    to_encode.update({"exp": expire, "jti": secrets.token_urlsafe(16)})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -67,14 +70,14 @@ def access_token_expires_at(token: str) -> str:
     """When a token this service just issued stops working, as ISO 8601 UTC.
     Lets a client that can't read the token (it's in an HttpOnly cookie)
     know when to renew it."""
-    exp = jwt.get_unverified_claims(token)["exp"]
+    exp = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])["exp"]
     return datetime.fromtimestamp(exp, timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def decode_access_token(token: str) -> dict | None:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
     # A WebSocket ticket is signed with the same key but must never work
     # as a bearer token for the HTTP API.
@@ -123,7 +126,7 @@ def read_reset_token(token: str) -> dict | None:
     caller still checks the fingerprint against the account."""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
     return payload if payload.get("scope") == "reset" and payload.get("user_id") else None
 
@@ -137,7 +140,7 @@ def decode_ws_ticket(ticket: str, session_id: int) -> int | None:
     ticket for exactly this session; otherwise None."""
     try:
         payload = jwt.decode(ticket, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
     if payload.get("scope") != "ws" or payload.get("session_id") != session_id:
         return None

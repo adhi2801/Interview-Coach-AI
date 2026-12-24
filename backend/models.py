@@ -201,3 +201,12 @@ class QuestionEmbedding(Base):
     topics = Column(JSON)      # list of strings
     companies = Column(JSON)   # list of strings
     embedding = Column(JSON, nullable=False)  # list of 384 floats from all-MiniLM-L6-v2
+
+class RevokedToken(Base):
+    """A single login token signed out before its expiry (logout on one
+    device). Kept only until the token would have expired anyway; whole-
+    account revocation uses users.token_version instead."""
+    __tablename__ = "revoked_tokens"
+
+    jti = Column(String(64), primary_key=True)
+    expires_at = Column(DateTime, nullable=False, index=True)

@@ -29,5 +29,6 @@ USER app
 # --proxy-headers + --forwarded-allow-ips: Railway terminates TLS at a proxy,
 # so without these every request appears to come from the proxy's IP — and
 # the per-IP rate limiter would lump ALL users into one shared bucket.
+# --ws-max-size: one coaching recording is at most 5 MiB (the default is 16).
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed_verified_problems all && uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed_verified_problems all && uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*' --ws-max-size 6291456"]

@@ -1,6 +1,5 @@
-import json
-import time
-from llm import CLAUDE_MODEL, make_client, strip_markdown_fence
+import llm
+from llm import make_client
 from dotenv import load_dotenv
 from rag.vector_store import QuestionVectorStore
 from database import SessionLocal
@@ -56,32 +55,16 @@ ROLE_ELO_BANDS = {
 }
 
 
-def _parse_json_response(raw: str) -> dict:
-    """Claude sometimes wraps JSON in ```json fences despite instructions. Strip defensively."""
-    clean = strip_markdown_fence(raw.strip())
-    return json.loads(clean)
-
-
 class AdaptiveDifficultyEngine:
     def __init__(self):
         self.client = make_client()
         self.vector_store = QuestionVectorStore()
 
-    def _call_claude_json(self, **create_kwargs) -> dict:
-        # Same retry+backoff pattern as scoring.py/coding_engine.py — the
-        # previous version here retried twice with zero delay between
-        # attempts, which is the worst way to handle a transient rate-limit
-        # error (you hit the same limit again immediately).
-        last_err = None
-        for attempt in range(2):
-            try:
-                response = self.client.messages.create(**create_kwargs)
-                return _parse_json_response(response.content[0].text)
-            except Exception as e:
-                last_err = e
-                if attempt == 0:
-                    time.sleep(1.5)
-        raise last_err
+    def _generate(self, feature: str, *required_keys: str, **request) -> dict:
+        # The JSON shape is asked for in each prompt, not enforced; a reply
+        # that is not a JSON object (with any key read unguarded below) is
+        # rejected and asked for once more.
+        return llm.complete_json(self.client, feature=feature, validate=llm.require_keys(*required_keys), **request)
 
     def select_question(self, elo: float, company: str, role: str, failed_topic: str = None,
                          persona: str = "standard") -> dict:
@@ -136,8 +119,8 @@ class AdaptiveDifficultyEngine:
 
         persona_instruction = PERSONA_INSTRUCTIONS.get(persona, "")
 
-        parsed = self._call_claude_json(
-            model=CLAUDE_MODEL,
+        parsed = self._generate(
+            "question_followup",
             max_tokens=400,
             system=f"""You are a senior {company} interviewer hiring for a {role} position. The candidate just answered a question.
             Your job is to push back with a harder follow-up constraint that stays relevant to what a {role} actually works on.
@@ -186,8 +169,8 @@ class AdaptiveDifficultyEngine:
         target = prereq_name if prereq_name else failed_topic
         persona_instruction = PERSONA_INSTRUCTIONS.get(persona, "")
 
-        parsed = self._call_claude_json(
-            model=CLAUDE_MODEL,
+        parsed = self._generate(
+            "question_prerequisite", "question",
             max_tokens=400,
             system=f"""You are a {company} interviewer. The candidate just failed a question on {failed_topic}.
             Generate a real-world scenario question that tests their foundational understanding of {target}.
@@ -251,8 +234,8 @@ class AdaptiveDifficultyEngine:
             messages = [{"role": "user", "content":
                 f"Base question: {base_question}\n\nMutation instruction: {mutation}\n\n{DIFFICULTY_SCOPE}\n\nRewrite this as a scenario-based question specifically tailored for a {role} candidate — the scenario, constraints, and ask should reflect problems a {role} would realistically face in that role, not a generic backend/systems question.\n\n{json_instruction}"}]
 
-        parsed = self._call_claude_json(
-            model=CLAUDE_MODEL,
+        parsed = self._generate(
+            "question_generate",
             max_tokens=500,
             system=f"You are a {company} interviewer hiring for a {role} position. Generate or mutate interview questions into scenario-based, trade-off testing questions that are realistic and specific to what a {role} actually works on. No markdown, no asterisks. {persona_instruction}",
             messages=messages
