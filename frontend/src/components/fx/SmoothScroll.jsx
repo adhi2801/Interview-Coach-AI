@@ -20,15 +20,30 @@ export function getLenis() {
 }
 
 // Smoothly scroll to an element or selector, falling back to native scrolling.
-export function scrollToTarget(target, { offset = -88 } = {}) {
+// The header is cleared by the target's own scroll-margin-top (scroll-mt-*).
+export function scrollToTarget(target) {
   const el = typeof target === "string" ? document.querySelector(target) : target;
   if (!el) return;
-  if (activeLenis) {
-    activeLenis.scrollTo(el, { offset, duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) });
-  } else {
-    const top = el.getBoundingClientRect().top + window.scrollY + offset;
-    window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  if (!activeLenis) {
+    el.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    return;
   }
+  const lenis = activeLenis;
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  // Fonts or a late section can move the target during the trip: look again on
+  // arrival, and correct once if it is no longer where we aimed.
+  const settle = () => {
+    if (Math.abs(el.getBoundingClientRect().top - margin) > 4) lenis.scrollTo(el, { duration: 0.4 });
+  };
+  lenis.scrollTo(el, { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4), onComplete: settle });
+}
+
+// Smoothly scroll by an amount. Goes through Lenis when it is running: a native
+// scroll would fight a wheel movement that hasn't settled yet, and lose.
+export function scrollByAmount(by) {
+  const top = window.scrollY + by;
+  if (activeLenis) activeLenis.scrollTo(top, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  else window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
 }
 
 // Scroll-triggered animations cache their start/end positions. Anything that

@@ -139,7 +139,7 @@ export default function FeatureTabs() {
           >
             <div className="flex flex-col justify-between p-6 sm:p-9 lg:p-12">
               <div>
-                <h3 className="text-balance font-headline text-[38px] font-extrabold leading-[0.98] tracking-[-0.035em] text-white sm:text-[52px]">{tab.title}</h3>
+                <h3 className="text-balance font-headline text-[38px] font-extrabold leading-[0.98] tracking-[-0.035em] text-white sm:text-[46px]">{tab.title}</h3>
                 <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-white/90 sm:text-[19px]">{tab.body}</p>
               </div>
               <ul className="mt-8 grid gap-2 text-[16px] font-medium text-white">

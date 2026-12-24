@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "./fixtures";
+import { expect, test, settled } from "./fixtures";
 
 test.describe("overview, three weeks in", () => {
   test.use({ history: "rich", reducedMotion: "reduce" });
@@ -31,6 +31,7 @@ test.describe("overview, three weeks in", () => {
 
   test("meets WCAG 2 A/AA", async ({ page }) => {
     await page.waitForTimeout(800);
+    await settled(page);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });

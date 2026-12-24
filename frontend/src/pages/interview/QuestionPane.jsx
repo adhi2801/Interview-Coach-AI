@@ -11,27 +11,27 @@ export default function QuestionPane({
       className="shrink-0 overflow-y-auto lg:max-h-[44%]">
       <div className={`grid gap-x-12 gap-y-6 ${hasConstraints ? "xl:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
         <div className="min-w-0">
-          <h3 className="text-[15px] font-medium text-[#cdc9ec]">
+          <p className="text-[15px] font-medium text-[#cdc9ec]">
             {formatCategory(category)}<span className="sr-only"> question</span>
-          </h3>
+          </p>
           {scenario ? (
             <>
               <p className="mt-2 max-w-[74ch] text-pretty text-[16px] leading-relaxed text-[#e3dffb] md:text-[17px]">{scenario}</p>
               {ask && (
                 <div className="mt-4">
-                  <h4 className="text-[15px] font-medium" style={{ color: "color-mix(in oklab, var(--accent) 60%, white)" }}>{personaMeta.askLabel}</h4>
-                  <p className="mt-1 max-w-[38ch] text-pretty font-headline text-[25px] font-bold leading-[1.14] tracking-[-0.025em] text-white md:text-[32px]">{ask}</p>
+                  <p className="text-[15px] font-medium" style={{ color: "color-mix(in oklab, var(--accent) 60%, white)" }}>{personaMeta.askLabel}</p>
+                  <h1 className="mt-1 max-w-[38ch] text-pretty font-headline text-[25px] font-bold leading-[1.14] tracking-[-0.025em] text-white md:text-[32px]">{ask}</h1>
                 </div>
               )}
             </>
           ) : (
-            <p className="mt-2 max-w-[38ch] text-pretty font-headline text-[25px] font-bold leading-[1.14] tracking-[-0.025em] text-white md:text-[32px]">{question}</p>
+            <h1 className="mt-2 max-w-[38ch] text-pretty font-headline text-[25px] font-bold leading-[1.14] tracking-[-0.025em] text-white md:text-[32px]">{question}</h1>
           )}
         </div>
 
         {hasConstraints && (
           <div className="xl:border-l xl:border-white/20 xl:pl-6">
-            <h4 className="text-[15px] font-medium text-[#cdc9ec]">Constraints</h4>
+            <h2 className="text-[15px] font-medium text-[#cdc9ec]">Constraints</h2>
             <ul className="mt-2 grid gap-2.5">
               {constraints.map((c, i) => (
                 <li key={i} className="text-[16px] font-medium leading-snug text-white">{c}</li>

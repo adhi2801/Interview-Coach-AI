@@ -21,6 +21,7 @@ from api.schemas import FeedbackRatingRequest, StartSessionRequest, SubmitAnswer
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
 from engines.scoring import ScoringRefused
+from engines.starter import STARTER_QUESTION
 from models import Answer, InterviewSession, ScoringJob, User
 from timeutil import utcnow
 
@@ -93,6 +94,8 @@ def start_session(payload: StartSessionRequest, request: Request, user_id: int =
     with once(request, user_id, payload) as attempt:
         if attempt.replay:
             return attempt.replay
+        if payload.starter:  # written by hand: no AI call, nothing charged
+            return _start_session(payload, user_id, attempt)
         with charged_ai_call(user_id, payload.company, payload.role):
             return _start_session(payload, user_id, attempt)
 
@@ -108,8 +111,10 @@ def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt)
 
     # The slow AI work comes before the first write, so a failure here leaves
     # no empty session behind and no database connection is held meanwhile.
-    question_data = _take_preview(user_id, payload.preview_id) or services.difficulty_engine.select_question(
-        elo=real_elo, company=payload.company, role=payload.role, persona=payload.persona
+    question_data = STARTER_QUESTION if payload.starter else (
+        _take_preview(user_id, payload.preview_id) or services.difficulty_engine.select_question(
+            elo=real_elo, company=payload.company, role=payload.role, persona=payload.persona
+        )
     )
     response = {
         "question": question_data["question"],
