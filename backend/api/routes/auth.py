@@ -2,12 +2,14 @@
 # Signup, login, token renewal, password change and reset, and signing out
 # (this device or everywhere).
 
+import hashlib
 import os
 import secrets
 import uuid
 
 import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from limits import parse as parse_limit
 
 import mailer
 from api import services
@@ -55,7 +57,7 @@ def _auth_response(user: User, request: Request, response: Response) -> dict:
 
 
 @router.post("/auth/signup")
-@limiter.limit("5/minute")
+@limiter.limit("5/minute;20/day")
 def signup(payload: SignupRequest, request: Request, response: Response):
     # Normalize email casing so "User@Example.com" and "user@example.com"
     # are always treated as the same account, both here and at login.
@@ -92,7 +94,7 @@ GUEST_EMAIL_DOMAIN = "guest.invalid"  # RFC 2606: can never be a real mailbox
 
 
 @router.post("/auth/guest")
-@limiter.limit("3/hour")
+@limiter.limit("3/hour;10/day")
 def start_guest(request: Request, response: Response):
     """Try the app without signing up: a throwaway account with no email or
     usable password, a smaller daily AI allowance, and deletion after
@@ -150,7 +152,7 @@ def _locked_out(retry_after: int) -> APIError:
 
 
 @router.post("/auth/login")
-@limiter.limit("5/minute")
+@limiter.limit("5/minute;100/hour")
 def login(payload: LoginRequest, request: Request, response: Response):
     email = payload.email.strip().lower()
 
@@ -207,16 +209,31 @@ def _send_reset_email(email: str, link: str) -> None:
         logger.warning("password_reset_link_for_local_dev", link=link)
 
 
+# Reset emails one address can receive, whoever asks: stops the form being
+# used to flood someone's inbox from many IPs.
+RESET_EMAILS_PER_ADDRESS = parse_limit("3/hour")
+
+
+def _may_mail(email: str) -> bool:
+    if not limiter.enabled:
+        return True
+    digest = hashlib.sha256(email.encode()).hexdigest()[:32]
+    return limiter.limiter.hit(RESET_EMAILS_PER_ADDRESS, "reset_mail", digest)
+
+
 @router.post("/auth/forgot-password")
-@limiter.limit("3/minute")
+@limiter.limit("3/minute;10/hour")
 def forgot_password(payload: ForgotPasswordRequest, request: Request, background: BackgroundTasks):
     """Emails a reset link. Replies the same way whether or not the email
-    has an account, and sends after replying, so neither the answer nor
-    its timing reveals who is registered."""
+    has an account (and whether or not its hourly cap is used up), and sends
+    after replying, so neither the answer nor its timing reveals who is
+    registered."""
     email = payload.email.strip().lower()
     with db_session() as db:
         user = db.query(User).filter(User.email == email).first()
-        if user:
+        if user and not _may_mail(email):
+            logger.warning("password_reset_mail_capped", user_id=user.id)
+        elif user:
             token = create_reset_token(user.id, user.hashed_password)
             base = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
             background.add_task(_send_reset_email, user.email, f"{base}/reset-password#token={token}")
@@ -225,7 +242,7 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, background
 
 
 @router.post("/auth/reset-password")
-@limiter.limit("5/minute")
+@limiter.limit("5/minute;20/hour")
 def reset_password(payload: ResetPasswordRequest, request: Request, response: Response):
     """Sets a new password from a reset link, signs out every device and
     logs this one in."""
