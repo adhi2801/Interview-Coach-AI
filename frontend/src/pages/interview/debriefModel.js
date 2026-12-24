@@ -14,6 +14,7 @@ export function gradingFlags(scores) {
 
 export function verdictFor(overall, flagged) {
   if (flagged) return "Not graded on its content.";
+  if (overall == null) return "This answer wasn't scored.";
   if (overall >= 7) return "A strong answer.";
   if (overall >= 5) return "Close. Another pass will help.";
   return "This one needs work.";
