@@ -9,7 +9,8 @@
 // Performance: the window re-renders only when `p` changes (the demo
 // section quantises it). Marks switch on at thresholds (one paint each, not
 // a paint per frame); everything that moves continuously is transform or
-// opacity. Every number is illustrative and labelled "Example session".
+// opacity. Text not yet said is laid out but invisible, so the window has one
+// height from start to end and nothing below it moves. Every number is illustrative and labelled "Example session".
 
 import React from "react";
 import { Mic, TrendingUp } from "lucide-react";
@@ -24,7 +25,7 @@ const SCENARIO = {
   ask: "How do the regions share what each customer has used, and how wrong can a limit be while they disagree?",
   // The answer in parts so the pen can mark exact phrases.
   answer: [
-    ["I'd keep a token bucket per customer in Redis inside each region, so the check never leaves the region. Each region owns a ", null],
+    ["So, um, I'd keep a token bucket per customer in Redis inside each region, so the check never leaves the region. Each region owns a ", null],
     ["fixed share", "query"],
     [" of the quota and they rebalance every few seconds, so ", null],
     ["a customer can overshoot by at most one rebalance window", "good"],
@@ -73,6 +74,15 @@ export function stepFor(p) {
   return s;
 }
 
+// Zero width, so it never pushes a word onto the next line.
+function Caret({ className }) {
+  return <span aria-hidden="true" className="relative inline-block h-[0.9em] w-0"><span className={cn("absolute left-px top-[2px] h-full w-[2px]", className)} /></span>;
+}
+
+function Unsaid({ children }) {
+  return children ? <span className="invisible">{children}</span> : null;
+}
+
 function Orb({ on }) {
   return <span aria-hidden="true" className={cn("voice-orb shrink-0 scale-75 transition-opacity duration-500", on ? "opacity-100" : "orb-quiet opacity-50")} />;
 }
@@ -98,7 +108,7 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
   const listening = aT > 0 && aT < 0.3;
   const transcribing = aT >= 0.3 && aT < 1;
   const wpm = aT >= 1 ? 142 : 0;
-  const fillers = aT >= 1 ? 2 : 0;
+  const fillers = aT >= 1 ? 1 : 0; // the "um"
   const markOn = { query: mT > 0.05, good: mT > 0.35, wrong: mT > 0.65 };
   const overall = scenario.scores.reduce((s, [, v]) => s + v, 0) / scenario.scores.length;
   const elo = Math.round(scenario.eloBefore + (scenario.eloAfter - scenario.eloBefore) * pT);
@@ -106,11 +116,11 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
   // The answer, cut to what has been "spoken", with marks on their phrases.
   let left = shown;
   const answerParts = scenario.answer.map(([text, mark], i) => {
-    if (left <= 0) return null;
-    const t = text.slice(0, left);
+    const cut = Math.max(0, Math.min(text.length, left));
     left -= text.length;
-    if (!mark) return <span key={i}>{t}</span>;
-    return <mark key={i} className={cn("bg-transparent text-inherit", markOn[mark] && `mark mark-${mark}`)}>{t}</mark>;
+    const said = <>{text.slice(0, cut)}{left <= 0 && cut > 0 && transcribing && <Caret className="bg-[#5a3fd6]" />}<Unsaid>{text.slice(cut)}</Unsaid></>;
+    if (!mark) return <span key={i}>{said}</span>;
+    return <mark key={i} className={cn("bg-transparent text-inherit", markOn[mark] && `mark mark-${mark}`)}>{said}</mark>;
   });
 
   return (
@@ -139,7 +149,8 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
             <p className="mt-1 text-[15px] leading-relaxed text-ink-2" style={{ opacity: 0.3 + 0.7 * seg(qT, 0, 0.25) }}>{scenario.context}</p>
             <p className="mt-2 min-h-[2.4em] font-headline text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-white md:text-[25px]">
               {scenario.ask.slice(0, askChars)}
-              {qT > 0 && qT < 1 && <span className="ml-0.5 inline-block h-[0.9em] w-[2px] translate-y-[2px] bg-brand" />}
+              {qT > 0 && qT < 1 && <Caret className="bg-brand" />}
+              <Unsaid>{scenario.ask.slice(askChars)}</Unsaid>
             </p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {scenario.constraints.map((c) => (
@@ -159,10 +170,9 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
               <Mic size={11} aria-hidden="true" /> {listening ? "Recording" : transcribing ? "Transcribing" : aT >= 1 ? "Submitted" : "Your turn next"}
             </span>
           </div>
-          <p className="answer-text min-h-[10.5rem] !text-[18px] !leading-[1.7]">
+          <p className="answer-text relative !text-[18px] !leading-[1.7]">
             {answerParts}
-            {transcribing && <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-[#5a3fd6]" />}
-            {aT === 0 && <span className="text-[#55537a]">Waiting for the question…</span>}
+            {aT === 0 && <span className="absolute left-0 top-0 text-[#55537a]">Waiting for the question…</span>}
           </p>
           <div className="mt-3 grid gap-1.5 sm:grid-cols-3">
             {scenario.notes.map(([k, note]) => (
@@ -180,9 +190,8 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
         </div>
 
         {/* Coaching while you speak, then the scores */}
-        <div className="p-5 md:col-span-4 md:p-6">
-          {sT === 0 ? (
-            <>
+        <div className="grid p-5 md:col-span-4 md:p-6">
+            <div className={cn("col-start-1 row-start-1", sT > 0 && "invisible")}>
               <p className="mb-3 text-[13.5px] text-[#cdc9ec]">Live coaching</p>
               <div className="grid grid-cols-3 gap-2 md:grid-cols-1">
                 {[["Pace", wpm ? `${wpm}` : "--", "wpm"], ["Fillers", `${fillers}`, ""], ["Words", aT >= 1 ? `${words}` : "--", ""]].map(([k, v, unit]) => (
@@ -192,9 +201,8 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
                   </div>
                 ))}
               </div>
-            </>
-          ) : (
-            <>
+            </div>
+            <div className={cn("col-start-1 row-start-1", sT === 0 && "invisible")}>
               <p className="mb-3 text-[13.5px] text-[#cdc9ec]">Five scores</p>
               <ul className="space-y-2.5">
                 {scenario.scores.map(([label, value], i) => {
@@ -214,8 +222,7 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
               </ul>
               <p className="mt-4 text-[13.5px] text-[#cdc9ec]">Study first</p>
               <p className="mt-0.5 text-[15px] font-medium text-white">{scenario.study.join(", then ").toLowerCase()}</p>
-            </>
-          )}
+            </div>
         </div>
       </div>
 

@@ -378,7 +378,7 @@ def delete_my_account(user_id: int = Depends(require_user_id)):
         except Exception as e:
             db.rollback()
             logger.error("account_deletion_failed", user_id=user_id, error=str(e))
-            raise APIError(500, "Deletion failed. Please try again or contact support.") from e
+            raise APIError(500, "We couldn't delete your account, and nothing was removed. Please try again.") from e
 
 
 # Only these three keys can ever be written — prevents an arbitrary

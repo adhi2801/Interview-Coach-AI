@@ -1,4 +1,4 @@
-// The coding room's dropdown (a portaled listbox) and glass panel.
+// The coding room's dropdown (a portaled listbox) and side panel.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -77,13 +77,13 @@ export function CustomDropdown({ value, options, onChange, icon: Icon, placehold
         aria-label={label ? `${label}: ${selectedOption ? selectedOption.label || selectedOption.title : placeholder}` : undefined}
         whileTap={{ scale: 0.98 }}
         onClick={openDropdown}
-        className="w-full flex items-center justify-between bg-[#0a0a10]/90 glass-control hover:border-white/20 rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-200 transition-all outline-none shadow-inner"
+        className="w-full flex items-center justify-between bg-white/10 hover:bg-white/[0.17] rounded-lg px-3.5 py-2 text-[15px] font-medium text-white transition-all outline-none"
       >
         <div className="flex items-center gap-2 truncate">
-          {Icon && <Icon size={14} className="text-blue-400 shrink-0" />}
+          {Icon && <Icon size={14} className="text-[#c9bcff] shrink-0" />}
           <span className="truncate">{selectedOption ? selectedOption.label || selectedOption.title : placeholder}</span>
         </div>
-        <ChevronDown size={14} className={`text-slate-500 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown size={14} className={`text-[#cdc9ec] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
       </motion.button>
       {typeof document !== "undefined" && createPortal(
         <AnimatePresence>
@@ -97,11 +97,11 @@ export function CustomDropdown({ value, options, onChange, icon: Icon, placehold
                   return (
                     <button key={opt.id || opt.slug} type="button" role="option" aria-selected={isSelected}
                       onClick={(e) => { e.stopPropagation(); onChange(opt.id || opt.slug); setIsOpen(false); }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-left transition-all ${
-                        isSelected ? "bg-blue-500/15 text-blue-400 font-bold border border-blue-500/20" : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[15px] font-medium text-left transition-all ${
+                        isSelected ? "bg-blue-500/15 text-[#c9bcff] font-bold border border-[#ffe14d]/20" : "text-[#e3dffb] hover:bg-white/[0.05] hover:text-white"
                       }`}>
                       <span className="truncate">{opt.label || opt.title}{opt.difficulty ? ` · level ${opt.difficulty}` : ""}</span>
-                      {isSelected && <Check size={14} className="text-blue-400 shrink-0 ml-2" />}
+                      {isSelected && <Check size={16} className="text-[#5a3fd6] shrink-0 ml-2" />}
                     </button>
                   );
                 })}
@@ -117,7 +117,7 @@ export function CustomDropdown({ value, options, onChange, icon: Icon, placehold
 
 export function GlassPanel({ children, className = "" }) {
   return (
-    <div className={`bg-[#07080f]/55 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08),0_4px_32px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:border-white/[0.14] ${className}`}>
+    <div className={`bg-[#17103d] ${className}`}>
       {children}
     </div>
   );

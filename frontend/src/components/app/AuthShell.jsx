@@ -1,8 +1,7 @@
 // frontend/src/components/app/AuthShell.jsx
 //
 // The signed-out account pages (log in, sign up, forgot and reset password):
-// one narrow column with a heading, a sentence, the form and a footer line,
-// in the same plain language as the app. Plus the form pieces they share.
+// the heading on the dark desk, the form on a sheet of paper beside it. Plus the form pieces they share.
 
 import React, { useState } from "react";
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from "lucide-react";
@@ -12,41 +11,44 @@ import { FOCUS, Mark } from "./chrome-base";
 
 export default function AuthShell({ title, intro, onBackToHome, footer, children }) {
   return (
-    <div className="min-h-screen bg-[#050507] font-sans text-white selection:bg-indigo-500/40">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 h-[60vh] bg-[radial-gradient(ellipse_at_50%_-20%,rgba(79,70,229,0.14),transparent_65%)]" />
-      <header className="relative border-b border-white/[0.08]">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <button type="button" onClick={onBackToHome} className={cn("flex items-center gap-3", FOCUS)}>
-            <Mark />
-            <span className="text-[15px] font-semibold tracking-tight">InterviewCoach</span>
+    <div className="desk flex min-h-screen flex-col font-sans text-white selection:bg-indigo-500/40">
+      <header className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 md:px-8">
+        <button type="button" onClick={onBackToHome} className={cn("flex items-center gap-3 rounded", FOCUS)}>
+          <Mark />
+          <span className="text-[18px] font-semibold tracking-tight">InterviewCoach</span>
+        </button>
+        {onBackToHome && (
+          <button type="button" onClick={onBackToHome} className={cn("flex items-center gap-1.5 rounded text-[16px] text-[#e3dffb] hover:text-white", FOCUS)}>
+            <ArrowLeft size={16} aria-hidden="true" /> Home
           </button>
-          {onBackToHome && (
-            <button type="button" onClick={onBackToHome} className={cn("flex items-center gap-1.5 text-[14px] text-white/60 hover:text-white", FOCUS)}>
-              <ArrowLeft size={14} aria-hidden="true" /> Home
-            </button>
-          )}
-        </div>
+        )}
       </header>
 
-      <main className="relative mx-auto w-full max-w-[400px] px-5 py-14 md:py-24">
-        <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em]">{title}</h1>
-        {intro && <p className="mt-2 text-[15px] leading-relaxed text-white/60">{intro}</p>}
-        <div className="mt-8">{children}</div>
-        {footer && <div className="mt-8 border-t border-white/[0.08] pt-6 text-[14px] text-white/60">{footer}</div>}
+      <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-x-20 gap-y-10 px-5 pb-20 pt-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_27rem] lg:content-center lg:pt-0">
+        <div className="lg:pt-10">
+          <h1 className="text-balance font-headline text-[46px] font-extrabold leading-[0.96] tracking-[-0.04em] md:text-[76px]">{title}</h1>
+          {intro && <p className="mt-5 max-w-[34ch] text-[18px] leading-relaxed text-[#e3dffb] md:text-[21px]">{intro}</p>}
+        </div>
+        <div className="sheet">
+          <div className="sheet-face px-6 py-8 sm:px-9 sm:py-10">
+            {children}
+            {footer && <div className="mt-8 border-t border-[#1b1938]/15 pt-6 text-[16px] text-[#55537a]">{footer}</div>}
+          </div>
+        </div>
       </main>
     </div>
   );
 }
 
 export const inputClass =
-  "w-full border border-white/15 rounded-lg bg-[#0a0a10] px-3.5 py-2.5 text-[15px] text-white placeholder-white/35 focus:border-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-300/60 aria-[invalid=true]:border-rose-400";
+  "w-full rounded-lg border border-[#1b1938]/35 bg-white px-3.5 py-3 text-[17px] text-[#1b1938] placeholder:text-[#77759a] focus:border-[#5a3fd6] focus:outline-none focus:ring-2 focus:ring-[#5a3fd6]/40 aria-[invalid=true]:border-[#b3202f]";
 
 export function Field({ id, label, hint, children }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[14px] text-white/80">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[16px] text-[#55537a]">{label}</label>
       {children}
-      {hint && <p id={`${id}-hint`} className="mt-1.5 text-[13px] text-white/55">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="mt-1.5 text-[15px] text-[#55537a]">{hint}</p>}
     </div>
   );
 }
@@ -62,12 +64,12 @@ export function PasswordInput({ id, value, onChange, autoComplete, placeholder =
           value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={readCaps} onKeyUp={readCaps}
           placeholder={placeholder} aria-describedby={describedBy} className={cn(inputClass, "pr-11")} />
         <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible}
-          className={cn("absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-white/55 hover:text-white", FOCUS)}>
+          className={cn("absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#55537a] hover:text-[#1b1938]", FOCUS)}>
           {visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
         </button>
       </div>
       {capsLock && (
-        <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-amber-200"><AlertTriangle size={13} aria-hidden="true" /> Caps Lock is on</p>
+        <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-[#8a3a12]"><AlertTriangle size={13} aria-hidden="true" /> Caps Lock is on</p>
       )}
     </>
   );
@@ -75,14 +77,14 @@ export function PasswordInput({ id, value, onChange, autoComplete, placeholder =
 
 export function FormError({ children }) {
   if (!children) return null;
-  return <p role="alert" className="border-l-2 border-rose-400 pl-3 text-[14px] text-rose-200">{children}</p>;
+  return <p role="alert" className="border-l-2 border-[#b3202f] pl-3 text-[16px] text-[#b3202f]">{children}</p>;
 }
 
 export function SubmitButton({ loading, loadingText, children }) {
   return (
     <button type="submit" disabled={loading}
-      className={cn("btn-liquid flex w-full items-center justify-center gap-2 py-3 text-[15px] font-semibold disabled:cursor-wait disabled:opacity-70", FOCUS)}>
-      {loading && <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-black/20 border-t-black" />}
+      className={cn("rounded-full bg-[#1b1938] text-white transition-colors hover:bg-[#3a3570] flex w-full items-center justify-center gap-2 py-3.5 text-[17px] font-semibold disabled:cursor-wait disabled:opacity-70", FOCUS)}>
+      {loading && <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />}
       {loading ? loadingText : children}
     </button>
   );
@@ -105,12 +107,12 @@ export function GuestStart({ onAuth }) {
   }
 
   return (
-    <div className="mt-6 border-t border-white/[0.08] pt-6">
+    <div className="mt-6 border-t border-[#1b1938]/15 pt-6">
       <button type="button" onClick={start} disabled={state.busy}
-        className={cn("glass-control w-full rounded-lg py-3 text-[15px] font-medium text-white hover:bg-white/[0.06] disabled:cursor-wait disabled:opacity-60", FOCUS)}>
+        className={cn("w-full rounded-full border border-[#1b1938]/35 py-3.5 text-[17px] font-medium text-[#1b1938] hover:bg-[#1b1938]/[0.07] disabled:cursor-wait disabled:opacity-60", FOCUS)}>
         {state.busy ? "Starting…" : "Try it without an account"}
       </button>
-      <p className="mt-2 text-[13px] leading-relaxed text-white/55">
+      <p className="mt-2 text-[15px] leading-relaxed text-[#55537a]">
         One short interview, no email needed. Kept for 7 days; add an email in Settings to keep it for good.
       </p>
       <FormError>{state.error}</FormError>
@@ -120,7 +122,7 @@ export function GuestStart({ onAuth }) {
 
 export function TextLink({ onClick, children }) {
   return (
-    <button type="button" onClick={onClick} className={cn("font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white", FOCUS)}>
+    <button type="button" onClick={onClick} className={cn("font-medium text-[#1b1938] underline decoration-[#1b1938]/40 underline-offset-4 hover:decoration-[#1b1938]", FOCUS)}>
       {children}
     </button>
   );

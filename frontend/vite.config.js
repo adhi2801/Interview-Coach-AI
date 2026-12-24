@@ -68,9 +68,13 @@ const fontPreload = {
   transformIndexHtml: {
     order: "post",
     handler(_html, ctx) {
-      const file = Object.keys(ctx.bundle || {}).find((f) => /inter-latin-opsz-normal[^/]*\.woff2$/.test(f));
-      if (!file) throw new Error("font-preload: the Latin Inter file is missing from the bundle");
-      return [{ tag: "link", attrs: { rel: "preload", href: "/" + file, as: "font", type: "font/woff2", crossorigin: "" }, injectTo: "head" }];
+      // Both are in the first paint of every page: Inter for text, Bricolage
+      // Grotesque for the headline (usually the largest paint).
+      return [/inter-latin-opsz-normal.*\.woff2$/, /bricolage-grotesque-latin-wght-normal.*\.woff2$/].map((name) => {
+        const file = Object.keys(ctx.bundle || {}).find((f) => name.test(f));
+        if (!file) throw new Error(`font-preload: ${name} is missing from the bundle`);
+        return { tag: "link", attrs: { rel: "preload", href: "/" + file, as: "font", type: "font/woff2", crossorigin: "" }, injectTo: "head" };
+      });
     },
   },
 };

@@ -1,31 +1,13 @@
 // frontend/src/components/app/SessionExpiredToast.jsx
 //
 // "Your session expired" notice, loaded only when a session actually expires.
-
-import React from "react";
-import { MotionConfig, motion } from "motion/react";
-import { AlertTriangle } from "lucide-react";
+import "../../styles/desk.css";
 
 export default function SessionExpiredToast({ onDismiss }) {
   return (
-    <MotionConfig reducedMotion="user">
-          <motion.div
-            role="status"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-9999 flex items-center gap-3 bg-[#0A0A0C]/95 backdrop-blur-2xl border border-amber-500/25 rounded-xl px-4 py-3 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
-          >
-            <AlertTriangle size={15} className="text-amber-400 shrink-0" />
-            <span className="text-xs font-semibold text-slate-200">Your session expired. Please log in again.</span>
-            <button
-              onClick={onDismiss}
-              className="text-[11px] font-semibold text-slate-400 hover:text-white transition-colors"
-              aria-label="Dismiss"
-            >
-              Dismiss
-            </button>
-          </motion.div>
-    </MotionConfig>
+    <div role="status" className="desk-toast fixed inset-x-4 bottom-6 z-9999 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-4 rounded-xl bg-[#f4f5fb] py-3 pl-5 pr-3 text-[16px] font-medium text-[#1b1938] shadow-[0_24px_60px_-16px_rgb(4_0_30/0.9)]">
+      You were signed out because your session ended. Log in to carry on.
+      <button type="button" onClick={onDismiss} className="shrink-0 rounded-lg px-3 py-2 text-[15px] font-semibold text-[#4a2fc4] hover:bg-[#5a3fd6]/10">Got it</button>
+    </div>
   );
 }

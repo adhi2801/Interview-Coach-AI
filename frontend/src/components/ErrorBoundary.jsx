@@ -31,24 +31,24 @@ export default class ErrorBoundary extends React.Component {
           alignItems: "center",
           justifyContent: "center",
           gap: "1rem",
-          background: "#0a0a0f",
-          color: "#e2e8f0",
-          fontFamily: "system-ui, sans-serif",
+          background: "linear-gradient(180deg, #2a1f63, #120d31)",
+          color: "#ffffff",
+          fontFamily: "'Bricolage Grotesque Variable', system-ui, sans-serif",
           padding: "2rem",
           textAlign: "center",
         }}>
-          <h1 style={{ fontSize: "1.25rem", fontWeight: 700 }}>Something went wrong</h1>
-          <p style={{ color: "#94a3b8", maxWidth: "28rem" }}>
-            This screen hit an unexpected error. Your interview progress up to this point is saved.
+          <h1 style={{ fontSize: "2.75rem", lineHeight: 1, fontWeight: 800, letterSpacing: "-0.04em" }}>Something went wrong</h1>
+          <p style={{ color: "#e3dffb", maxWidth: "30rem", fontSize: "1.125rem", lineHeight: 1.6 }}>
+            This screen hit an unexpected error. Answers you have already submitted are saved.
           </p>
           <button
             onClick={this.handleReload}
             style={{
-              padding: "0.6rem 1.4rem",
-              borderRadius: "0.5rem",
-              background: "rgba(255,255,255,0.08)",
-              border: "1px solid rgba(255,255,255,0.15)",
-              color: "#e2e8f0",
+              padding: "0.9rem 1.8rem", fontSize: "1rem",
+              borderRadius: "999px",
+              background: "#ffffff",
+              border: 0,
+              color: "#1b1938",
               cursor: "pointer",
               fontWeight: 600,
             }}

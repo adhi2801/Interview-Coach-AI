@@ -1,30 +1,33 @@
-// Confirmation before leaving an interview mid-question.
-import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle } from "lucide-react";
+// frontend/src/pages/interview/EndEarlyDialog.jsx
+//
+// Confirmation before leaving an interview mid-question. A native <dialog>:
+// the browser keeps focus inside, closes on Esc and returns focus after.
+import { useEffect, useRef } from "react";
+import "../../styles/desk.css";
 
 export default function EndEarlyDialog({ open, onConfirm, onCancel }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (open && !el.open) {
+      el.showModal();
+      el.querySelector("[data-stay]").focus();
+    } else if (!open && el.open) el.close();
+  }, [open]);
+
   return (
-    <AnimatePresence>
-      {open && (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className="fixed inset-0 z-200 bg-black/70 backdrop-blur-md flex items-center justify-center">
-        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-          role="alertdialog" aria-modal="true" aria-labelledby="abort-title" aria-describedby="abort-desc"
-          className="glass rounded-2xl p-8 max-w-[360px] w-[calc(100%-40px)] text-center shadow-[0_24px_80px_rgba(0,0,0,0.7)]">
-          <div className="w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-4">
-            <AlertTriangle size={18} className="text-rose-400" />
-          </div>
-          <h3 id="abort-title" className="text-base font-semibold text-white mb-2">End the interview now?</h3>
-          <p id="abort-desc" className="text-[13px] text-slate-400 leading-relaxed mb-5">The answer you're writing is discarded. Answers you already submitted stay scored.</p>
-          <button onClick={onConfirm} className="w-full py-2.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-400 font-bold text-xs hover:bg-rose-500/25 transition-colors">
-            End interview
-          </button>
-          <button autoFocus onClick={onCancel} className="w-full py-2.5 rounded-lg bg-white/5 glass-control text-slate-400 font-semibold text-xs mt-2 hover:bg-white/10 transition-colors">
-            Keep going
-          </button>
-        </motion.div>
-      </motion.div>
-      )}
-    </AnimatePresence>
+    <dialog ref={ref} role="alertdialog" aria-labelledby="abort-title" aria-describedby="abort-desc"
+      onCancel={(e) => { e.preventDefault(); onCancel(); }}
+      onClick={(e) => { if (e.target === ref.current) onCancel(); }}
+      className="desk-dialog on-desk">
+      <div className="sheet-face p-7 sm:p-9">
+        <h3 id="abort-title" className="font-headline text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em]">End the interview now?</h3>
+        <p id="abort-desc" className="mt-3 text-[17px] leading-relaxed text-[#55537a]">The answer you&apos;re writing will be lost. Answers you already submitted stay scored.</p>
+        <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
+          <button type="button" data-stay onClick={onCancel} className="flex-1 rounded-xl bg-[#1b1938] px-5 py-3.5 text-[16px] font-semibold text-white transition-colors hover:bg-[#2f2b5c]">Keep going</button>
+          <button type="button" onClick={onConfirm} className="flex-1 rounded-xl border-2 border-[#cf1f3c] px-5 py-3 text-[16px] font-semibold text-[#b3152f] transition-colors hover:bg-[#cf1f3c] hover:text-white">End interview</button>
+        </div>
+      </div>
+    </dialog>
   );
 }

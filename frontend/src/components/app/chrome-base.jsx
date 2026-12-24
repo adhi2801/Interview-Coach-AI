@@ -42,10 +42,10 @@ export function RoomBackdrop() {
 
 // The heading band at the top of a page: title, one sentence, and an
 // optional aside (usually the page's main action).
-export function PageIntro({ title, subtitle, aside, children, className }) {
+export function PageIntro({ title, subtitle, aside, children, className, frameClassName }) {
   return (
     <section className={cn("relative", className)}>
-      <div className={cn(FRAME, "relative")}>
+      <div className={cn(FRAME, "relative", frameClassName)}>
         <div className="relative flex flex-col gap-6 px-5 pb-8 pt-10 md:px-8 md:pb-10 md:pt-14 lg:flex-row lg:items-end lg:justify-between">
           {/* The page's one entrance: the title surfaces from behind the glass. */}
           <div className="page-intro-rise min-w-0 max-w-3xl">

@@ -55,9 +55,9 @@ export default function Signup({ onAuth, onSwitchToLogin, onBackToHome }) {
         </Field>
         <FormError>{error}</FormError>
         <SubmitButton loading={loading} loadingText="Creating your account…">Create account</SubmitButton>
-        <p className="text-[13px] leading-relaxed text-white/55">
-          By creating an account you agree to the <Link to="/terms" className="text-white/80 underline underline-offset-2">terms</Link> and
-          the <Link to="/privacy" className="text-white/80 underline underline-offset-2">privacy policy</Link>. You can delete the account and all its data at any time.
+        <p className="text-[15px] leading-relaxed text-[#55537a]">
+          By creating an account you agree to the <Link to="/terms" className="text-[#55537a] underline underline-offset-2">terms</Link> and
+          the <Link to="/privacy" className="text-[#55537a] underline underline-offset-2">privacy policy</Link>. You can delete the account and all its data at any time.
         </p>
       </form>
       <GuestStart onAuth={onAuth} />

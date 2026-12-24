@@ -29,3 +29,19 @@ test("the footer's privacy link opens the privacy policy", async ({ page, backen
   await privacy.click();
   await expect(page).toHaveURL(/\/privacy$/);
 });
+
+test("picking a missed topic lists what to study first, in the graph's own order", async ({ page, backend: _ }) => {
+  await page.goto("/");
+  const features = page.locator("#features");
+  await features.getByRole("tab", { name: "Knowledge graph" }).click({ timeout: 8000 });
+  await features.getByRole("button", { name: "Rate Limiting" }).click();
+  await expect(features.getByRole("list", { name: /What to study for Rate Limiting/ }).getByRole("listitem")).toHaveCount(3);
+  await expect(features.getByText("3 topics, in this order.")).toBeVisible();
+});
+
+test("a film chapter button moves the film to that chapter", async ({ page, backend: _ }) => {
+  await page.goto("/");
+  const chapters = page.getByRole("navigation", { name: "Film chapters" });
+  await chapters.getByRole("button", { name: "Marks" }).click({ timeout: 8000 });
+  await expect(chapters.getByRole("button", { name: "Marks" })).toHaveAttribute("aria-current", "step", { timeout: 5000 });
+});

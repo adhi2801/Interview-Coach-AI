@@ -11,7 +11,7 @@
 // Pages get the user, logout and the command palette from AppChromeContext
 // (provided once in App), so no page has to thread new props.
 
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, LogOut, Menu, Search, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
@@ -32,10 +32,25 @@ export function AppHeader({ children, back }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   useEffect(() => { setOpen(false); setMenu(false); }, [pathname]);
+  // The account menu closes on Esc, a click elsewhere, or focus moving on.
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const away = (e) => { if (!menuRef.current?.contains(e.target)) setMenu(false); };
+    const esc = (e) => { if (e.key === "Escape") { setMenu(false); menuRef.current?.querySelector("button")?.focus(); } };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("focusin", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [menu]);
   const elo = user?.elo_rating != null ? Math.round(user.elo_rating) : null;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#17103d]">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#17103d] text-white">
       <nav aria-label="App" className={cn(FRAME, "flex h-16 items-center justify-between gap-4 px-4 md:px-8")}>
         <div className="flex min-w-0 items-center gap-3">
           {back && (
@@ -71,7 +86,7 @@ export function AppHeader({ children, back }) {
           {children}
           {openPalette && (
             <button onClick={openPalette} className={cn("hidden items-center gap-2 glass-control rounded-lg px-2.5 py-1.5 text-[14px] text-[#cdc9ec] transition-colors hover:border-white/30 hover:text-white lg:flex", FOCUS)}>
-              <Search size={13} aria-hidden="true" /> Search <kbd className="font-sans text-[13px] text-[#cdc9ec]">{MOD_KEY}+K</kbd>
+              <Search size={13} aria-hidden="true" /> Search <kbd className="font-sans text-[14px] text-[#cdc9ec]">{MOD_KEY}+K</kbd>
             </button>
           )}
           {elo != null && (
@@ -79,8 +94,8 @@ export function AppHeader({ children, back }) {
               Rating <span className="text-[14px] font-semibold tabular-nums text-white">{elo.toLocaleString("en-US")}</span>
             </span>
           )}
-          <div className="relative">
-            <button onClick={() => setMenu((m) => !m)} aria-label="Account menu" className={cn("grid h-9 w-9 place-items-center glass-control rounded-lg bg-white/[0.06] text-[14px] font-semibold text-white hover:bg-white/[0.1]", FOCUS)}>
+          <div ref={menuRef} className="relative">
+            <button onClick={() => setMenu((m) => !m)} aria-label="Account menu" aria-expanded={menu} className={cn("grid h-10 w-10 place-items-center glass-control rounded-lg bg-white/[0.06] text-[16px] font-semibold text-white hover:bg-white/[0.1]", FOCUS)}>
               {user?.name?.charAt(0)?.toUpperCase() || "U"}
             </button>
             <AnimatePresence>
@@ -90,18 +105,18 @@ export function AppHeader({ children, back }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
                   transition={{ duration: 0.2, ease: ease.out }}
-                  className="glass absolute right-0 top-full z-50 mt-3 w-60 rounded-xl p-1"
+                  className="absolute right-0 top-full z-50 mt-3 w-72 overflow-hidden rounded-xl bg-[#f4f5fb] p-1.5 text-[#1b1938] shadow-[0_30px_70px_-16px_rgb(4_0_30/0.9)]"
                 >
-                  <div className="border-b border-white/[0.06] px-3 py-3">
-                    <p className="truncate text-sm font-semibold text-white">{user?.name || "Candidate"}</p>
-                    <p className="truncate text-[14px] text-[#cdc9ec]">{user?.is_guest ? "Guest: kept for 7 days" : user?.email || ""}</p>
+                  <div className="mb-1.5 border-b border-[#1b1938]/15 px-3 pb-3 pt-2">
+                    <p className="truncate font-headline text-[18px] font-bold">{user?.name || "Candidate"}</p>
+                    <p className="truncate text-[15px] text-[#55537a]">{user?.is_guest ? "Guest: kept for 7 days" : user?.email || ""}</p>
                   </div>
                   {user?.is_guest && (
-                    <button onClick={() => navigate("/settings#profile")} className="w-full px-3 py-2.5 text-left text-[14px] font-medium text-indigo-200 hover:bg-white/[0.04]">Keep your progress</button>
+                    <button onClick={() => navigate("/settings#profile")} className="w-full rounded-lg bg-[#ffe14d] px-3 py-2.5 text-left text-[16px] font-semibold hover:bg-[#ffd91f]">Keep your progress</button>
                   )}
-                  <button onClick={() => navigate("/settings")} className="w-full px-3 py-2.5 text-left text-[14px] text-white/75 hover:bg-white/[0.04] hover:text-white">Settings</button>
+                  <button onClick={() => navigate("/settings")} className="w-full rounded-lg px-3 py-2.5 text-left text-[16px] font-medium hover:bg-[#1b1938]/[0.08]">Settings</button>
                   {onLogout && (
-                    <button onClick={onLogout} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] text-rose-200 hover:bg-rose-500/10">
+                    <button onClick={onLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[16px] font-medium text-[#b3152f] hover:bg-[#cf1f3c]/10">
                       <LogOut size={13} aria-hidden="true" /> Log out
                     </button>
                   )}
@@ -109,8 +124,8 @@ export function AppHeader({ children, back }) {
               )}
             </AnimatePresence>
           </div>
-          <button onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={cn("grid h-9 w-9 place-items-center glass-control rounded-lg text-white/70 xl:hidden", FOCUS)}>
-            {open ? <X size={15} /> : <Menu size={15} />}
+          <button onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={cn("grid h-10 w-10 place-items-center glass-control rounded-lg text-white xl:hidden", FOCUS)}>
+            {open ? <X size={19} /> : <Menu size={19} />}
           </button>
         </div>
       </nav>
@@ -130,7 +145,7 @@ export function AppHeader({ children, back }) {
                 const on = n.match(pathname);
                 return (
                   <li key={n.to} className={cn("border-b border-white/[0.06]", i % 2 === 0 && "border-r sm:border-r-0", "sm:[&:not(:nth-child(3n))]:border-r")}>
-                    <button onClick={() => navigate(n.to)} aria-current={on ? "page" : undefined} className={cn("flex w-full items-center gap-2 px-5 py-4 text-left text-[15px]", on ? "text-white" : "text-white/65")}>
+                    <button onClick={() => navigate(n.to)} aria-current={on ? "page" : undefined} className={cn("flex w-full items-center gap-2 px-5 py-4 text-left text-[17px] font-medium", on ? "text-white" : "text-[#cdc9ec]")}>
                       <span className={cn("h-1.5 w-1.5", on ? "bg-[#ffe14d]" : "bg-white/20")} /> {n.label}
                     </button>
                   </li>

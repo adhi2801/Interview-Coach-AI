@@ -8,7 +8,7 @@
 # that needs mocking (see test_knowledge_graph_gaps.py note at bottom).
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from models import Base, Topic, TopicPrerequisite
 from engines.knowledge_graph import KnowledgeGapGraph
@@ -103,3 +103,13 @@ def test_full_study_path_does_not_infinite_loop_on_revisit(test_db_session, monk
 # Left as a follow-up rather than included here since it needs a decision from
 # you: do you want CI to also verify the JSON-parsing fallback (empty list on
 # malformed JSON), or just the happy path? Say the word and I'll add it.
+
+def test_study_path_reads_the_graph_in_two_queries(test_db_session, monkeypatch):
+    # One read each for topics and links, however deep the topic sits.
+    session, TestSessionLocal = test_db_session
+    monkeypatch.setattr("engines.knowledge_graph.SessionLocal", TestSessionLocal)
+    graph = KnowledgeGapGraph()
+    statements = []
+    event.listen(session.get_bind(), "before_cursor_execute", lambda *args: statements.append(args[2]))
+    assert graph.get_full_study_path("dynamic_programming")[-1] == "dynamic_programming"
+    assert len(statements) == 2

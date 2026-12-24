@@ -89,7 +89,7 @@ export default function AnswerCanvas({
               {loading ? (
                 <><span aria-hidden="true" className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[#1b1938]/25 border-t-[#1b1938]" /> Scoring…</>
               ) : (
-                <><Send size={15} aria-hidden="true" /> Submit answer <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 font-sans text-[13px] sm:inline">{MOD_KEY}+Enter</kbd></>
+                <><Send size={15} aria-hidden="true" /> Submit answer <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 font-sans text-[14px] sm:inline">{MOD_KEY}+Enter</kbd></>
               )}
             </button>
           </div>
