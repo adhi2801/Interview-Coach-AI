@@ -58,7 +58,7 @@
 /* A study topic is an index card: ruled, with the red head-line. */
 .index-card {
   color: var(--ink); border-radius: 5px;
-  background: linear-gradient(180deg, transparent 2.9rem, rgb(207 31 60 / 0.4) 2.9rem, rgb(207 31 60 / 0.4) calc(2.9rem + 1.5px), transparent calc(2.9rem + 1.5px)), var(--paper);
+  background: linear-gradient(180deg, transparent 2.9rem, rgb(207 31 60 / 0.4) 2.9rem, rgb(207 31 60 / 0.4) calc(2.9rem + 2px), transparent calc(2.9rem + 2px)), var(--paper);
   box-shadow: 0 18px 40px -18px rgb(4 0 30 / 0.8);
 }
 

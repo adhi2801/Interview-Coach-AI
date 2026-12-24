@@ -17,14 +17,16 @@ const DURATION = 7000;
 const TABS = [
   {
     id: "adaptive",
+    tone: "from-[#5a3fd6] to-[#8a3fc4]",
     icon: BrainCircuit,
     label: "Adaptive interviewer",
     title: "Asks what they would ask.",
-    body: "Seven company profiles and four interviewer personas shape every question. Scenarios are generated fresh for your role and rating — never a list you can memorise.",
+    body: "Seven company profiles and four interviewer personas shape every question. Scenarios are generated fresh for your role and rating, never a list you can memorise.",
     tags: ["7 company profiles", "4 personas", "ELO-matched"],
   },
   {
     id: "coding",
+    tone: "from-[#1f4fc9] to-[#2a2f9e]",
     icon: Code2,
     label: "Live coding",
     title: "Real code. Real tests.",
@@ -33,14 +35,16 @@ const TABS = [
   },
   {
     id: "voice",
+    tone: "from-[#a8327f] to-[#6a2fa8]",
     icon: Mic,
     label: "Voice coaching",
     title: "Hear how you actually sound.",
-    body: "Answer out loud. Your speech is transcribed live while pace, filler words and hesitation are tracked — with a nudge when you stall.",
+    body: "Answer out loud. Your speech is transcribed live while pace, filler words and hesitation are tracked, with a nudge when you stall.",
     tags: ["Live transcript", "Pace & fillers", "Replays"],
   },
   {
     id: "graph",
+    tone: "from-[#0b6b6f] to-[#1b4aa0]",
     icon: Network,
     label: "Knowledge graph",
     title: "Know exactly what to study next.",
@@ -78,14 +82,14 @@ export default function FeatureTabs() {
   return (
     <div
       ref={ref}
-      className="grid grid-cols-1 lg:grid-cols-12"
+      className="mt-12 md:mt-16"
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      {/* Tab rail */}
-      <div role="tablist" aria-label="Features" className="border-b border-white/[0.08] lg:col-span-4 lg:border-b-0 lg:border-r">
+      {/* Folder tabs along the top edge of the panel. */}
+      <div role="tablist" aria-label="Features" className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
         {TABS.map((t, i) => {
           const on = i === active;
           return (
@@ -95,19 +99,17 @@ export default function FeatureTabs() {
               aria-selected={on}
               onClick={() => setActive(i)}
               className={cn(
-                "relative flex w-full items-center gap-3 border-b border-white/[0.06] px-6 py-5 text-left text-[13px] transition-colors",
-                on ? "bg-white/[0.03] text-white" : "text-white/55 hover:bg-white/[0.02] hover:text-white/75"
+                "relative flex items-center gap-2.5 overflow-hidden rounded-xl px-4 py-4 text-left text-[15px] font-semibold transition-colors sm:text-[17px] lg:rounded-b-none lg:px-6 lg:py-5",
+                on ? "bg-[#f4f5fb] text-[#1b1938]" : "bg-white/10 text-[#e3dffb] hover:bg-white/20"
               )}
             >
-              <span className={cn("h-1.5 w-1.5 shrink-0 transition-colors", on ? "bg-indigo-400" : "bg-white/20")} />
-              <t.icon size={15} className={on ? "text-indigo-300" : "text-white/50"} />
+              <t.icon size={19} aria-hidden="true" className="shrink-0" />
               {t.label}
-              {on && !wide && <span aria-hidden="true" className="absolute bottom-0 left-0 h-px w-full bg-indigo-400" />}
               {on && wide && (
-                <span className="absolute bottom-0 left-0 h-px w-full overflow-hidden bg-white/[0.06]">
+                <span aria-hidden="true" className="absolute bottom-0 left-0 h-1 w-full overflow-hidden bg-[#1b1938]/10">
                   <span
                     key={`${active}-${running}`}
-                    className="tab-progress block h-full origin-left bg-indigo-400"
+                    className="tab-progress block h-full origin-left bg-[#5a3fd6]"
                     style={{ animationDuration: `${DURATION}ms`, animationPlayState: running ? "running" : "paused" }}
                   />
                 </span>
@@ -118,7 +120,7 @@ export default function FeatureTabs() {
       </div>
 
       {/* Panel */}
-      <div role="tabpanel" className="relative min-h-[520px] overflow-hidden lg:col-span-8">
+      <div role="tabpanel" className={cn("relative mt-2 min-h-[560px] overflow-hidden rounded-2xl bg-linear-to-br lg:mt-0 lg:rounded-t-none", tab.tone)}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={tab.id}
@@ -126,20 +128,18 @@ export default function FeatureTabs() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.45, ease: ease.expo }}
-            className="grid h-full grid-cols-1 xl:grid-cols-2"
+            className="grid grid-cols-1 lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
           >
-            <div className="flex flex-col justify-between p-8 lg:p-10">
+            <div className="flex flex-col justify-between p-6 sm:p-9 lg:p-12">
               <div>
-                <h3 className="text-3xl font-semibold leading-[1.05] tracking-[-0.03em] text-white">{tab.title}</h3>
-                <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/55">{tab.body}</p>
+                <h3 className="text-balance font-headline text-[38px] font-extrabold leading-[0.98] tracking-[-0.035em] text-white sm:text-[52px]">{tab.title}</h3>
+                <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-white/90 sm:text-[19px]">{tab.body}</p>
               </div>
-              <div className="mt-8 flex flex-wrap gap-2">
-                {tab.tags.map((tag) => (
-                  <span key={tag} className="border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-white/70">{tag.replace("{problems}", problems)}</span>
-                ))}
-              </div>
+              <ul className="mt-8 grid gap-2 text-[16px] font-medium text-white">
+                {tab.tags.map((tag) => <li key={tag} className="flex items-center gap-2.5"><CheckCircle2 size={17} aria-hidden="true" className="text-[#ffe14d]" />{tag.replace("{problems}", problems)}</li>)}
+              </ul>
             </div>
-            <div className="relative border-t border-white/[0.06] bg-[radial-gradient(ellipse_at_70%_40%,rgba(79,70,229,0.14),transparent_65%)] p-6 xl:border-l xl:border-t-0">
+            <div className="relative p-4 pt-0 sm:p-9 sm:pt-0 lg:p-10 lg:pl-0">
               {tab.id === "adaptive" && <AdaptiveDemo />}
               {tab.id === "coding" && <CodeDemo />}
               {tab.id === "voice" && <VoiceDemo />}
@@ -170,7 +170,7 @@ function AdaptiveDemo() {
     <div className="flex h-full flex-col gap-3">
       <div className="flex flex-wrap gap-1.5">
         {DEMO_KEYS.map((k, i) => (
-          <span key={k} className={cn("border px-2 py-1 text-[12px] transition-colors duration-300", i === n ? "border-indigo-400/50 bg-indigo-500/15 text-indigo-200" : "border-white/10 text-white/50")}>{k}</span>
+          <span key={k} className={cn("rounded-full border px-3 py-1 text-[14px] transition-colors duration-300", i === n ? "border-white bg-white text-[#1b1938]" : "border-white/30 text-white")}>{k}</span>
         ))}
       </div>
       <AnimatePresence mode="wait">
@@ -180,11 +180,11 @@ function AdaptiveDemo() {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -12 }}
           transition={{ duration: 0.35, ease: ease.expo }}
-          className="flex-1 border border-white/[0.08] bg-black/40 p-4"
+          className="flex flex-1 flex-col justify-center rounded-xl bg-[#130c36] p-6 shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)] sm:p-9"
         >
-          <p className="text-[12px] text-white/55">{sim.role} · {sim.persona}</p>
-          <p className="mt-3 text-[13px] leading-relaxed text-white/70">{sim.context}</p>
-          <p className="mt-3 text-[14px] font-semibold leading-snug text-white">{sim.ask}</p>
+          <p className="text-[14px] text-[#cdc9ec]">{sim.role.replace(" · ", ", ")}, {sim.persona}</p>
+          <p className="mt-3 text-[16px] leading-relaxed text-[#e3dffb]">{sim.context}</p>
+          <p className="mt-6 text-balance font-headline text-[24px] font-bold leading-[1.15] tracking-[-0.02em] text-white sm:text-[32px]">{sim.ask}</p>
         </motion.div>
       </AnimatePresence>
     </div>
@@ -206,30 +206,30 @@ function CodeDemo() {
   const lines = Math.min(CODE.length, n);
   const tests = Math.max(0, Math.min(TESTS.length, n - CODE.length - 1));
   return (
-    <div className="flex h-full flex-col gap-3 font-mono text-[12px]">
-      <div className="flex-1 border border-white/[0.08] bg-black/50">
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-1.5 text-[10px] text-white/55">
+    <div className="flex h-full flex-col gap-3 font-mono text-[14px]">
+      <div className="flex-1 rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)]">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-1.5 text-[13px] text-[#cdc9ec]">
           <span>solution.py</span><span className="text-emerald-300/80">Python 3.11</span>
         </div>
         <pre className="p-3 leading-[1.75] text-white/80">
           {CODE.slice(0, lines).map((l, i) => (
-            <div key={i}><span className="mr-3 inline-block w-4 text-right text-white/20">{i + 1}</span>{l}</div>
+            <div key={i}><span className="mr-3 inline-block w-4 text-right text-white/50">{i + 1}</span>{l}</div>
           ))}
           {lines < CODE.length && <span className="inline-block h-[1em] w-[7px] translate-y-[2px] bg-indigo-400" />}
         </pre>
       </div>
-      <div className="border border-white/[0.08] bg-black/50 p-3">
-        <div className="mb-2 flex justify-between text-[12px] text-white/55">
+      <div className="rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)] p-3">
+        <div className="mb-2 flex justify-between text-[14px] text-[#cdc9ec]">
           <span>Tests</span><span className="tabular-nums">{tests}/{TESTS.length} passed</span>
         </div>
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {TESTS.map((t, i) => (
-            <div key={t} className={cn("flex items-center gap-2 transition-colors duration-300", i < tests ? "text-emerald-300" : "text-white/25")}>
+            <div key={t} className={cn("flex items-center gap-2 transition-colors duration-300", i < tests ? "text-emerald-300" : "text-white/55")}>
               {i < tests ? <CheckCircle2 size={12} /> : <XCircle size={12} className="opacity-40" />} {t}
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[10px] text-white/55">Complexity estimate: <span className="text-white/80">O(n) time · O(n) space</span></p>
+        <p className="mt-2 text-[13px] text-[#cdc9ec]">Complexity estimate: <span className="text-white/80">O(n) time · O(n) space</span></p>
       </div>
     </div>
   );
@@ -245,22 +245,22 @@ function VoiceDemo() {
   const wpm = Math.round(96 + Math.min(1, chars / TRANSCRIPT.length) * 38);
   return (
     <div className="flex h-full flex-col gap-3">
-      <div className="flex h-24 items-center justify-center gap-[3px] border border-white/[0.08] bg-black/40" aria-hidden="true">
+      <div className="flex h-24 items-center justify-center gap-[3px] rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)]" aria-hidden="true">
         {Array.from({ length: 44 }).map((_, i) => (
           <span key={i} className="voice-bar w-[3px] rounded-full bg-indigo-400/80" style={{ animationDelay: `${(i * 131) % 1000}ms` }} />
         ))}
       </div>
       <div className="grid grid-cols-3 gap-2">
         {[["Pace", `${wpm}`, "wpm"], ["Fillers", `${fillers}`, ""], ["Hesitation", chars > 60 ? "low" : "—", ""]].map(([k, v, u]) => (
-          <div key={k} className="border border-white/[0.08] bg-black/40 px-3 py-2">
-            <p className="text-[9.5px] text-white/55">{k}</p>
-            <p className="text-lg font-semibold tabular-nums text-white">{v}<span className="ml-1 text-[10px] font-normal text-white/50">{u}</span></p>
+          <div key={k} className="rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)] px-3 py-2">
+            <p className="text-[13px] text-[#cdc9ec]">{k}</p>
+            <p className="text-lg font-semibold tabular-nums text-white">{v}<span className="ml-1 text-[13px] font-normal text-[#cdc9ec]">{u}</span></p>
           </div>
         ))}
       </div>
-      <p className="flex-1 border border-white/[0.08] bg-black/40 p-3 text-[13px] leading-relaxed text-white/80">
+      <p className="flex-1 rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)] p-3 text-[17px] leading-relaxed text-white">
         {shown.split(/(\bum\b|\blike\b)/g).map((part, i) =>
-          /^(um|like)$/.test(part) ? <mark key={i} className="bg-amber-400/20 px-0.5 text-amber-200">{part}</mark> : <span key={i}>{part}</span>
+          /^(um|like)$/.test(part) ? <mark key={i} className="bg-[#ffe14d] px-0.5 text-[#1b1938]">{part}</mark> : <span key={i}>{part}</span>
         )}
         <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-rose-400" />
       </p>
@@ -287,7 +287,7 @@ function GraphDemo() {
   const lit = new Set(PATH.slice(0, Math.min(PATH.length, n)));
   const byId = Object.fromEntries(GRAPH.map((g) => [g.id, g]));
   return (
-    <div className="relative h-full min-h-[340px] border border-white/[0.08] bg-black/40">
+    <div className="relative h-full min-h-[340px] rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)]">
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {EDGES.map(([a, b]) => {
           const on = lit.has(a) && lit.has(b);
@@ -303,10 +303,10 @@ function GraphDemo() {
           <div key={g.id} className={cn("absolute -translate-y-1/2", g.x > 60 ? "-translate-x-[88%]" : g.x < 20 ? "-translate-x-[20%]" : "-translate-x-1/2")} style={{ left: `${g.x}%`, top: `${g.y}%` }}>
             <span
               className={cn(
-                "block whitespace-nowrap border px-2 py-1.5 font-mono text-[9.5px] transition-all duration-500 sm:px-2.5 sm:text-[10.5px]",
+                "block whitespace-nowrap rounded-md border px-2 py-1.5 text-[12px] transition-all duration-500 sm:px-2.5 sm:text-[14px]",
                 gap && on ? "border-amber-400/60 bg-amber-500/15 text-amber-200 shadow-[0_0_24px_rgba(245,158,11,0.35)]"
                   : on ? "border-indigo-400/60 bg-indigo-500/15 text-indigo-100"
-                  : "border-white/10 bg-black/60 text-white/55"
+                  : "border-white/10 bg-[#241a5c] text-[#cdc9ec]"
               )}
             >
               {g.label}{gap && on ? " · gap" : ""}
@@ -314,7 +314,7 @@ function GraphDemo() {
           </div>
         );
       })}
-      <p className="absolute bottom-2 left-3 text-[12px] text-white/50">Example study path</p>
+      <p className="absolute bottom-2 left-3 text-[14px] text-[#cdc9ec]">Example study path</p>
     </div>
   );
 }
