@@ -55,6 +55,7 @@ const STATS = [
 export default function Landing({ onGetStarted, onSignIn, onNavigatePrivacy, onNavigateTerms }) {
   const [below, setBelow] = useState(false);
   const pending = useRef(null);
+  const complete = useRef(false);
 
   // Mount the rest of the page once the hero has painted and the browser is
   // idle, or as soon as the visitor scrolls, whichever comes first.
@@ -71,20 +72,21 @@ export default function Landing({ onGetStarted, onSignIn, onNavigatePrivacy, onN
     };
   }, [below]);
 
-  // A nav link clicked before the sections exist: mount them, then scroll.
+  // A nav link clicked before every section is in place: mount them, then
+  // scroll, so nothing grows above the target on the way there.
   const goTo = useCallback(
     (id) => {
-      const el = document.getElementById(id);
-      if (el || below) {
-        scrollToSection(el);
+      if (complete.current) {
+        scrollToSection(document.getElementById(id));
         return;
       }
       pending.current = id;
       setBelow(true);
     },
-    [below]
+    []
   );
   const onMounted = useCallback(() => {
+    complete.current = true;
     const id = pending.current;
     pending.current = null;
     if (id) requestAnimationFrame(() => scrollToSection(document.getElementById(id)));
@@ -221,7 +223,7 @@ function Hero({ onGetStarted }) {
           </h1>
           <div style={{ animationDelay: "0.4s" }} className="fade-up mt-8">
             <p className="max-w-[34ch] text-pretty text-[19px] leading-relaxed text-[#e3dffb] md:text-[21px]">
-              Pick a company and a role. It asks, pushes back on your answers, marks your own words and tells you what to study next. Free.
+              Pick a company and a role. It asks, pushes back on your answers, marks what you said and tells you what to study next. Free.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Magnetic>

@@ -5,8 +5,8 @@
 // directions and never sits still:
 //   How        — a rail draws across the three steps; each step runs a
 //                small live preview of that stage of the product
-//   Graph      — topics get "diagnosed" one by one as you scroll; tallies
-//                count with them and a gap is traced back to its roots
+//   Graph      — topics get "diagnosed" one by one as you scroll; press one
+//                and the real graph lists what to study before it
 //   Stack      — the real architecture as a diagram whose wires draw with
 //                scroll, with requests travelling along them
 //   BuildLog   — an incident log with a progress rail
@@ -26,6 +26,7 @@ import { scrollToTarget } from "../../components/fx/SmoothScroll";
 import { cn } from "../../lib/utils";
 import { Band, HEADLINE, WIDE } from "./blueprint";
 import { ARCHITECTURE_CARDS, COMPANY_SIM_DATA, DEMO_KEYS, KNOWLEDGE_CATEGORIES, TOTAL_KG_NODES } from "./content";
+import { studyPath } from "./topicGraph";
 
 export const GITHUB_URL = "https://github.com/adhi2801/Interview-Coach-AI";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
@@ -47,14 +48,6 @@ function chipClass(status, done) {
   return "border-white/25 bg-white/5 text-[#cdc9ec]";
 }
 
-// A real chain from the seeded prerequisite graph (seed_topics.py):
-// distributed_systems <- concurrency <- processes_and_threads.
-const TRACE = [
-  { name: "Distributed Systems", note: "missed in your answer", status: "gap" },
-  { name: "Concurrency", note: "prerequisite", status: "locked" },
-  { name: "Processes & Threads", note: "prerequisite, study this first", status: "locked" },
-];
-
 export function Graph() {
   const chipsRef = useRef(null);
   const progress = useSectionProgress(chipsRef, ["start 70%", "end 60%"]);
@@ -68,7 +61,18 @@ export function Graph() {
     ALL_NODES.slice(0, done).forEach((n) => { t[n.status] += 1; });
     return t;
   }, [done]);
-  const trace = useTransform(progress, [0.35, 0.95], [0, 1]);
+  const [topic, setTopic] = useState("Distributed Systems");
+  const path = useMemo(() => studyPath(topic), [topic]);
+  // One tab stop for the whole map; the arrow keys walk it.
+  const walk = (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const all = [...chipsRef.current.querySelectorAll("button")];
+    const next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+    next.focus();
+    setTopic(next.dataset.topic);
+  };
 
   let idx = 0;
   return (
@@ -80,7 +84,7 @@ export function Graph() {
               {TOTAL_KG_NODES} topics. Every prerequisite.
             </SplitReveal>
             <p className="mt-5 max-w-[44ch] text-[18px] leading-relaxed text-[#e3dffb]">
-              Each answer is tagged against the graph. Gaps trace back to what you need first, so you know where to start.
+              Each answer is tagged against the graph. Gaps trace back to what you need first, so you know where to start. Press any topic to see what it rests on.
             </p>
             <div className="mt-8 grid grid-cols-3 gap-3">
               {[["Solid", tally.passed, "text-emerald-300", "bg-emerald-400"], ["Gaps", tally.gap, "text-[#ffe14d]", "bg-[#ffe14d]"], ["Not yet", tally.locked, "text-[#cdc9ec]", "bg-white/40"]].map(([k, v, c, dot]) => (
@@ -94,20 +98,20 @@ export function Graph() {
               Scanned {done} of {TOTAL_KG_NODES}, example diagnostic
             </p>
 
-            {/* Gap trace */}
-            <div className="mt-8">
-              <p className="text-[15px] text-[#cdc9ec]">Gap trace</p>
-              <div className="relative mt-4 pl-6">
-                <span aria-hidden="true" className="absolute left-[3px] top-2 h-[calc(100%-16px)] w-px bg-white/[0.08]" />
-                <motion.span aria-hidden="true" style={{ scaleY: trace }} className="absolute left-[3px] top-2 h-[calc(100%-16px)] w-px origin-top bg-linear-to-b from-[#ffe14d] to-indigo-400" />
-                {TRACE.map((t, i) => (
-                  <TraceStep key={t.name} t={t} i={i} progress={trace} />
+            <div className="mt-10" aria-live="polite">
+              <p className="text-[17px] text-[#e3dffb]">{path.length > 1 ? "To fill this gap, study in this order:" : "Nothing comes before this one. Start here:"}</p>
+              <ol key={topic} className="mt-4 grid gap-1.5">
+                {path.map((t, i) => (
+                  <li key={t} style={{ animationDelay: `${i * 60}ms` }} className="path-step flex items-center gap-3 font-headline text-[20px] font-bold text-white">
+                    <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-md text-[16px] tabular-nums text-[#1b1938]", t === topic ? "bg-[#ffe14d]" : "bg-[#f4f5fb]")}>{i + 1}</span>
+                    {t}
+                  </li>
                 ))}
-              </div>
+              </ol>
             </div>
           </div>
         </div>
-        <div ref={chipsRef} className="grid grid-cols-1 content-start gap-x-8 gap-y-8 px-5 pb-20 sm:grid-cols-2 sm:px-8 lg:col-span-7 lg:py-16 xl:pr-12">
+        <div ref={chipsRef} onKeyDown={walk} className="grid grid-cols-1 content-start gap-x-8 gap-y-8 px-5 pb-20 sm:grid-cols-2 sm:px-8 lg:col-span-7 lg:py-16 xl:pr-12">
           {/* Phones: the tallies ride along with the chips. */}
           <div className="sticky top-16 z-10 flex items-center justify-between gap-3 -mx-5 border-y border-white/15 bg-[#1a1344] px-5 py-3 sm:-mx-8 sm:px-8 text-[15px] sm:col-span-2 lg:hidden">
             <span className="flex items-center gap-1.5 text-emerald-300"><span className="h-1.5 w-1.5 bg-emerald-400" />{tally.passed} solid</span>
@@ -123,9 +127,11 @@ export function Graph() {
                 {cat.nodes.map((n) => {
                   const d = idx++ < done;
                   return (
-                    <span key={n.name} className={cn("rounded-md border px-2.5 py-1 text-[14px] transition-[color,background-color,border-color,box-shadow] duration-500", chipClass(n.status, d))}>
+                    <button key={n.name} type="button" data-topic={n.name} tabIndex={n.name === topic ? 0 : -1} aria-pressed={n.name === topic} onClick={() => setTopic(n.name)}
+                      className={cn("rounded-md border px-2.5 py-1.5 text-[15px] transition-[color,background-color,border-color,box-shadow] duration-300 hover:border-white", chipClass(n.status, d),
+                        n.name === topic ? "ring-2 ring-white ring-offset-2 ring-offset-[#1a1344]" : path.includes(n.name) && "!border-white !bg-[#f4f5fb] !font-semibold !text-[#1b1938]")}>
                       {n.name}
-                    </span>
+                    </button>
                   );
                 })}
               </div>
@@ -134,18 +140,6 @@ export function Graph() {
         </div>
       </div>
     </Band>
-  );
-}
-
-function TraceStep({ t, i, progress }) {
-  const opacity = useTransform(progress, [i * 0.3, i * 0.3 + 0.2], [0.25, 1]);
-  const x = useTransform(progress, [i * 0.3, i * 0.3 + 0.2], [-8, 0]);
-  return (
-    <motion.div style={{ opacity, x }} className="relative pb-4 last:pb-0">
-      <span aria-hidden="true" className={cn("absolute -left-6 top-1.5 h-[7px] w-[7px] border", t.status === "gap" ? "border-[#ffe14d] bg-[#ffe14d]" : "border-indigo-300 bg-[#1a1344]")} />
-      <p className={cn("text-[18px] font-semibold tracking-[-0.01em]", t.status === "gap" ? "text-[#ffe14d]" : "text-white")}>{t.name}</p>
-      <p className="text-[14px] text-[#cdc9ec]">{i === 0 ? t.note : t.note}</p>
-    </motion.div>
   );
 }
 
