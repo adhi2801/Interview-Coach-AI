@@ -43,10 +43,11 @@ Unsupported and not used: "whitespace raises comprehension 20%" (no traceable st
 | Coding room | Editor stays dark; review comes back as margin notes | Planned |
 | Study plan, auth, settings, about, legal | Paper sheets in the same room | Planned |
 
-## Not true yet
-The grader does not return span marks. The debrief accepts them (`scores.marks`) and shows a plain sheet, circled score and
-handwritten summary without them. The backend has to return quoted spans, checked against the answer, before any copy says
-that lines are marked. The change must not move the grader's scores (`grader_eval`).
+## Where the marks come from
+`backend/engines/marking.py` makes its own call after the score is final, so it cannot move the grader's numbers and the
+prompt `grader_eval` measures is unchanged. It returns quotes; any quote that is not in the answer word for word is
+dropped. It runs beside the gap analysis and is given at most 4 more seconds; late or failed means a plain sheet.
+Cost: one more small call per answer. Not measured yet: how good the marks are on real answers, and the real latency.
 
 ## Sources
 1. Piepenbrock, Mayr, Buchner: https://docserv.uni-duesseldorf.de/servlets/DerivateServlet/Derivate-31413

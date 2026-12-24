@@ -191,6 +191,9 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                     "Please provide a professional response to receive accurate feedback. " + scores.get("overall_summary", "")
                 )
 
+            # Runs beside the analysis below; a profane answer is not quoted back.
+            pending_marks = None if has_profanity else services.marker.start(question, clean_answer, scores)
+
             overall = round((
                 scores["score_technical"] + scores["score_communication"] +
                 scores["score_problem_solving"] + scores["score_cultural_fit"] +
@@ -231,6 +234,8 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                     failed_topic=failed_topic,
                     persona=payload.persona
                 )
+
+            scores["marks"] = services.marker.collect(pending_marks)
 
             # ---- Phase 2: every write in one transaction ----
             user = db.query(User).filter(User.id == user_id).with_for_update().first()

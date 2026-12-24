@@ -71,8 +71,9 @@ export { overallScore };
 // ---------------------------------------------------------------------
 // Marked script: span-level annotations on the answer.
 //
-// The grader does not return spans today, so the debrief passes none and
-// the script shows the answer unmarked. When it does, each annotation is
+// From backend/engines/marking.py (scores.marks). Empty when the marking
+// call failed or found nothing, and absent on older answers: the script then
+// shows the answer unmarked. Each annotation is
 //   { start, end, kind, note? }
 // start/end are character offsets into the answer (end exclusive); kind is
 // "good" (underlined: this landed), "query" (boxed: needs backing up) or
