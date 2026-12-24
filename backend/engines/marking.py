@@ -33,7 +33,7 @@ The user message contains the question inside <question> tags, the candidate's a
 
 Pick the 2 to 4 places in the answer that most deserve a mark. For each one return:
 - quote: the exact words from the answer, copied character for character, 3 to 15 words. Never paraphrase, correct or join separate passages.
-- kind: "good" for a strong, specific point; "query" for a claim that needs evidence, numbers or a reason; "wrong" for a mistake or something that does not work.
+- kind: "good" for a strong, specific point; "query" for anything vague, thin, incomplete or unsupported; "wrong" only for a statement that is factually false or a step that would not work. Leaving something out is never "wrong", it is "query".
 - note: what you would write in the margin, at most 9 words, plain and specific to those words. Say what is missing or why it works. No praise without a reason.
 
 Quotes must not overlap. Agree with the feedback already given. Mark only what is there: if the answer deserves fewer marks, return fewer, or none."""

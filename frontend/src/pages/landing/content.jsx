@@ -227,7 +227,7 @@ export const ARCHITECTURE_CARDS = [
   { title: "Claude — Question & Scoring", desc: "Claude generates every scenario, Socratic follow-up, and 5-dimension score.", tag: "Claude API", color: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
   { title: "Custom RAG & Graph", desc: "Cosine similarity retrieval runs in-process in Python against PostgreSQL — no vector database.", tag: "PostgreSQL + cosine similarity", color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20" },
   { title: "Judge0 Execution", desc: "Coding problems are generated, then actually executed against hidden test cases in an isolated sandbox before being trusted.", tag: "Judge0 CE", color: "text-rose-400 bg-rose-500/10 border-rose-500/20" },
-  { title: "Voice Telemetry", desc: "Audio streams over WebSockets for pace, filler-word, and hesitation detection.", tag: "WebSockets", color: "text-blue-400 bg-blue-500/10 border-blue-500/20" },
+  { title: "Voice Telemetry", desc: "Recordings go over a WebSocket, are transcribed with Whisper on the server, then checked for pace and filler words.", tag: "WebSockets", color: "text-blue-400 bg-blue-500/10 border-blue-500/20" },
   { title: "Auth & Security", desc: "Sessions, ELO history, and profiles stored per-user. JWT tokens, bcrypt password hashing.", tag: "JWT + bcrypt", color: "text-slate-300 bg-white/5 border-white/10" }
 ];
 

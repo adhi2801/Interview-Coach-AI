@@ -25,27 +25,31 @@ export default function PreflightCheck({ onReady, onSkip, sessionData }) {
         title="Check your microphone"
         subtitle={`${brief} You can answer by voice or by typing; by voice, the live coach also tracks your pace and filler words.`}
       />
-      <Frame innerClassName="border-b border-white/[0.08]">
-        <div className="mx-auto max-w-2xl px-5 py-10 md:px-8">
+      <Frame>
+        <div className="grid gap-x-16 gap-y-12 px-5 pb-20 pt-2 md:px-8 lg:grid-cols-2 lg:items-start">
+          <div className="lg:order-2">
           <MicrophoneCheck autoStart onHeard={() => setHeard(true)} />
 
-          <div className="mt-8 border-l-2 border-indigo-300/50 pl-4">
-            <p className="text-[13px] text-white/55">Say something like</p>
-            <p className="mt-1 text-[17px] leading-relaxed text-white">“I'd start by clarifying the requirements and the expected load.”</p>
           </div>
-          <p role="status" className={cn("mt-4 flex items-center gap-2 text-[14px]", heard ? "text-emerald-300" : "text-white/55")}>
-            {heard ? <><Check size={15} aria-hidden="true" /> We can hear you.</> : "The level bar should move while you speak."}
+          <div className="on-desk">
+          <div className="sheet"><div className="sheet-face px-6 py-8 sm:px-9 sm:py-10">
+            <p className="text-[16px] text-[#55537a]">Say something like</p>
+            <p className="mt-3 text-balance text-[27px] leading-[1.35] [font-family:var(--script)] sm:text-[34px]">“I'd start by clarifying the requirements and the expected load.”</p>
+          </div></div>
+          <p role="status" className={cn("mt-8 flex items-center gap-2 text-[17px]", heard ? "text-emerald-300" : "text-[#cdc9ec]")}>
+            {heard ? <><Check size={18} aria-hidden="true" /> We can hear you.</> : "The level bar should move while you speak."}
           </p>
 
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button type="button" onClick={onReady}
-              className={cn("btn-liquid flex items-center justify-center gap-2 px-6 py-3 text-[15px] font-semibold", FOCUS)}>
+              className={cn("btn-liquid flex items-center justify-center gap-2 rounded-full px-7 py-4 text-[16px] font-semibold", FOCUS)}>
               <Play size={14} aria-hidden="true" /> Start the interview
             </button>
             <button type="button" onClick={onSkip}
-              className={cn("flex items-center justify-center gap-2 glass-control rounded-lg px-5 py-3 text-[15px] text-white/80 hover:bg-white/[0.06] hover:text-white", FOCUS)}>
+              className={cn("flex items-center justify-center gap-2 rounded-full border border-white/30 px-6 py-4 text-[16px] font-medium text-white transition-colors hover:bg-white/10", FOCUS)}>
               <Keyboard size={15} aria-hidden="true" /> Skip, I'll type my answers
             </button>
+          </div>
           </div>
         </div>
       </Frame>

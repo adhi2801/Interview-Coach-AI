@@ -2,7 +2,7 @@
 // Pure functions, so every sentence the screen shows can be tested
 // against the data that produced it.
 
-import { DIMENSIONS, overallScore } from "./ScoreBars";
+import { DIMENSIONS, overallScore } from "./dimensions";
 
 // Flags that mean the answer wasn't graded on its content.
 export function gradingFlags(scores) {

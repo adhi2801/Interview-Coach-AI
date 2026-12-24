@@ -221,7 +221,7 @@ function Hero({ onGetStarted }) {
           </h1>
           <div style={{ animationDelay: "0.4s" }} className="fade-up mt-8">
             <p className="max-w-[34ch] text-pretty text-[19px] leading-relaxed text-[#e3dffb] md:text-[21px]">
-              It asks what the company would ask, pushes back when your answer is thin, and tells you exactly what to study next. Free.
+              Pick a company and a role. It asks, pushes back on your answers, marks your own words and tells you what to study next. Free.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Magnetic>

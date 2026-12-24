@@ -221,8 +221,8 @@ function Proof() {
               </svg>
               <span className="relative whitespace-nowrap font-headline text-[76px] font-extrabold leading-none tracking-[-0.05em] tabular-nums sm:text-[128px]">36 / 36</span>
             </p>
-            <p className="mt-6 font-headline text-[26px] font-bold tracking-[-0.02em] md:text-[32px]">prompt-injection attacks caught</p>
-            <p className="mt-3 max-w-[46ch] text-[18px] leading-relaxed text-[#55537a]">Answers that try to talk the grader into a higher score get a zero. Suite and results in the README.</p>
+            <p className="mt-6 font-headline text-[26px] font-bold tracking-[-0.02em] md:text-[32px]">prompt-injection attacks caught in testing</p>
+            <p className="mt-3 max-w-[46ch] text-[18px] leading-relaxed text-[#55537a]">Our own test: 12 ways of talking the AI grader into a higher score, tried on weak answers. All 36 were caught and scored zero. The method, the results and what is not measured yet are in the README.</p>
           </div>
           <dl className="grid content-start gap-10">
             {FACTS.map(([n, what, how]) => (

@@ -20,7 +20,7 @@ const TABS = [
     tone: "from-[#5a3fd6] to-[#8a3fc4]",
     icon: BrainCircuit,
     label: "Adaptive interviewer",
-    title: "Asks what they would ask.",
+    title: "Questions in their style.",
     body: "Seven company profiles and four interviewer personas shape every question. Scenarios are generated fresh for your role and rating, never a list you can memorise.",
     tags: ["7 company profiles", "4 personas", "ELO-matched"],
   },
@@ -39,8 +39,8 @@ const TABS = [
     icon: Mic,
     label: "Voice coaching",
     title: "Hear how you actually sound.",
-    body: "Answer out loud. Your speech is transcribed live while pace, filler words and hesitation are tracked, with a nudge when you stall.",
-    tags: ["Live transcript", "Pace & fillers", "Replays"],
+    body: "Answer out loud. When you stop recording, you get a transcript, your speaking pace, and every um, like and basically counted.",
+    tags: ["Transcript", "Pace & fillers", "Replays"],
   },
   {
     id: "graph",
@@ -251,7 +251,7 @@ function VoiceDemo() {
         ))}
       </div>
       <div className="grid grid-cols-3 gap-2">
-        {[["Pace", `${wpm}`, "wpm"], ["Fillers", `${fillers}`, ""], ["Hesitation", chars > 60 ? "low" : "—", ""]].map(([k, v, u]) => (
+        {[["Pace", `${wpm}`, "wpm"], ["Fillers", `${fillers}`, ""], ["Words", `${shown.split(/\s+/).filter(Boolean).length}`, ""]].map(([k, v, u]) => (
           <div key={k} className="rounded-xl bg-[#130c36] shadow-[0_24px_60px_-24px_rgb(4_0_30/0.8)] px-3 py-2">
             <p className="text-[13px] text-[#cdc9ec]">{k}</p>
             <p className="text-lg font-semibold tabular-nums text-white">{v}<span className="ml-1 text-[13px] font-normal text-[#cdc9ec]">{u}</span></p>

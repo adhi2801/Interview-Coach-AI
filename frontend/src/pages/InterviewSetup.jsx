@@ -35,10 +35,10 @@ const titleCase = (s = "") => s.replace(/\b\w/g, (c) => c.toUpperCase());
 
 function Fieldset({ legend, hint, children }) {
   return (
-    <fieldset className="border-b border-white/[0.08] px-5 py-7 last:border-b-0 md:px-8">
-      <legend className="float-left mb-1 w-full text-[15px] font-semibold text-white">{legend}</legend>
-      {hint && <p className="clear-both mb-4 text-[13px] text-white/55">{hint}</p>}
-      <div className="clear-both">{children}</div>
+    <fieldset className="mb-12 last:mb-0">
+      <legend className="float-left mb-1 w-full font-headline text-[26px] font-bold tracking-[-0.025em] text-white">{legend}</legend>
+      {hint && <p className="clear-both mb-4 max-w-[60ch] text-[16px] text-[#cdc9ec]">{hint}</p>}
+      <div className="clear-both pt-3">{children}</div>
     </fieldset>
   );
 }
@@ -47,17 +47,17 @@ function Fieldset({ legend, hint, children }) {
 // screen-reader semantics come for free.
 function Choice({ name, value, checked, onChange, children, className = "" }) {
   return (
-    <label className={`group relative flex cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3 transition-[background-color,box-shadow] duration-300 ${
+    <label className={`group relative flex cursor-pointer items-start gap-3 rounded-xl px-4 py-4 transition-colors duration-200 ${
       checked
-        ? "bg-indigo-400/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_0_0_1px_rgba(165,180,252,0.55),0_8px_30px_-12px_rgba(129,140,248,0.6)]"
-        : "glass-control"} ${className}`}>
+        ? "bg-[#f4f5fb] text-[#1b1938]"
+        : "bg-white/10 text-white hover:bg-white/[0.17]"} ${className}`}>
       <input type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)}
         className="peer sr-only" />
-      <span aria-hidden="true" className={`mt-[3px] grid h-[15px] w-[15px] shrink-0 place-items-center rounded-full border ${checked ? "border-indigo-300" : "border-white/35"}`}>
-        {checked && <span className="h-[7px] w-[7px] rounded-full bg-indigo-300" />}
+      <span aria-hidden="true" className={`mt-[3px] grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full border ${checked ? "border-[#5a3fd6]" : "border-white/50"}`}>
+        {checked && <span className="h-[9px] w-[9px] rounded-full bg-[#5a3fd6]" />}
       </span>
       <span className="min-w-0 flex-1">{children}</span>
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0 hidden rounded-xl outline outline-1 outline-offset-2 outline-indigo-300 peer-focus-visible:block" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 hidden rounded-xl outline outline-2 outline-offset-2 outline-[#ffe14d] peer-focus-visible:block" />
     </label>
   );
 }
@@ -69,91 +69,96 @@ function bandNote(band, elo) {
   return "You're in this band";
 }
 
-function Brief({ name, profile, loading, error, record, gap, preview, previewState, onPreview }) {
+function Brief({ name, role, persona, profile, loading, error, record, gap, preview, previewState, onPreview }) {
   return (
-    <div className="px-5 py-7 md:px-8">
-      <p className="text-[13px] text-white/55">What to expect</p>
-      <h2 className="mt-1 text-[26px] font-semibold tracking-[-0.03em] text-white">{name || "Your company"}</h2>
+    <div className="sheet">
+    <div className="sheet-face px-6 py-7 sm:px-8 sm:py-9">
+      <h2 className="font-headline text-[44px] font-extrabold leading-[0.95] tracking-[-0.04em]">{name || "Your company"}</h2>
+      <p className="mt-3 text-[17px] font-medium">{role}</p>
+      <p className="text-[17px] text-[#55537a]">{persona} interviewer</p>
 
       {loading ? (
         <div aria-busy="true" aria-label="Loading the company profile" className="mt-5 space-y-3">
-          {[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse bg-white/[0.03]" />)}
+          {[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-[#1b1938]/[0.07]" />)}
         </div>
       ) : error ? (
-        <p className="mt-4 text-[14px] text-white/65">{error}</p>
+        <p className="mt-4 text-[16px] text-[#55537a]">{error}</p>
       ) : profile && (
-        <dl className="mt-5 space-y-5 text-[14px]">
+        <dl className="mt-7 space-y-5 text-[16px] leading-snug">
           {profile.typical_rounds && (
-            <div><dt className="text-[12.5px] text-white/50">Typical loop</dt><dd className="mt-0.5 text-white/90">{profile.typical_rounds}</dd></div>
+            <div><dt className="text-[15px] text-[#55537a]">Typical loop</dt><dd className="mt-0.5">{profile.typical_rounds}</dd></div>
           )}
           {profile.question_style && (
-            <div><dt className="text-[12.5px] text-white/50">How they ask</dt><dd className="mt-0.5 text-white/90">{profile.question_style}</dd></div>
+            <div><dt className="text-[15px] text-[#55537a]">How they ask</dt><dd className="mt-0.5">{profile.question_style}</dd></div>
           )}
           {(profile.green_flags?.length > 0 || profile.red_flags?.length > 0) && (
             <div className="grid gap-4 sm:grid-cols-2">
               {profile.green_flags?.length > 0 && (
                 <div>
-                  <dt className="text-[12.5px] text-emerald-200/90">They reward</dt>
-                  <dd><ul className="mt-1 space-y-1 text-white/85">{profile.green_flags.map((f) => <li key={f}>{f}</li>)}</ul></dd>
+                  <dt className="text-[15px] font-semibold text-[#0a7547]">They reward</dt>
+                  <dd><ul className="mt-1 space-y-1">{profile.green_flags.map((f) => <li key={f}>{f}</li>)}</ul></dd>
                 </div>
               )}
               {profile.red_flags?.length > 0 && (
                 <div>
-                  <dt className="text-[12.5px] text-rose-200/90">They push back on</dt>
-                  <dd><ul className="mt-1 space-y-1 text-white/85">{profile.red_flags.map((f) => <li key={f}>{f}</li>)}</ul></dd>
+                  <dt className="text-[15px] font-semibold text-[#8a3a12]">They push back on</dt>
+                  <dd><ul className="mt-1 space-y-1">{profile.red_flags.map((f) => <li key={f}>{f}</li>)}</ul></dd>
                 </div>
               )}
             </div>
           )}
           {typeof profile.difficulty_bias === "number" && profile.difficulty_bias !== 1 && (
             <div>
-              <dt className="text-[12.5px] text-white/50">Difficulty</dt>
-              <dd className="mt-0.5 text-white/90">
-                Questions run {profile.difficulty_bias > 1 ? "harder" : "easier"} than average ({profile.difficulty_bias}×).
+              <dt className="text-[15px] text-[#55537a]">Difficulty</dt>
+              <dd className="mt-0.5">
+                We rate this loop {profile.difficulty_bias > 1 ? "harder" : "easier"} than average. Your own rating sets how hard the questions are.
               </dd>
             </div>
           )}
-        </dl>
+          </dl>
       )}
 
+      {profile && !loading && <p className="mt-5 text-[15px] text-[#55537a]">This is our own profile, not information from the company.</p>}
+
       {(record.length > 0 || gap) && (
-        <div className="mt-7 border-t border-white/[0.08] pt-5 text-[14px] leading-relaxed text-white/75">
+        <div className="mt-7 border-t border-[#1b1938]/15 pt-5 text-[16px] leading-relaxed">
           {record.length > 0 && (
             <p>
               Your last {record.length === 1 ? "interview" : `${record.length} interviews`} here scored{" "}
               {record.map((s, i) => (
                 <span key={s.id}>
-                  <span className="font-mono tabular-nums text-white">{s.score != null ? s.score.toFixed(1) : "–"}</span>
+                  <span className="font-semibold tabular-nums">{s.score != null ? s.score.toFixed(1) : "–"}</span>
                   {i < record.length - 2 ? ", " : i === record.length - 2 ? " and " : ""}
                 </span>
               ))}.
             </p>
           )}
-          {gap && <p className="mt-1">Your most urgent gap for them is <span className="text-amber-200">{humanize(gap)}</span>.</p>}
+          {gap && <p className="mt-1">Your most urgent gap for them is <span className="bg-[#ffe14d] px-1 font-semibold">{humanize(gap)}</span>.</p>}
         </div>
       )}
 
-      <div className="mt-7 border-t border-white/[0.08] pt-5">
+      <div className="mt-7 border-t border-[#1b1938]/15 pt-5">
         {preview ? (
           <figure>
-            <figcaption className="text-[12.5px] text-white/50">The interview will open with</figcaption>
-            <blockquote className="mt-2 flex gap-2.5 text-[15px] leading-relaxed text-white">
-              <Quote size={14} aria-hidden="true" className="mt-1 shrink-0 text-indigo-300" />
+            <figcaption className="text-[15px] text-[#55537a]">The interview will open with</figcaption>
+            <blockquote className="mt-2 flex gap-2.5 text-[19px] leading-relaxed [font-family:var(--script)]">
+              <Quote size={14} aria-hidden="true" className="mt-1 shrink-0 text-[#5a3fd6]" />
               {preview.question}
             </blockquote>
           </figure>
         ) : (
           <>
             <button type="button" onClick={onPreview} disabled={previewState === "loading"}
-              className="glass-control rounded-lg px-4 py-2 text-[13.5px] font-medium text-white hover:bg-white/[0.06] disabled:opacity-50">
+              className="rounded-full bg-[#1b1938] px-5 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#3a3570] disabled:opacity-50">
               {previewState === "loading" ? "Writing the question…" : "Preview the first question"}
             </button>
-            <p className="mt-2 text-[12.5px] text-white/50">
+            <p className="mt-2 text-[15px] text-[#55537a]">
               {previewState === "error" ? "Couldn't write a preview. Starting still works." : "Optional. If you start afterwards, the interview opens with the same question."}
             </p>
           </>
         )}
       </div>
+    </div>
     </div>
   );
 }
@@ -267,42 +272,42 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
         subtitle="Pick the company, the level and who's across the table. Your rating sets the difficulty; each answer is scored as you go."
       />
 
-      <Frame className="flex-1" innerClassName="border-b border-white/[0.08]">
-        <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <form onSubmit={(e) => { e.preventDefault(); start(); }} className="border-b border-white/[0.08] lg:border-b-0 lg:border-r">
+      <Frame className="flex-1">
+        <div className="grid gap-x-14 gap-y-14 px-5 pb-20 pt-2 md:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <form onSubmit={(e) => { e.preventDefault(); start(); }} className="min-w-0">
             <Fieldset legend="Company" hint="Known companies use a built-in profile; any other name gets one written for it.">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {COMPANIES.map((c) => (
                   <Choice key={c.id} name="company" value={c.id} checked={companyChoice === c.id} onChange={setCompanyChoice}>
-                    <span className="flex items-center gap-2 text-[14px] text-white">
+                    <span className="flex items-center gap-2 text-[17px] font-semibold">
                       <span className="grid h-4 w-4 place-items-center">{c.logo}</span>{c.name}
                     </span>
                   </Choice>
                 ))}
                 <Choice name="company" value={OTHER} checked={companyChoice === OTHER}
                   onChange={(v) => { setCompanyChoice(v); requestAnimationFrame(() => customRef.current?.focus()); }}>
-                  <span className="text-[14px] text-white">Another</span>
+                  <span className="text-[17px] font-semibold">Another</span>
                 </Choice>
               </div>
               {companyChoice === OTHER && (
                 <label className="mt-3 block">
-                  <span className="text-[12.5px] text-white/55">Company name</span>
+                  <span className="text-[15px] text-[#cdc9ec]">Company name</span>
                   <input ref={customRef} value={customCompany} onChange={(e) => setCustomCompany(e.target.value)} maxLength={50}
                     placeholder="e.g. Stripe" autoComplete="off"
-                    className="mt-1 w-full border border-white/15 rounded-lg bg-[#07070b] px-3 py-2.5 text-[14px] text-white placeholder:text-white/40 focus:border-indigo-400 focus:outline-none sm:w-80" />
+                    className="mt-1 w-full rounded-lg border border-white/30 bg-[#120d31] px-4 py-3 text-[17px] text-white placeholder:text-[#a49fd0] sm:w-80" />
                 </label>
               )}
             </Fieldset>
 
-            <Fieldset legend="Role and level" hint={`Your rating is ${elo.toLocaleString("en-US")}. Each role is scored against its level's band; pick the one you're interviewing for.`}>
+            <Fieldset legend="Role and level" hint={`Your rating is ${elo.toLocaleString("en-US")}. Each role has a rating band to aim for; pick the one you're interviewing for.`}>
               <div className="grid gap-2 sm:grid-cols-2">
                 {ROLES.map((r) => {
                   const band = bands[r];
                   return (
                     <Choice key={r} name="role" value={r} checked={role === r} onChange={setRole}>
-                      <span className="block text-[14px] text-white">{r}</span>
+                      <span className="block text-[17px] font-semibold">{r}</span>
                       {band && (
-                        <span className="mt-0.5 block text-[12.5px] text-white/55">
+                        <span className="mt-0.5 block text-[15px] opacity-80">
                           <span className="tabular-nums">{band.low.toLocaleString("en-US")}–{band.high.toLocaleString("en-US")}</span>
                           {LEVEL_NOTE[r] && <>, {LEVEL_NOTE[r]}</>}. {bandNote(band, elo)}
                         </span>
@@ -317,8 +322,8 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
               <div className="grid gap-2 sm:grid-cols-2">
                 {PERSONAS.map((p) => (
                   <Choice key={p.id} name="persona" value={p.id} checked={persona === p.id} onChange={setPersona}>
-                    <span className="block text-[14px] text-white">{p.label}</span>
-                    <span className="mt-0.5 block text-[12.5px] leading-snug text-white/55">{p.blurb}</span>
+                    <span className="block text-[17px] font-semibold">{p.label}</span>
+                    <span className="mt-0.5 block text-[15px] leading-snug opacity-80">{p.blurb}</span>
                   </Choice>
                 ))}
               </div>
@@ -326,29 +331,29 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
             <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
           </form>
 
-          <aside aria-label="Company brief" className="lg:sticky lg:top-16 lg:self-start">
-            <Brief name={displayName} profile={profile.data} loading={profile.loading} error={profile.error}
+          <aside aria-label="Company brief" className="on-desk lg:sticky lg:top-24 lg:self-start">
+            <Brief name={displayName} role={role} persona={personaLabel} profile={profile.data} loading={profile.loading} error={profile.error}
               record={record} gap={gap} preview={preview.data} previewState={preview.state}
               onPreview={ready ? loadPreview : undefined} />
           </aside>
         </div>
       </Frame>
 
-      <div className="nav-glass sticky bottom-0 z-30">
+      <div className="sticky bottom-0 z-30 border-t border-white/10 bg-[#17103d]">
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-8">
-          <div className="min-w-0 text-[14px]" aria-live="polite">
+          <div className="min-w-0 text-[17px]" aria-live="polite">
             {launch.error ? (
-              <p role="alert" className="text-rose-300">{launch.error}</p>
+              <p role="alert" className="text-[#ffb3a1]">{launch.error}</p>
             ) : launch.state === "starting" ? (
-              <p className="text-white/70">Writing your first question. This takes a few seconds.</p>
+              <p className="text-[#e3dffb]">Writing your first question. This takes a few seconds.</p>
             ) : (
-              <p className="truncate text-white/80">
+              <p className="truncate font-medium text-white">
                 {ready ? <>{displayName}, {role}, {personaLabel?.toLowerCase()} interviewer</> : "Enter a company name to continue."}
               </p>
             )}
           </div>
           <button type="button" onClick={start} disabled={!ready || launch.state === "starting"}
-            className="btn-liquid flex shrink-0 items-center justify-center gap-2 px-6 py-3 text-[14.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">
+            className="btn-liquid flex shrink-0 items-center justify-center gap-2 rounded-full px-8 py-4 text-[16px] font-semibold disabled:cursor-not-allowed disabled:opacity-50">
             <Play size={14} aria-hidden="true" />
             {launch.state === "starting" ? "Starting…" : "Start interview"}
           </button>

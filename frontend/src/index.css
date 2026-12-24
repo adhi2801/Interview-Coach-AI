@@ -96,7 +96,7 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-primary: #000000;
+    --bg-primary: #120d31;
     --bg-secondary: #0f172a;
     --bg-card: #111827;
     --bg-elevated: #1e293b;
@@ -473,19 +473,18 @@
    live blur or drift.
    ===================================================================== */
 .room {
-  --night: #04050a;
-  background: var(--night);
+  background: linear-gradient(180deg, #2a1f63 0%, #1a1344 45%, #120d31 100%);
 }
 .room-light {
   position: absolute;
   border-radius: 9999px;
   filter: blur(80px);
-  opacity: 0.9;
+  opacity: 0.4;
   will-change: transform;
 }
 .room-light--indigo { width: 58vw; height: 58vw; left: -12vw; top: -22vw; background: radial-gradient(circle, rgba(118, 128, 255, 0.75), transparent 62%); animation: room-drift-a 38s ease-in-out infinite alternate; }
-.room-light--violet { width: 46vw; height: 46vw; right: -14vw; top: 18vh; background: radial-gradient(circle, rgba(170, 120, 255, 0.55), transparent 62%); animation: room-drift-b 46s ease-in-out infinite alternate; }
-.room-light--teal { width: 40vw; height: 40vw; left: 22vw; bottom: -26vw; background: radial-gradient(circle, rgba(70, 215, 200, 0.38), transparent 62%); animation: room-drift-c 52s ease-in-out infinite alternate; }
+.room-light--violet { width: 46vw; height: 46vw; right: -14vw; top: 18vh; background: radial-gradient(circle, rgba(214, 58, 120, 0.6), transparent 62%); animation: room-drift-b 46s ease-in-out infinite alternate; }
+.room-light--teal { width: 40vw; height: 40vw; left: 22vw; bottom: -26vw; background: radial-gradient(circle, rgba(40, 110, 240, 0.6), transparent 62%); animation: room-drift-c 52s ease-in-out infinite alternate; }
 @keyframes room-drift-a { to { transform: translate3d(8vw, 6vh, 0) scale(1.08); } }
 @keyframes room-drift-b { to { transform: translate3d(-10vw, 10vh, 0) scale(0.94); } }
 @keyframes room-drift-c { to { transform: translate3d(-8vw, -8vh, 0) scale(1.1); } }
@@ -498,21 +497,9 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* The pane: one blur layer for the whole column, light catching its edges. */
-.room-pane {
-  background: linear-gradient(180deg, rgba(20, 22, 44, 0.46) 0%, rgba(12, 13, 28, 0.58) 45%, rgba(8, 9, 20, 0.68) 100%);
-  -webkit-backdrop-filter: blur(40px) saturate(165%);
-  backdrop-filter: blur(40px) saturate(165%);
-  box-shadow:
-    inset 1px 0 0 rgba(255, 255, 255, 0.07),
-    inset -1px 0 0 rgba(255, 255, 255, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 0 120px -20px rgba(0, 0, 0, 0.9);
-}
-
 /* Lighter glass that floats above the pane. */
 .glass {
-  background: linear-gradient(180deg, rgba(34, 36, 62, 0.72), rgba(16, 17, 32, 0.82));
+  background: linear-gradient(180deg, rgba(58, 46, 122, 0.92), rgba(35, 26, 86, 0.96));
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
   box-shadow:
@@ -533,8 +520,7 @@
 }
 
 @media (hover: none) and (pointer: coarse) {
-  .room-pane { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 11, 22, 0.94); }
-  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(18, 19, 36, 0.98); }
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: #2a2065; }
   .room-light { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {

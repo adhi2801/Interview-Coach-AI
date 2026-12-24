@@ -13,7 +13,7 @@ export default function SkillShape({ dimensions, className = "" }) {
   const n = dimensions.length;
   const points = dimensions.map((d, i) => at(i, n, (R * Math.max(0.4, d.score)) / 10));
   return (
-    <svg viewBox="-62 0 384 246" aria-hidden="true" className={className}>
+    <svg viewBox="-80 0 420 246" aria-hidden="true" className={className}>
       {[2.5, 5, 7.5, 10].map((v) => (
         <polygon key={v} points={ring(n, (R * v) / 10)} fill={v === 10 ? "rgb(255 255 255 / 0.05)" : "none"} stroke="rgb(255 255 255 / 0.2)" />
       ))}

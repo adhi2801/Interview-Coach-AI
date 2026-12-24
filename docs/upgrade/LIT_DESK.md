@@ -36,9 +36,9 @@ Unsupported and not used: "whitespace raises comprehension 20%" (no traceable st
 | Landing hero | A marked script beside the headline, first screen | Built |
 | Landing, below the hero | Film on a violet stage, manifesto and proof on paper, demo marked on paper, folder tabs, prompt cards | Built |
 | Interview room | A blank sheet you write on; question in large type above it, clock and coaching at the edge | Built |
-| Overview | Today's one next step, then the rating line | Planned |
-| Setup | Pick who is across the table; the interview card fills in as you choose | Planned |
-| Sessions, replay | A stack of past scripts; replay opens one, marked | Planned |
+| Overview | The one next step on paper, the rating line beside it | Built |
+| Setup | Choices on the left; the interview card fills in as you choose | Built |
+| Sessions, replay | Past sessions on a sheet; replay opens the marked script | Built |
 | Knowledge graph | The map itself, full width; gaps in highlighter | Planned |
 | Coding room | Editor stays dark; review comes back as margin notes | Planned |
 | Study plan, auth, settings, about, legal | Paper sheets in the same room | Planned |
@@ -47,7 +47,26 @@ Unsupported and not used: "whitespace raises comprehension 20%" (no traceable st
 `backend/engines/marking.py` makes its own call after the score is final, so it cannot move the grader's numbers and the
 prompt `grader_eval` measures is unchanged. It returns quotes; any quote that is not in the answer word for word is
 dropped. It runs beside the gap analysis and is given at most 4 more seconds; late or failed means a plain sheet.
-Cost: one more small call per answer. Not measured yet: how good the marks are on real answers, and the real latency.
+Cost: one more small call per answer. Tried on five sample answers (claude-sonnet-4-6): every quote landed, 2.4-4.1 s and about $0.004 each. That is a
+trial, not a measurement of quality.
+
+## Claims check (2026-12-24)
+Every product claim on the landing page was checked against the code. Corrected because the code did not support them:
+
+| Said | Fact | Now says |
+|---|---|---|
+| "Marked against the L5 rubric", met/missed ticks | The grader has fixed dimensions, no level rubric | What to study, in real prerequisite order |
+| Pace and fillers tracked "while you speak", "live transcript" | A recording is sent and transcribed after you stop | Says so; the demo plays it in that order |
+| "Hesitation" detection | It was the filler-word count again | Removed |
+| Every score has a sentence on why | Three of the five do | "The grader's written reasons" |
+| Next question "aimed at your weakest point" | 7 or more gets a harder follow-up on the same problem | Says exactly that |
+| Demo rating +17 | `update_elo()` gives +4 for that score | +4 |
+| "Marked the way a panel would" | Agreement with people is not measured | "Scored and marked by AI" |
+| Company questions "run harder (1.3x)" | Nothing reads that number when choosing a question | "We rate this loop harder than average" |
+| Voice turned into text "as you speak" (Settings) | After recording | Says so |
+
+Added: "not affiliated" line in the footer, and "our own profile" on setup. 36/36 now says it is our own test and what is
+not measured yet. Rule: no claim goes on a page without a line of code or a report behind it.
 
 ## Sources
 1. Piepenbrock, Mayr, Buchner: https://docserv.uni-duesseldorf.de/servlets/DerivateServlet/Derivate-31413
