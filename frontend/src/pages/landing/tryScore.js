@@ -4,7 +4,7 @@
 // session opened on the starter question, the answer, then its result.
 // Loaded only when a visitor starts writing.
 
-import api, { saveAuth } from "../../lib/api";
+import api, { postOnce, saveAuth } from "../../lib/api";
 import { STARTER } from "./starter";
 
 const GIVE_UP_MS = 200_000; // the server gives up at 3 minutes
@@ -21,7 +21,7 @@ async function openSession() {
     guest = data.user;
   }
   if (!session) {
-    const { data } = await api.post("/session/start", {
+    const { data } = await postOnce("/session/start", {
       user_name: "Guest", company: "google", role: "Software Engineer", persona: "standard", starter: true,
     });
     // An older server ignores `starter` and asks something else. Marking this
@@ -53,7 +53,7 @@ async function result(jobId) {
 /** Resolves to { user, answer, ...the scoring result }. */
 export async function markAnswer(answer) {
   await openSession();
-  const { data } = await api.post("/answer/submit", {
+  const { data } = await postOnce("/answer/submit", {
     session_id: session.session_id, question: STARTER.question, answer, category: STARTER.category,
     difficulty: session.difficulty, elo: 1200, company: "google", role: "Software Engineer", persona: "standard",
   }, { timeout: 15000 });

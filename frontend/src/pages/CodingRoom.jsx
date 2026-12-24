@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import api from "../lib/api";
+import api, { postOnce } from "../lib/api";
 import { codeFor, recallProblem, rememberProblem, saveDraft } from "./coding/drafts";
 import { usePreferences } from "../lib/preferences";
 import Editor from "@monaco-editor/react";
@@ -209,7 +209,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
     setHintLoading(true);
     setHintError(false);
     try {
-      const res = await api.post(`/coding/hint`,
+      const res = await postOnce(`/coding/hint`,
         { problem: problem?.description || "", current_code: code, language });
       if (!res?.data?.hint) throw new Error("No hint returned");
       setHintCards((prev) => [...prev, res.data.hint]);
@@ -229,7 +229,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
     try {
       // Judge0 polling can take a while on a cold sandbox — longer than the
       // client's 30s default is fine here, a hung spinner is not.
-      const res = await api.post(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 });
+      const res = await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 });
       setRunResults(res.data);
       setRunState("output");
       setRunHistory((prev) => [...prev, { type: "run", at: Date.now(), passed: res.data.passed_count, total: res.data.total }].slice(-10));
@@ -248,7 +248,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
     setRunState("running");
     setFocusMode(false);
     try {
-      const res = await api.post(`/coding/submit`,
+      const res = await postOnce(`/coding/submit`,
         { problem_id: problem.id, code, language, session_id: sessionId || null },
         { timeout: 90000 }); // full test run + AI quality review
       setRunResults(res.data);

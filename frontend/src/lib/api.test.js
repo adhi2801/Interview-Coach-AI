@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api, {
-  AUTH_EXPIRED_EVENT, clearAuth, coachingSocketUrl, hasSession, renewTokenIfDue, saveAuth,
+  AUTH_EXPIRED_EVENT, clearAuth, coachingSocketUrl, hasSession, postOnce, renewTokenIfDue, saveAuth,
 } from "./api";
 
 function respondWith(status, data) {
@@ -144,5 +144,47 @@ describe("coaching socket", () => {
 
     expect(api.post).toHaveBeenCalledWith("/ws/coaching/42/ticket");
     expect(url).toMatch(/\/ws\/coaching\/42\?ticket=a\.b%2Fc%2Bd$/);
+  });
+});
+
+describe("postOnce", () => {
+  // Answers each try in turn; "drop" is a lost connection.
+  function server(...answers) {
+    const keys = [];
+    const adapter = (config) => {
+      keys.push(config.headers["Idempotency-Key"]);
+      const next = answers[keys.length - 1];
+      return next === "drop" ? Promise.reject(Object.assign(new Error("Network Error"), { config, isAxiosError: true })) : respondWith(...next)(config);
+    };
+    return { keys, adapter };
+  }
+  const send = (adapter) => {
+    vi.useFakeTimers();
+    const sent = postOnce("/answer/submit", {}, { adapter });
+    sent.catch(() => {});
+    return vi.runAllTimersAsync().then(() => sent).finally(() => vi.useRealTimers());
+  };
+
+  it("repeats a dropped request with the same key", async () => {
+    const { keys, adapter } = server("drop", [409, { error: "Still being processed", code: "request_in_progress" }], [200, { job_id: 7 }]);
+    expect((await send(adapter)).data).toEqual({ job_id: 7 });
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys).size).toBe(1);
+    expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{16,128}$/); // what the backend accepts
+  });
+
+  it("gives up after the third dropped request", async () => {
+    const { keys, adapter } = server("drop", "drop", "drop", [200, {}]);
+    await expect(send(adapter)).rejects.toThrow("Can't reach the server");
+    expect(keys).toHaveLength(3);
+  });
+
+  it("does not repeat a request the server refused, and a new press has a new key", async () => {
+    const first = server([409, { error: "This session has already ended" }], [200, {}]);
+    await expect(send(first.adapter)).rejects.toThrow("already ended");
+    expect(first.keys).toHaveLength(1);
+    const second = server([200, {}]);
+    await send(second.adapter);
+    expect(second.keys[0]).not.toBe(first.keys[0]);
   });
 });

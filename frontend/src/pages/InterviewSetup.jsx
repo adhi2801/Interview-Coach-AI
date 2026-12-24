@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Play, Quote } from "lucide-react";
-import api from "../lib/api";
+import api, { postOnce } from "../lib/api";
 import { readSetting, writeSetting } from "../lib/storage";
 import { loadPreferences } from "../lib/preferences";
 import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
@@ -241,7 +241,7 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
   async function loadPreview() {
     setPreview({ data: null, state: "loading" });
     try {
-      const res = await api.post("/session/preview", { user_name: user?.name || "Candidate", company, role, elo, persona });
+      const res = await postOnce("/session/preview", { user_name: user?.name || "Candidate", company, role, elo, persona });
       setPreview({ data: res.data, state: "done" });
     } catch {
       setPreview({ data: null, state: "error" });
@@ -252,7 +252,7 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
     if (!ready || launch.state === "starting") return;
     setLaunch({ state: "starting", error: "" });
     try {
-      const res = await api.post("/session/start", {
+      const res = await postOnce("/session/start", {
         user_name: user?.name || "Candidate", company, role, elo, persona, preview_id: preview.data?.preview_id || null,
       });
       onStart?.({ ...res.data, company, role, persona, elo });
