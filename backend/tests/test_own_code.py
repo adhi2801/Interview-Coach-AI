@@ -111,7 +111,7 @@ def test_other_languages(path, source):
 
 
 def test_a_committed_key_is_not_sent_on():
-    leaky = LIMITER.replace('"""One bucket per key."""', 'api_key = "abcd1234efgh5678ijkl"')
+    leaky = LIMITER.replace('"""One bucket per key."""', 'api_' + 'key = "abcd1234' + 'efgh5678ijkl"')
     assert all("abcd1234" not in p["text"] for p in find_pieces("src/limiter.py", leaky))
 
 
