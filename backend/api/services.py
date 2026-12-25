@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 from code_executor import CodeExecutor
 from coding_engine import CodingEngine
+from engines.clarifier import Clarifier
 from engines.adaptive_difficulty import AdaptiveDifficultyEngine
 from engines.company_dna import CompanyDNAEngine
 from engines.knowledge_graph import KnowledgeGapGraph
@@ -39,6 +40,7 @@ gap_engine = KnowledgeGapGraph()
 peer_engine = PeerComparisonEngine()
 replay_system = ReplaySystem()
 pushback = PushbackInterviewer()
+clarifier = Clarifier()
 own_code = OwnCodeInterviewer()
 repo_reader = RepoReader()
 coding_engine = CodingEngine()

@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import StudyPlan from "./StudyPlan";
 import { AnimatePresence } from "motion/react";
 import { COMPANIES } from "../constants/companies";
-import { TOTAL_NODES, computeTimeLimit, getPersonaMeta } from "./interview/constants";
+import { ASKS_PER_QUESTION, TOTAL_NODES, computeTimeLimit, getPersonaMeta } from "./interview/constants";
 import { useCoachingSocket } from "./interview/useCoachingSocket";
 import { useRecorder } from "./interview/useRecorder";
 import { savePreference, usePreferences } from "../lib/preferences";
@@ -31,6 +31,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [newElo, setNewElo] = useState(null);
   const [practice, setPractice] = useState(false); // another try at a question already answered
   const [firstTry, setFirstTry] = useState(null); // that question's first scores
+  const [exchanges, setExchanges] = useState([]); // asked of the interviewer about this question
+  const [asksLeft, setAsksLeft] = useState(ASKS_PER_QUESTION);
   const [currentElo, setCurrentElo] = useState(sessionData?.elo || 1200);
   const [difficulty, setDifficulty] = useState(sessionData?.difficulty || 4);
   const [loading, setLoading] = useState(false);
@@ -77,7 +79,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   // that read it, so it is refreshed first on every commit.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { phase, isLastNode, loading, timeLeft, handleFinish, goNextQuestion, submitAnswer };
+    latest.current = { question, phase, isLastNode, loading, timeLeft, handleFinish, goNextQuestion, submitAnswer };
   });
 
   useEffect(() => {
@@ -268,6 +270,14 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     poll();
   }
 
+  async function askInterviewer(asked) {
+    const about = question;
+    const { data } = await postOnce(`/question/clarify`, { session_id: sessionData.session_id, question: about, asked }, { timeout: 20000 });
+    if (!mountedRef.current || latest.current.question !== about) return;
+    setExchanges((prev) => [...prev, { asked, reply: data.reply }]);
+    setAsksLeft(data.left);
+  }
+
   async function rateFeedback(helpful) {
     setFeedbackRating(helpful);
     try {
@@ -284,6 +294,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     setConstraints(nextConstraints);
     setAsk(nextAsk);
     setCode(nextCode);
+    setExchanges([]);
+    setAsksLeft(ASKS_PER_QUESTION);
     setAnswer("");
     setScores(null);
     setGaps([]);
@@ -365,6 +377,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
             />
 
             <AnswerCanvas
+              key={questionNum} exchanges={exchanges} asksLeft={asksLeft} onAsk={askInterviewer}
               personaMeta={personaMeta} answer={answer} onAnswerChange={handleAnswerChange} timeUp={timeLeft === 0}
               isBehavioral={isBehavioral} constraints={constraints}
               isRecording={isRecording} waveLevels={waveLevels} onStartRecording={startRecording} onStopRecording={stopRecording} micError={micError}

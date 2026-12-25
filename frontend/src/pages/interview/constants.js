@@ -2,6 +2,7 @@
 import { Coffee, Flame, Search, UserCheck } from "lucide-react";
 
 export const TOTAL_NODES = 5;
+export const ASKS_PER_QUESTION = 4; // MAX_ASKED in backend/engines/clarifier.py
 
 // Maps raw backend category codes to clean, human-readable labels
 export const CATEGORY_LABELS = {

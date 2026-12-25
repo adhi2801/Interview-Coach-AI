@@ -300,6 +300,14 @@ function Replay({ sessionId, onBack }) {
                   )}
                   {!q.scores && <p className="mt-6 text-[17px] text-[#e3dffb]">This question was asked but not answered.</p>}
 
+                  {q.clarified?.length > 0 && (
+                    <section aria-labelledby="replay-asked" className="mt-10">
+                      <h3 id="replay-asked" className="font-headline text-[24px] font-bold tracking-[-0.025em] text-white">What you asked first</h3>
+                      <dl className="mt-3 grid gap-3 text-[17px] leading-snug">
+                        {q.clarified.map((x) => <div key={x.asked + x.reply}><dt className="text-[#cdc9ec]">{x.asked}</dt><dd className="mt-0.5 text-white">{x.reply}</dd></div>)}
+                      </dl>
+                    </section>
+                  )}
                   {q.retries?.length > 0 && <Retries key={`tries-${index}`} first={q.scores} tries={q.retries} />}
                   <Checks checks={q.scores?.checks} className="mt-14" />
                   {q.scores && (
