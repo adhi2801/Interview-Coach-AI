@@ -8,13 +8,14 @@ const STATES = {
   no: { label: "Missing", dot: "bg-[#ff8a70]" },
 };
 
-export default function Checks({ checks, className = "" }) {
+// `added`: points this try made that the first one didn't.
+export default function Checks({ checks, added = [], id = "checks", className = "" }) {
   const known = Array.isArray(checks) ? checks.filter((c) => c?.text && STATES[c.met]) : [];
   if (!known.length) return null;
   const said = known.filter((c) => c.met === "yes").length;
   return (
-    <section aria-labelledby="checks" className={className}>
-      <h3 id="checks" className="font-headline text-[30px] font-bold tracking-[-0.025em] text-white">What a strong answer does</h3>
+    <section aria-labelledby={id} className={className}>
+      <h3 id={id} className="font-headline text-[30px] font-bold tracking-[-0.025em] text-white">What a strong answer does</h3>
       <p className="mt-2 text-[16px] text-[#cdc9ec]">You said {said} of these {known.length}.</p>
       <ul className="mt-5 grid gap-5">
         {known.map((c) => {
@@ -25,7 +26,7 @@ export default function Checks({ checks, className = "" }) {
                 <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${state.dot}`} />{state.label}
               </span>
               <span className="min-w-0">
-                <span className="block text-[17px] leading-snug text-white">{c.text}</span>
+                <span className="block text-[17px] leading-snug text-white">{c.text}{added.includes(c.text) && <span className="ml-2 whitespace-nowrap text-[15px] font-medium text-good">New this time</span>}</span>
                 {c.quote && <q className="mt-1 block text-[17px] leading-snug text-[#cdc9ec] [font-family:var(--script)]">{c.quote}</q>}
               </span>
             </li>

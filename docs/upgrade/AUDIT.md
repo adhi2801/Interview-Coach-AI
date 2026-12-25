@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 51 of 281 are done and 61 are in progress: 18% done, or 29% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 54 of 281 are done and 61 are in progress: 19% done, or 30% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 6. Interview setup | 1 | 1 | 5 |
 | 7. Preflight | 0 | 2 | 1 |
 | 8. Interview room | 3 | 1 | 13 |
-| 9. Debrief | 3 | 1 | 7 |
+| 9. Debrief | 6 | 1 | 4 |
 | 10. Coding room | 0 | 1 | 11 |
 | 11. Knowledge graph | 1 | 0 | 4 |
 | 12. Sessions and replay | 2 | 0 | 2 |
@@ -39,7 +39,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 26. New technical features | 2 | 1 | 11 |
 | 27. Coding room, new features | 0 | 0 | 14 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
-| **All** | 51 | 61 | 169 |
+| **All** | 54 | 61 | 166 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -148,12 +148,12 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 ## 9. Debrief (rebuild)
 87. [x] **R** FE · Rebuilt on peak-end: ends on your strongest moment and one next step
 88. [x] **N** AI · Your answer annotated inline: highlighted spans for what landed and what was missing
-89. [ ] **N** AI · "What a 9/10 covers" checklist with ticks for what you covered
+89. [x] **N** AI · "What a 9/10 covers" checklist with ticks for what you covered
 90. [ ] **N** AI · Model answer outline at your level, unlocked after your attempt
 91. [~] **U** AI · Each dimension cites your words and gives one fix; never one-word feedback ("Solid.", "Good.")
 92. [x] **U** FE · Score explained against your level band and what moved your rating
-93. [ ] **N** FE · Retry compared with the first attempt, change shown per dimension
-94. [ ] **N** FE · End-of-session summary across all questions
+93. [x] **N** FE · Retry compared with the first attempt, change shown per dimension
+94. [x] **N** FE · End-of-session summary across all questions
 95. [ ] **N** BE · Shareable debrief link and PDF export
 96. [ ] **U** FE · "Useful feedback?" asks why and feeds the grader-eval set
 97. [ ] **U** FE · "What to study" items open drills

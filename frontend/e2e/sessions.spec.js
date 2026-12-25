@@ -31,9 +31,26 @@ test.describe("sessions and replay", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Google, Senior Engineer — L4");
     await expect(page.getByRole("heading", { level: 2 })).toContainText("Design a rate limiter");
 
+    // The whole session first, from its own answers.
+    const summary = page.getByRole("region", { name: "This session as a whole" });
+    await expect(summary).toContainText("StrongestCommunication8.0 on average");
+    await expect(summary).toContainText("Work onProblem solving6.7 on average");
+    await expect(summary).toContainText("Study nextConsistency models");
+
+    // A later try is kept with its question, folded.
+    await page.getByText("Try 2, for practice").click();
+    await expect(page.getByText("The second go at it.")).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    if (process.env.SHOTS) for (const [w, h] of [[1536, 730], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: `${process.env.SHOTS}/replay-top-${w}.png` });
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("heading", { level: 2 })).toContainText("three regions");
-    await expect(page.getByText("Consistency models")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Gaps found" })).toContainText("Consistency models");
     await expect(page.getByText("What the live coach said")).toBeVisible();
     expect(await axe(page)).toEqual([]);
 

@@ -29,6 +29,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [gapAnalysisUnavailable, setGapAnalysisUnavailable] = useState(false);
   const [peer, setPeer] = useState(null);
   const [newElo, setNewElo] = useState(null);
+  const [practice, setPractice] = useState(false); // another try at a question already answered
+  const [firstTry, setFirstTry] = useState(null); // that question's first scores
   const [currentElo, setCurrentElo] = useState(sessionData?.elo || 1200);
   const [difficulty, setDifficulty] = useState(sessionData?.difficulty || 4);
   const [loading, setLoading] = useState(false);
@@ -219,6 +221,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           setGapAnalysisUnavailable(res.data.gap_analysis_unavailable || false);
           setPeer(res.data.peer_comparison);
           setNewElo(res.data.new_elo);
+          setPractice(res.data.attempt > 1);
+          if (!(res.data.attempt > 1)) setFirstTry(res.data.scores);
           setNextQuestion(res.data.next_question || "");
           setNextCategory(res.data.next_category || "");
           setNextScenario(res.data.next_scenario || "");
@@ -381,7 +385,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               personaMeta={personaMeta} questionNum={questionNum} isLastNode={isLastNode}
               scores={scores} gaps={gaps} gapAnalysisUnavailable={gapAnalysisUnavailable} peer={peer}
               newElo={newElo} currentElo={currentElo} company={company} answer={answer} question={question} eloBand={eloBand}
-              annotations={scores?.marks} nextFollowsUp={nextFollowsUp}
+              annotations={scores?.marks} nextFollowsUp={nextFollowsUp} practice={practice} firstTry={firstTry}
               liveCoaching={liveCoaching} currentAnswerId={currentAnswerId} feedbackRating={feedbackRating}
               onRateFeedback={rateFeedback} onOpenStudyPlan={setStudyPlanTopic}
               onRetry={retryNode} onNext={goNextQuestion} onFinish={handleFinish}

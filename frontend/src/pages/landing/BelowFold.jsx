@@ -82,7 +82,7 @@ const LAST = DEMO_STEPS.length - 1;
 const PARTS_SHOWN = ["ask", "answer", "answer", "scores", "push"];
 
 // Bring a step's part of the window on screen, if it isn't already.
-function reveal(section, i, again = true) {
+function reveal(section, i) {
   const part = section?.querySelector(`[data-part="${PARTS_SHOWN[i]}"]`);
   if (!part) return;
   const r = part.getBoundingClientRect();
@@ -90,9 +90,7 @@ function reveal(section, i, again = true) {
   const fits = r.top >= top && r.bottom <= window.innerHeight - 8;
   // Even when it fits, scroll by 0: that stops a wheel movement still gliding.
   const by = fits ? 0 : r.top < top || r.height > window.innerHeight - top ? r.top - top : r.bottom - window.innerHeight + 16;
-  // The window can grow or a last bit of wheel can land on the way: look again
-  // on arrival, once.
-  scrollByAmount(by, again ? () => reveal(section, i, false) : undefined);
+  scrollByAmount(by);
 }
 
 function SwitchButton({ onClick, children }) {
@@ -146,14 +144,12 @@ function ExampleDemo({ onTry }) {
     playing.current = animate(progress, end, { duration: 0.8 + (to - from) * 9, ease: "linear" });
   }, [progress]);
 
-  // Measured two frames later: pressing Next early fills in the rest of the
-  // answer, which pushes the parts below it down.
-  const go = (i) => {
-    play(i);
-    requestAnimationFrame(() => requestAnimationFrame(() => reveal(ref.current, i)));
-  };
+  const pressed = useRef(false);
+  const go = (i) => { pressed.current = true; play(i); reveal(ref.current, i); };
 
-  useEffect(() => { if (inView) play(0); }, [inView, play]);
+  // Someone who pressed Next while the page was still gliding here is past the
+  // first step already: starting it now would set them back.
+  useEffect(() => { if (inView && !pressed.current) play(0); }, [inView, play]);
   useEffect(() => () => playing.current?.stop(), []);
 
   const next = (

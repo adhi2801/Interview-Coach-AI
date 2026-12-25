@@ -53,6 +53,15 @@ test.describe("interview room", () => {
     await expect(answerBox).toHaveValue("");
     await expect(page.getByText("Filler words0")).toBeVisible();
     await expect.poll(() => backend.socket.received.some((m) => m.type === "reset")).toBe(true);
+
+    // The second try is compared with the first and doesn't move the rating.
+    await answerBox.fill("A token bucket per user in Redis, and callers get a 429 when it is down.");
+    await answerBox.press("Control+Enter");
+    await expect(page.getByText("Since your first try")).toBeVisible();
+    await expect(page.getByText("(+0.4)")).toBeVisible();
+    await expect(page.getByText("Only your first answer to a question moves your rating.")).toBeVisible();
+    await expect(page.getByText("was 7.0")).toHaveCount(3);
+    await expect(page.getByText("New this time")).toHaveCount(2);
   });
 
   test("the debrief ends on the strongest dimension; feedback and Ctrl+Enter next work", async ({ page, backend, signedIn: _ }) => {

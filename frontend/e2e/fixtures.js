@@ -156,8 +156,12 @@ export const test = base.extend({
       if (path === "/ws/coaching/42/ticket") return json(200, { ticket: "short-lived-ticket" });
       if (path === "/answer/submit") return json(200, { job_id: 7, status: "processing" });
       if (path === "/answer/status/7") {
+        // Another try at the same question, as the server counts them.
+        const sent = calls.filter((c) => c.path === "/answer/submit").map((c) => c.body.question);
+        const attempt = sent.filter((q) => q === sent.at(-1)).length;
+        const scores = attempt === 1 ? SCORES : { ...SCORES, score_technical: 9, checks: SCORES.checks.map((c) => ({ ...c, met: "yes", quote: "token bucket" })) };
         return json(200, {
-          status: "done", scores: SCORES, overall_score: 7.4, gaps: [], gap_analysis_unavailable: false,
+          status: "done", scores, attempt, overall_score: 7.4, gaps: [], gap_analysis_unavailable: false,
           peer_comparison: { percentile: null, tier: "insufficient_data", total_attempts: 0 },
           new_elo: 1212, next_question: "Now make it multi-region.", next_scenario: "", next_constraints: [],
           next_ask: "", next_category: "system_design", answer_id: 99, next_follows_up: true,

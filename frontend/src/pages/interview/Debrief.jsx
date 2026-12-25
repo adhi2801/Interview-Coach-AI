@@ -17,7 +17,7 @@ import Checks from "./Checks";
 import MarkedScript from "./MarkedScript";
 import { Dimensions, ScoreRing } from "./ScorePanel";
 import "../../styles/desk.css";
-import { bandPosition, gradingFlags, nextStep, overallScore, strongestDimension, verdictFor } from "./debriefModel";
+import { bandPosition, gradingFlags, nextStep, overallScore, sinceFirstTry, strongestDimension, verdictFor } from "./debriefModel";
 
 const EASE = [0.16, 1, 0.3, 1];
 
@@ -67,6 +67,28 @@ function RatingLine({ currentElo, newElo, band }) {
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+// Another try at the same question: the change since the first one, in the
+// place where a first answer shows its rating.
+function RetryLine({ change }) {
+  const by = change ? Math.round((change.after - change.before) * 10) / 10 : 0;
+  return (
+    <div className="text-[14px] text-[#cdc9ec]">
+      {change && (
+        <p>
+          <span className="block">Since your first try</span>
+          <span className="mt-1 inline-flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-[17px]">{change.before.toFixed(1)}</span>
+            <ArrowRight size={12} aria-label="to" className="self-center" />
+            <span className="font-headline text-[24px] font-bold text-white">{change.after.toFixed(1)}</span>
+            <span className={by >= 0 ? "text-good" : "text-[#ffb3a1]"}>{by === 0 ? "(no change)" : `(${by > 0 ? "+" : "−"}${Math.abs(by).toFixed(1)})`}</span>
+          </span>
+        </p>
+      )}
+      <p className="mt-2 max-w-[32ch] leading-relaxed">This was practice. Only your first answer to a question moves your rating.</p>
     </div>
   );
 }
@@ -123,7 +145,7 @@ function Strongest({ best }) {
 
 export default function Debrief({
   personaMeta, questionNum, isLastNode, scores, gaps, gapAnalysisUnavailable, peer, newElo, currentElo, company,
-  question, eloBand, annotations, nextFollowsUp,
+  question, eloBand, annotations, nextFollowsUp, practice, firstTry,
   answer, liveCoaching, currentAnswerId, feedbackRating, onRateFeedback, onOpenStudyPlan, onRetry, onNext, onFinish,
 }) {
   const overall = overallScore(scores) ?? null; // null: nothing was scored, which is not a zero
@@ -131,7 +153,8 @@ export default function Debrief({
   const verdict = verdictFor(overall, flagged);
   const best = strongestDimension(scores, { flagged });
   const next = nextStep({ isLastNode, questionNum, total: TOTAL_NODES, followsUp: nextFollowsUp });
-  const showRating = Boolean(newElo) && typeof currentElo === "number";
+  const showRating = !practice && Boolean(newElo) && typeof currentElo === "number";
+  const change = practice ? sinceFirstTry(firstTry, scores) : null;
 
   const extraNote = (key) =>
     key === "score_confidence" && liveCoaching
@@ -149,6 +172,7 @@ export default function Debrief({
             <p className="text-[15px] text-[#cdc9ec]">Question {questionNum} of {TOTAL_NODES}, {personaMeta.label.toLowerCase()} interviewer</p>
             <h1 id="verdict" className="mt-2 text-balance font-headline text-[42px] font-extrabold leading-[0.98] tracking-[-0.035em] text-white md:text-[68px]">{verdict}</h1>
           </div>
+          {practice && <RetryLine change={change} />}
           {showRating && <RatingLine currentElo={currentElo} newElo={newElo} band={eloBand} />}
         </Rise>
 
@@ -167,7 +191,7 @@ export default function Debrief({
             <MarkedScript question={question} answer={answer} annotations={annotations} summary={scores?.overall_summary}
               corner={<ScoreRing overall={overall} />} />
           </Rise>
-            {scores?.checks && <Rise as="div" i={2}><Checks checks={scores.checks} className="mt-14" /></Rise>}
+            {scores?.checks && <Rise as="div" i={2}><Checks checks={scores.checks} added={change?.added} className="mt-14" /></Rise>}
             {/* 3. What to study: one card per gap. */}
             <Rise aria-labelledby="study" i={3} className="mt-14">
               <h3 id="study" className="font-headline text-[30px] font-bold tracking-[-0.025em] text-white">What to study</h3>
@@ -179,8 +203,8 @@ export default function Debrief({
           {scores && (
             <Rise aria-labelledby="how" i={2}>
               <h3 id="how" className="font-headline text-[24px] font-bold tracking-[-0.02em] text-white">How it scored</h3>
-              <Dimensions scores={scores} flagged={flagged} extraNote={extraNote} />
-              {peer?.percentile != null && !flagged && (
+              <Dimensions scores={scores} flagged={flagged} extraNote={extraNote} was={change?.was} />
+              {peer?.percentile != null && !flagged && !practice && (
                 <p className="mt-5 text-[15px] text-[#cdc9ec]">
                   Better than <span className="font-semibold text-white">{peer.percentile}%</span> of answers at this difficulty ({peer.total_attempts} compared).
                 </p>

@@ -37,7 +37,7 @@ def get_user_sessions(user_id: int = Depends(require_user_id)):
         session_ids = [s.id for s in sessions]
         answers_by_session = {}
         if session_ids:
-            all_answers = db.query(Answer).filter(Answer.session_id.in_(session_ids)).all()
+            all_answers = db.query(Answer).filter(Answer.session_id.in_(session_ids), Answer.attempt == 1).all()
             for a in all_answers:
                 answers_by_session.setdefault(a.session_id, []).append(a)
 
@@ -109,7 +109,7 @@ def get_user_activity(user_id: int = Depends(require_user_id)):
         session_ids = [s.id for s in sessions]
         answers_by_session = {}
         if session_ids:
-            all_answers = db.query(Answer).filter(Answer.session_id.in_(session_ids)).all()
+            all_answers = db.query(Answer).filter(Answer.session_id.in_(session_ids), Answer.attempt == 1).all()
             for a in all_answers:
                 answers_by_session.setdefault(a.session_id, []).append(a)
 
@@ -193,7 +193,7 @@ def get_skill_radar(session_id: Optional[int] = None, company: Optional[str] = N
     """
     with db_session() as db:
         query = db.query(Answer).join(InterviewSession, Answer.session_id == InterviewSession.id).filter(
-            InterviewSession.user_id == user_id
+            InterviewSession.user_id == user_id, Answer.attempt == 1
         )
         if session_id is not None:
             query = query.filter(Answer.session_id == session_id)

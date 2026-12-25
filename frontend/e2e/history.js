@@ -124,3 +124,5 @@ export const REPLAY_DETAIL = {
       "On the payments migration I showed the team the error-budget burn projected past launch, proposed cutting two features, and we shipped on time with both following a week later.", [], []),
   ],
 };
+// The first question was tried again, for practice.
+REPLAY_DETAIL.questions[0].retries = [{ answer: "The second go at it.", gaps: [], scores: { ...REPLAY_DETAIL.questions[0].scores, score_technical: 9 } }];
