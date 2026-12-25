@@ -3,7 +3,7 @@
 Five-minute practice on one topic: the question, the answer and what was met.
 
 Revision ID: a9d4c7b2e6f3
-Revises: f6c2a8e4d1b7
+Revises: a3d8b5e1c7f4
 """
 from typing import Sequence, Union
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a9d4c7b2e6f3"
-down_revision: Union[str, Sequence[str], None] = "f6c2a8e4d1b7"
+down_revision: Union[str, Sequence[str], None] = "a3d8b5e1c7f4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
