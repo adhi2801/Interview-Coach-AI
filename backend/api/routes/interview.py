@@ -302,7 +302,8 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             # client text is only a fallback if the replay recorded nothing.
             asked = services.replay_system.asked(payload.session_id)
             matching = [q for q in asked if q["question"] == payload.question] or asked
-            question, code = (matching[-1]["question"], matching[-1].get("code")) if matching else (payload.question, None)
+            found = matching[-1] if matching else {"question": payload.question}
+            question, code = found["question"], found.get("code")
             # Whoever judges the answer sees the code it is about.
             full_question = with_code(question, code)
 
@@ -310,7 +311,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             has_profanity = contains_profanity(payload.answer)
             clean_answer = sanitize_for_storage(payload.answer) if has_profanity else payload.answer
 
-            scores = services.scorer.score(question=full_question, answer=clean_answer)
+            scores = services.scorer.score(question=full_question, answer=clean_answer, checks=found.get("checks"))
             if has_profanity:
                 scores["overall_summary"] = (
                     "Your answer contained inappropriate language and could not be evaluated. "

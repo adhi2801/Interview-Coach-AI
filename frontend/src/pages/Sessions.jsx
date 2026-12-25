@@ -12,6 +12,7 @@ import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
 import { EmptyState, LoadError } from "../components/app/LoadState";
 import StudyPlan from "./StudyPlan";
 import { humanize } from "./knowledge/graph";
+import Checks from "./interview/Checks";
 import CodeSheet from "./interview/CodeSheet";
 import MarkedScript from "./interview/MarkedScript";
 import { Dimensions, ScoreRing } from "./interview/ScorePanel";
@@ -245,6 +246,7 @@ function Replay({ sessionId, onBack }) {
                   )}
                   {!q.scores && <p className="mt-6 text-[17px] text-[#e3dffb]">This question was asked but not answered.</p>}
 
+                  <Checks checks={q.scores?.checks} className="mt-14" />
                   {q.scores && (
                     <section aria-labelledby="replay-gaps" className="mt-14">
                       <h3 id="replay-gaps" className="font-headline text-[30px] font-bold tracking-[-0.025em] text-white">Gaps found</h3>

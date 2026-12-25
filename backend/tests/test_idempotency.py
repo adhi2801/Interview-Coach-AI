@@ -84,7 +84,7 @@ def test_a_retried_answer_is_scored_once(client, db_factory, monkeypatch):
     headers, user_id = signup(client)
     session = start_session(client, headers)
     scored = []
-    monkeypatch.setattr(services.scorer, "score", lambda question, answer: scored.append(1) or dict(FAKE_SCORES))
+    monkeypatch.setattr(services.scorer, "score", lambda question, answer, checks=None: scored.append(1) or dict(FAKE_SCORES))
     headers |= new_key()
 
     first = client.post("/answer/submit", headers=headers, json=answer_payload(session))
@@ -247,7 +247,7 @@ def test_an_answer_scored_after_it_was_reported_timed_out_does_not_move_the_rati
     session = start_session(client, headers)
     seen = {}
 
-    def slow(question, answer):
+    def slow(question, answer, checks=None):
         db = db_factory()
         job = db.query(ScoringJob).one()
         job.created_at = utcnow() - timedelta(minutes=10)

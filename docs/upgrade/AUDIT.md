@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 51 of 281 are done and 60 are in progress: 18% done, or 29% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 51 of 281 are done and 61 are in progress: 18% done, or 29% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 13. Study plan | 1 | 0 | 4 |
 | 14. Settings and account | 3 | 0 | 1 |
 | 15. Global | 0 | 3 | 9 |
-| 16. AI core | 0 | 6 | 12 |
+| 16. AI core | 0 | 7 | 11 |
 | 17. Backend and API | 2 | 5 | 5 |
 | 18. Infra and ops | 0 | 1 | 8 |
 | 19. Speed, page by page | 0 | 0 | 12 |
@@ -39,7 +39,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 26. New technical features | 2 | 1 | 11 |
 | 27. Coding room, new features | 0 | 0 | 14 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
-| **All** | 51 | 60 | 170 |
+| **All** | 51 | 61 | 169 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -217,7 +217,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 141. [~] **U** AI · Default model claude-sonnet-4-6 -> current Claude 5 family, grader eval before/after
 142. [~] **N** AI · Model routing: small model for hints and classification, large for grading; quality and cost measured
 143. [~] **N** AI · Prompt caching on rubrics and system prompts (cost and latency measured)
-144. [ ] **R** AI · Scoring rebuilt: binary rubric items per question type (STAR, system design checklist), dimension scores derived from them, not one holistic 0-10 guess
+144. [~] **R** AI · Scoring rebuilt: binary rubric items per question type (STAR, system design checklist), dimension scores derived from them, not one holistic 0-10 guess
 145. [ ] **N** AI · Level anchors: example answers per band (L3/L4/L5) so a 7 means the same thing every time
 146. [ ] **N** AI · Test-retest: same answer graded 5 times, spread reported, CI gate
 147. [~] **U** AI · Grader accuracy: kappa vs 2 humans with bootstrap CI (tooling built; needs 60 labelled answers)

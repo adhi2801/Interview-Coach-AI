@@ -177,7 +177,7 @@ def test_earlier_sessions_are_remembered_and_the_guide_is_never_sent(client, mon
 def test_one_follow_up_and_then_another_skill(client, monkeypatch):  # noqa: F811
     headers, _ = signup(client)
     session = start_session(client, headers)
-    monkeypatch.setattr(services.scorer, "score", lambda question, answer: dict(FAKE_SCORES))
+    monkeypatch.setattr(services.scorer, "score", lambda question, answer, checks=None: dict(FAKE_SCORES))
     monkeypatch.setattr(services.difficulty_engine, "select_followup_question",
                         lambda **kw: {"question": "And then?", "category": "databases", "follow_up": True})
     monkeypatch.setattr(services.difficulty_engine, "select_question", lambda **kw: {"question": "Something else", "category": "security"})

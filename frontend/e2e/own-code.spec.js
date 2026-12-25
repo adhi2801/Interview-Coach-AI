@@ -1,7 +1,17 @@
 // An interview on the candidate's own repository, from the address to the
 // second question.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "./fixtures";
+import { expect, test, settled } from "./fixtures";
+
+test.use({ reducedMotion: "reduce" });
+
+// Text caught half way through its fade reads as low contrast.
+async function violations(page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity));
+  await page.waitForTimeout(400);
+  await settled(page);
+  return (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map((v) => v.id);
+}
 
 test("read a repository, then answer about real lines from it", async ({ page, backend, signedIn: _ }) => {
   await page.goto("/setup");
@@ -18,7 +28,7 @@ test("read a repository, then answer about real lines from it", async ({ page, b
   await expect(page.getByText(/We can't open this repository/)).toHaveCount(0);
   await page.getByRole("button", { name: "Read the code" }).click();
   await expect(page.getByRole("complementary", { name: "Company brief" })).toContainText("src/limiter.py");
-  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  expect(await violations(page)).toEqual([]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/setup.png`, fullPage: true });
 
   await page.getByRole("button", { name: "Start interview" }).click();
@@ -30,7 +40,7 @@ test("read a repository, then answer about real lines from it", async ({ page, b
   await expect(page.getByRole("link", { name: /Lines 5 to 13/ })).toHaveAttribute("href",
     /^https:\/\/github\.com\/ada\/limits\/blob\/[0-9a-f]{40}\/src\/limiter\.py#L5-L13$/);
   await expect(page.getByRole("textbox", { name: "Your answer" })).toBeInViewport({ ratio: 0.9 });
-  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  expect(await violations(page)).toEqual([]);
   if (process.env.SHOTS) {
     await page.setViewportSize({ width: 1536, height: 730 });
     await page.waitForTimeout(700);
