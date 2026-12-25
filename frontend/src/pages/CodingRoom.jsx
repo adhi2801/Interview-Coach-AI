@@ -61,13 +61,17 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   useEffect(() => { languageRef.current = language; }, [language]);
   const saveTimer = useRef(null);
 
-  // Python examples run in this browser. It is fetched on the first keystroke,
-  // so it is there by the first Run.
+  // Python examples run in this browser. It takes seconds to start, so that
+  // begins once the editor is up, not at the first Run.
   const [browserPython] = useState(createBrowserPython);
-  useEffect(() => browserPython.stop, [browserPython]);
+  const [pythonStarting, setPythonStarting] = useState(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; browserPython.stop(); };
+  }, [browserPython]);
 
   function handleCodeChange(value) {
-    if (language === "python") browserPython.warm();
     const next = value || "";
     setCode(next);
     if (!problem?.slug) return;
@@ -102,6 +106,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   const handleEditorDidMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+    if (languageRef.current === "python") browserPython.warm();
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current?.());
   };
 
@@ -180,6 +185,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
       saveDraft(problem.slug, language, code, problem.starter_code?.[language] || "");
     }
     setLanguage(newLang);
+    if (newLang === "python") browserPython.warm();
     setCode(codeFor(problem, newLang));
     setRunState("idle"); setRunResults(null);
     setReview(null);
@@ -232,10 +238,11 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
     setRunState("running");
     setFocusMode(false);
     try {
-      const here = language === "python" ? await browserPython.run(code, problem.sample_test_cases || []) : null;
+      const ran = language === "python" ? await browserPython.run(code, problem.sample_test_cases || [], setPythonStarting) : null;
+      if (!here.current) return; // they left: don't spend a judge run on it
       // Judge0 polling can take a while on a cold sandbox — longer than the
       // client's 30s default is fine here, a hung spinner is not.
-      const data = here || (await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 })).data;
+      const data = ran || (await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 })).data;
       setRunResults(data);
       setRunState("output");
       setRunHistory((prev) => [...prev, { type: "run", at: Date.now(), passed: data.passed_count, total: data.total }].slice(-10));
@@ -432,7 +439,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
           <div id="coding-results" role="tabpanel" tabIndex={0} aria-labelledby={`coding-tab-${activeRightTab}`}
             className="flex-1 p-6 overflow-y-auto text-[16px] text-[#e3dffb] scrollbar-hide outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20">
             {activeRightTab === "output" ? (
-              <OutputTab runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
+              <OutputTab pythonStarting={pythonStarting} runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
                 runHistory={runHistory} onRetry={resultsSource === "submit" ? submitCode : runCode}
                 onGoToLine={focusLineInEditor} onOpenReview={() => setActiveRightTab("review")} />
             ) : (
