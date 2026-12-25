@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, SESSION } from "./fixtures";
 
 test.describe("login", () => {
@@ -62,6 +63,46 @@ test.describe("interview room", () => {
     await expect(page.getByText("Only your first answer to a question moves your rating.")).toBeVisible();
     await expect(page.getByText("was 7.0")).toHaveCount(3);
     await expect(page.getByText("New this time")).toHaveCount(2);
+  });
+
+  test("asking the interviewer first: the replies stay on the sheet, up to a limit", async ({ page, backend, signedIn: _ }) => {
+    await page.goto("/setup");
+    await page.getByRole("button", { name: "Start interview" }).click();
+    await page.getByRole("button", { name: /Skip/ }).click();
+    const strip = page.getByRole("region", { name: "Questions to the interviewer" });
+    await expect(strip).toHaveCount(0);
+    await page.getByRole("button", { name: "Ask the interviewer" }).click();
+    const box = strip.getByRole("textbox");
+    await expect(box).toBeFocused();
+    await box.fill("How much traffic does each customer send?");
+    await box.press("Enter");
+    await expect(strip.getByRole("definition")).toHaveText("About 100 requests a second per customer.");
+    expect(backend.calls.filter((c) => c.path === "/answer/submit")).toHaveLength(0); // Enter asked, it didn't submit
+    const [sent] = backend.calls.filter((c) => c.path === "/question/clarify");
+    expect(sent.body).toMatchObject({ session_id: 42, question: SESSION.question, asked: "How much traffic does each customer send?" });
+
+    await page.waitForTimeout(400);
+    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
+    for (const [w, h] of [[1536, 730], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+      if (process.env.SHOTS) { await strip.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/ask-${w}.png` }); }
+    }
+    for (const n of [2, 3, 4]) {
+      await box.fill(`Something else, number ${n}?`);
+      await box.press("Enter");
+      await expect(strip.getByRole("definition")).toHaveCount(n);
+    }
+    await expect(strip).toContainText("That's all they'll answer.");
+    await expect(box).toHaveCount(0);
+
+    // A new question starts with nothing asked.
+    const answerBox = page.getByRole("textbox", { name: "Your answer" });
+    await answerBox.fill("A token bucket per key in Redis.");
+    await answerBox.press("Control+Enter");
+    await page.getByRole("button", { name: /Next question/ }).click();
+    await expect(page.getByRole("button", { name: "Ask the interviewer" })).toBeVisible();
+    await expect(strip).toHaveCount(0);
   });
 
   test("the debrief ends on the strongest dimension; feedback and Ctrl+Enter next work", async ({ page, backend, signedIn: _ }) => {

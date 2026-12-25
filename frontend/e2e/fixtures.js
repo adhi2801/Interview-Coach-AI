@@ -154,6 +154,10 @@ export const test = base.extend({
         return json(200, CODING_SUBMIT);
       }
       if (path === "/ws/coaching/42/ticket") return json(200, { ticket: "short-lived-ticket" });
+      if (path === "/question/clarify") {
+        const asked = calls.filter((c) => c.path === "/question/clarify").length;
+        return json(200, { reply: `About ${asked}00 requests a second per customer.`, left: 4 - asked });
+      }
       if (path === "/answer/submit") return json(200, { job_id: 7, status: "processing" });
       if (path === "/answer/status/7") {
         // Another try at the same question, as the server counts them.

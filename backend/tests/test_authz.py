@@ -58,6 +58,7 @@ ROUTE_POLICY = {
     ("POST", "/landing/pushback"): "self",
     ("POST", "/session/start"): "self",
     ("POST", "/answer/submit"): "owner",
+    ("POST", "/question/clarify"): "owner",
     ("GET", "/answer/status/{job_id}"): "owner",
     ("POST", "/feedback/rate"): "owner",
     ("GET", "/replay/{session_id}"): "owner",

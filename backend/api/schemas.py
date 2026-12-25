@@ -41,6 +41,12 @@ class PushbackRequest(BaseModel):
     earlier: list[PushbackTurn] = Field(default=[], max_length=2)
 
 
+class ClarifyRequest(BaseModel):
+    session_id: int
+    question: str = Field(min_length=1, max_length=5000)
+    asked: str = Field(min_length=3, max_length=300)
+
+
 class SubmitAnswerRequest(BaseModel):
     session_id: int
     question: str = Field(min_length=1, max_length=5000)

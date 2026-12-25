@@ -88,6 +88,12 @@ class ReplaySystem:
         finally:
             db.close()
 
+    def clarified(self, session_id: int, question: str) -> list[dict]:
+        """What the candidate asked about this question, and what they were told."""
+        with db_session() as db:
+            row = db.query(ReplayManifest.events).filter(ReplayManifest.session_id == session_id).first()
+        return [e["data"] for e in (row[0] or [] if row else []) if e.get("type") == "clarified" and e["data"]["question"] == question]
+
     def asked_before(self, user_id: int, sessions: int = 12) -> list[dict]:
         """What this person was asked in their latest sessions, oldest first,
         so nobody gets the same question twice."""
@@ -141,6 +147,7 @@ class ReplaySystem:
                         "gaps": [],
                         "coaching_moments": [],
                         "retries": [],
+                        "clarified": [],
                     }
                 elif event["type"] == "answer_submitted" and current_q:
                     current_q["answer"] = event["data"]["text"]
@@ -148,6 +155,11 @@ class ReplaySystem:
                     current_q["scores"] = event["data"]
                 elif event["type"] == "gaps_identified" and current_q:
                     current_q["gaps"] = event["data"]
+                elif event["type"] == "clarified" and current_q:
+                    data = event["data"]
+                    about = next((q for q in [current_q, *reversed(questions)] if q["question"] == data["question"]), None)
+                    if about:
+                        about["clarified"].append({"asked": data["asked"], "reply": data["reply"]})
                 elif event["type"] == "answer_retried" and current_q:
                     data = event["data"]
                     tried = next((q for q in [current_q, *reversed(questions)] if q["question"] == data["question"]), None)

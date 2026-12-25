@@ -20,10 +20,18 @@ from api.deps import account_key, limiter, require_user_id
 from api.errors import APIError
 from api.idempotency import Attempt, once
 from api.quota import charge_ai_call, charged_ai_call
-from api.schemas import FeedbackRatingRequest, PushbackRequest, RepoRequest, StartSessionRequest, SubmitAnswerRequest
+from api.schemas import (
+    ClarifyRequest,
+    FeedbackRatingRequest,
+    PushbackRequest,
+    RepoRequest,
+    StartSessionRequest,
+    SubmitAnswerRequest,
+)
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
 from engines.adaptive_difficulty import difficulty_for
+from engines.clarifier import MAX_ASKED, with_agreed
 from engines.own_code import OFFERED, with_code
 from engines.question_writer import for_candidate
 from engines.scoring import ScoringRefused
@@ -200,6 +208,38 @@ def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt,
     return response
 
 
+@router.post("/question/clarify")
+@limiter.limit("20/minute")
+@limiter.limit("60/hour", key_func=account_key)
+def clarify(payload: ClarifyRequest, request: Request, user_id: int = Depends(require_user_id)):
+    """Ask the interviewer something before answering. What they say holds: the
+    grader is told too."""
+    with db_session() as db:
+        session = db.query(InterviewSession).filter(
+            InterviewSession.id == payload.session_id, InterviewSession.user_id == user_id).first()
+        if not session:
+            raise APIError(404, "Session not found")
+        if session.ended_at:
+            raise APIError(409, "This session has already ended")
+        persona = session.persona
+    question = next((q for q in services.replay_system.asked(payload.session_id) if q["question"] == payload.question), None)
+    if not question:
+        raise APIError(404, "That question wasn't asked in this session")
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        earlier = services.replay_system.clarified(payload.session_id, payload.question)
+        if len(earlier) >= MAX_ASKED:
+            raise APIError(409, "The interviewer has answered enough. Work with what you have.")
+        asked = sanitize_for_storage(payload.asked)
+        with charged_ai_call(user_id, asked, payload.question):
+            reply = services.clarifier.reply(question, asked, earlier, persona or "standard")
+        services.replay_system.log_event(payload.session_id, "clarified", {"question": payload.question, "asked": asked, "reply": reply})
+        response = {"reply": reply, "left": MAX_ASKED - len(earlier) - 1}
+        attempt.save_alone(response)
+        return response
+
+
 def _report_stage(db, job_id: int, claim: str, stage: str) -> None:
     """Tells the waiting page how far the job is. Only while this claim is still working on it."""
     db.query(ScoringJob).filter(
@@ -325,7 +365,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             found = matching[-1] if matching else {"question": payload.question}
             question, code = found["question"], found.get("code")
             # Whoever judges the answer sees the code it is about.
-            full_question = with_code(question, code)
+            full_question = with_agreed(with_code(question, code), services.replay_system.clarified(payload.session_id, question))
 
             # ---- Phase 1: slow external calls, no transaction held ----
             has_profanity = contains_profanity(payload.answer)

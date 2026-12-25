@@ -1,14 +1,18 @@
 // The sheet you answer on: the same paper the debrief marks, with the
 // interviewer named at the top, any error or hint pinned above the text, and
 // the controls to speak, ask for a hint or submit along its bottom edge.
-import { Lightbulb, Mic, Send, Square } from "lucide-react";
+import { useState } from "react";
+import { Lightbulb, MessageCircleQuestion, Mic, Send, Square } from "lucide-react";
 import { MOD_KEY } from "../../lib/utils";
+import AskInterviewer from "./AskInterviewer";
 
 export default function AnswerCanvas({
   personaMeta, answer, onAnswerChange, timeUp, isBehavioral, constraints,
   isRecording, waveLevels, onStartRecording, onStopRecording, micError,
   scoringError, onDismissError, showHint, onToggleHint, loading, scored, onSubmit,
+  exchanges, asksLeft, onAsk,
 }) {
+  const [asking, setAsking] = useState(false);
   const words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
   const notice = "mx-5 mt-4 rounded-lg px-4 py-3 text-[15px] leading-snug md:mx-9";
   return (
@@ -46,6 +50,8 @@ export default function AnswerCanvas({
           </div>
         )}
 
+        {(asking || exchanges.length > 0) && <AskInterviewer exchanges={exchanges} left={asksLeft} onAsk={onAsk} />}
+
         <textarea
           value={answer}
           onChange={(e) => onAnswerChange(e.target.value)}
@@ -62,7 +68,7 @@ export default function AnswerCanvas({
           {loading && (scored ? "Your answer is scored. Choosing the next question…" : "Reading your answer…")}
         </p>
 
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#1b1938]/12 px-4 py-3.5 md:px-8">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#1b1938]/12 px-4 py-3.5 md:px-8">
           <div className="flex items-center gap-2">
             <button
               onClick={isRecording ? onStopRecording : onStartRecording}
@@ -79,6 +85,12 @@ export default function AnswerCanvas({
               className="flex h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-[color:var(--ink)] transition-colors hover:bg-[#1b1938]/10">
               <Lightbulb size={16} aria-hidden="true" /> Hint
             </button>
+            {exchanges.length === 0 && (
+              <button onClick={() => setAsking((v) => !v)} aria-expanded={asking} aria-label="Ask the interviewer"
+                className="flex h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-[color:var(--ink)] transition-colors hover:bg-[#1b1938]/10">
+                <MessageCircleQuestion size={16} aria-hidden="true" /> Ask
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-4">
