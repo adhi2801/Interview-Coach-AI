@@ -22,6 +22,12 @@ class StartSessionRequest(BaseModel):
     preview_id: Optional[str] = Field(default=None, max_length=64)
     # Open with the landing page's own question (engines/starter.py).
     starter: bool = False
+    # Ask about the code in this public GitHub repository (engines/own_code.py).
+    repo: Optional[str] = Field(default=None, max_length=300)
+
+
+class RepoRequest(BaseModel):
+    repo: str = Field(min_length=1, max_length=300)
 
 
 class PushbackTurn(BaseModel):

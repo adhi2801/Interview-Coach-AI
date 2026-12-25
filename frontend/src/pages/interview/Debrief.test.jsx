@@ -19,7 +19,7 @@ function setup(overrides = {}) {
     gapAnalysisUnavailable: false, peer: { percentile: null, total_attempts: 0 }, newElo: 1212, currentElo: 1200,
     company: { name: "Google" }, question: "Design a rate limiter.", eloBand: { label: "L4 Band", low: 1050, high: 1199 },
     answer: "A token bucket per key in Redis.", liveCoaching: null, currentAnswerId: 99, feedbackRating: null,
-    onRateFeedback: vi.fn(), onOpenStudyPlan: vi.fn(), onRetry: vi.fn(), onNext: vi.fn(), onFinish: vi.fn(),
+    nextFollowsUp: true, onRateFeedback: vi.fn(), onOpenStudyPlan: vi.fn(), onRetry: vi.fn(), onNext: vi.fn(), onFinish: vi.fn(),
     ...overrides,
   };
   render(<Debrief {...props} />);
@@ -86,7 +86,7 @@ describe("Debrief", () => {
 
   it("explains a zero for a manipulation attempt and praises nothing", () => {
     const zero = Object.fromEntries(Object.entries(SCORES).map(([k, v]) => [k, typeof v === "number" ? 0 : v]));
-    setup({ scores: { ...zero, manipulation_attempt: true }, peer: { percentile: 50, total_attempts: 10 } });
+    setup({ nextFollowsUp: false, scores: { ...zero, manipulation_attempt: true }, peer: { percentile: 50, total_attempts: 10 } });
     expect(screen.getByRole("alert").textContent).toMatch(/every dimension scored zero/);
     expect(screen.queryByText("Where you were strongest")).toBeNull();
     expect(screen.queryByText(/of answers at this difficulty/)).toBeNull();

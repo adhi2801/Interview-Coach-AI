@@ -15,6 +15,7 @@ from ai_budget import AIBudgetExceeded
 from api.session_cookie import clear_session_cookie
 from circuit_breaker import CircuitOpen, ai as ai_circuit
 from code_executor import CodeRunnerUnavailable
+from repo_reader import RepoError
 
 
 logger = structlog.get_logger()
@@ -66,6 +67,11 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AIBudgetExceeded)
     async def ai_budget_handler(request: Request, exc: AIBudgetExceeded):
         return JSONResponse(status_code=503, content={"error": exc.user_message, "code": "ai_budget_spent"})
+
+    @app.exception_handler(RepoError)
+    async def repo_error_handler(request: Request, exc: RepoError):
+        headers = {"Retry-After": str(exc.retry_after_s)} if exc.retry_after_s else None
+        return JSONResponse(status_code=exc.status, content={"error": exc.message, "code": "repo_unusable"}, headers=headers)
 
     @app.exception_handler(APIError)
     async def api_error_handler(request: Request, exc: APIError):

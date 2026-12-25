@@ -21,6 +21,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [scenario, setScenario] = useState(sessionData?.scenario || "");
   const [constraints, setConstraints] = useState(sessionData?.constraints || []);
   const [ask, setAsk] = useState(sessionData?.ask || "");
+  const [code, setCode] = useState(sessionData?.code || null);
   const [persona] = useState(sessionData?.persona || "standard");
   const [answer, setAnswer] = useState("");
   const [scores, setScores] = useState(null);
@@ -43,6 +44,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [nextScenario, setNextScenario] = useState("");
   const [nextConstraints, setNextConstraints] = useState([]);
   const [nextAsk, setNextAsk] = useState("");
+  const [nextCode, setNextCode] = useState(null);
+  const [nextFollowsUp, setNextFollowsUp] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState(null);
@@ -221,6 +224,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           setNextScenario(res.data.next_scenario || "");
           setNextConstraints(res.data.next_constraints || []);
           setNextAsk(res.data.next_ask || "");
+          setNextCode(res.data.next_code || null);
+          setNextFollowsUp(res.data.next_follows_up === true);
           setCurrentAnswerId(res.data.answer_id);
           setFeedbackRating(null);
           setPhase("results");
@@ -274,6 +279,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     setScenario(nextScenario);
     setConstraints(nextConstraints);
     setAsk(nextAsk);
+    setCode(nextCode);
     setAnswer("");
     setScores(null);
     setGaps([]);
@@ -351,7 +357,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
             <div className="flex min-w-0 flex-none flex-col gap-7 lg:min-h-0 lg:flex-1">
             <QuestionPane
               question={question} category={category} scenario={scenario}
-              constraints={constraints} ask={ask} personaMeta={personaMeta}
+              constraints={constraints} ask={ask} code={code} personaMeta={personaMeta}
             />
 
             <AnswerCanvas
@@ -375,7 +381,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               personaMeta={personaMeta} questionNum={questionNum} isLastNode={isLastNode}
               scores={scores} gaps={gaps} gapAnalysisUnavailable={gapAnalysisUnavailable} peer={peer}
               newElo={newElo} currentElo={currentElo} company={company} answer={answer} question={question} eloBand={eloBand}
-              annotations={scores?.marks}
+              annotations={scores?.marks} nextFollowsUp={nextFollowsUp}
               liveCoaching={liveCoaching} currentAnswerId={currentAnswerId} feedbackRating={feedbackRating}
               onRateFeedback={rateFeedback} onOpenStudyPlan={setStudyPlanTopic}
               onRetry={retryNode} onNext={goNextQuestion} onFinish={handleFinish}

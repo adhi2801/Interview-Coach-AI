@@ -30,7 +30,7 @@ flowchart TB
     User[Browser — React + Motion]
     API[FastAPI REST API]
     WS[WebSocket Coaching Engine]
-    DB[(PostgreSQL<br/>data + RAG question store)]
+    DB[(PostgreSQL<br/>sessions, history, job queue)]
     Cache[(Redis Cache)]
     Claude[Open models on Groq<br/>question generation + scoring]
     Whisper[Whisper<br/>speech transcription]
@@ -175,12 +175,13 @@ Every route (auth and password reset, overview, setup, mic check, interview room
 
 ---
 
-## RAG Pipeline
+## How a question is made
 
-- Interview questions are embedded and tagged by difficulty, topic, and company, then stored in PostgreSQL.
-- Questions are retrieved using cosine similarity.
-- Retrieved prompts are dynamically rewritten into company-specific interviewing styles.
-- Uses Retrieval-Augmented Generation instead of static prompting.
+- The app, not the model, picks the skill and the kind of situation: whichever this person has met least (`engines/question_plan.py`). Four levels say what a good answer has to show.
+- A model writes the question together with a list of what a strong answer does.
+- It is then checked (`engines/question_check.py`): fixed rules for vague wording and missing numbers, a comparison by meaning with the person's last 40 questions, and a second model that looks for the wrong level, hints and contradictions. A question that fails is written once more.
+- Interviews can also be about the candidate's own public GitHub repository (`repo_reader.py`). The code on screen is always cut from the file itself.
+- Not measured yet: how good the questions are with the current models, and how often the second model is right. Method, sources and limits: [QUESTION_RESEARCH.md](docs/upgrade/QUESTION_RESEARCH.md).
 
 ---
 

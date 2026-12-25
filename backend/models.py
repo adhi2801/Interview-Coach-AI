@@ -41,6 +41,9 @@ class InterviewSession(Base):
     role = Column(String)
     persona = Column(String, nullable=True)  # "standard" | "hostile" | "socratic" | "exhausted" — set once at session start
     difficulty_level = Column(Integer, default=5)
+    # An interview on the candidate's own code: which repository, at which
+    # commit, and the pieces of it the questions are about (repo_reader.py).
+    repo = Column(JSON(none_as_null=True), nullable=True)
     audio_file_path = Column(String)
     elo_after = Column(Float, nullable=True)  # snapshot of user's ELO after the latest scored answer in this session — powers the Rating History chart with real data instead of always showing the current live ELO
     started_at = Column(DateTime, default=utcnow)

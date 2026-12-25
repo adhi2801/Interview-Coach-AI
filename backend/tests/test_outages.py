@@ -134,7 +134,6 @@ def ai_off(monkeypatch, clock):
                    services.gap_engine, services.marker):
         monkeypatch.setattr(engine, "client", fake)
     monkeypatch.setattr(llm.retry, "sleep", lambda s: None)
-    monkeypatch.setattr(services.difficulty_engine.vector_store, "search", lambda **kw: [])
     return off
 
 

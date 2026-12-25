@@ -162,7 +162,7 @@ const NODES = {
   web: { label: "Browser", sub: "React 19 · Vite", wide: [30, 170], tall: [110, 20] },
   api: { label: "FastAPI", sub: "sessions · scoring", wide: [390, 170], tall: [110, 250] },
   claude: { label: "AI models", sub: "questions · grading", wide: [780, 30], tall: [5, 500] },
-  pg: { label: "PostgreSQL", sub: "RAG · graph · history", wide: [780, 170], tall: [125, 500] },
+  pg: { label: "PostgreSQL", sub: "answers · graph · history", wide: [780, 170], tall: [125, 500] },
   judge: { label: "Judge0", sub: "sandboxed runs", wide: [780, 310], tall: [245, 500] },
 };
 const NW = { wide: [190, 80], tall: [140, 76] };
@@ -329,7 +329,7 @@ export function Stack() {
 /* =========================================================== Build log */
 
 const BUILD_NOTES = [
-  { title: "Ephemeral disk killed the RAG store", body: "Railway wipes local disk on every redeploy, so the disk-based ChromaDB store kept losing its embeddings.", fix: "Cosine similarity computed in-process against PostgreSQL" },
+  { title: "The same questions kept coming back", body: "Questions were picked from a bank of 60 by best match, so the same role and level always started from the same one.", fix: "The app picks the skill and situation you have met least, and refuses repeats" },
   { title: "A silent WPM inflation bug", body: "The coach compounded word counts on every debounced chunk instead of replacing them, so reported pace climbed past 560 WPM the longer you typed.", fix: "Replace per-chunk counts, never accumulate" },
   { title: "A sandbox API disappeared", body: "The original execution sandbox (Piston) closed public access mid-build.", fix: "Whole coding track rebuilt on Judge0" },
   { title: "One rating, two tracks", body: "Design interviews and coding submissions are graded differently.", fix: "Both use one Elo formula and move one rating" },

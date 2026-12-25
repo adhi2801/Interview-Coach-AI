@@ -30,7 +30,8 @@ WRITER = os.getenv("GROQ_WRITER_MODEL", "qwen/qwen3.8-27b")
 SMALL = os.getenv("GROQ_SMALL_MODEL", "openai/gpt-oss-20b")
 
 GRADING = {"scoring", "coding_grade"}
-SORTING = {"gap_analysis", "topics_addressed"}
+# The reviewer must not be the model that wrote the question.
+SORTING = {"gap_analysis", "topics_addressed", "question_review"}
 
 # Thinking is billed as output, so it gets room on top of the reply's own limit.
 EFFORT = {GRADER: ("medium", 2000), WRITER: ("low", 1200), SMALL: ("low", 800)}

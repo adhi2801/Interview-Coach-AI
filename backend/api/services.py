@@ -14,6 +14,7 @@ from engines.adaptive_difficulty import AdaptiveDifficultyEngine
 from engines.company_dna import CompanyDNAEngine
 from engines.knowledge_graph import KnowledgeGapGraph
 from engines.marking import AnswerMarker
+from engines.own_code import OwnCodeInterviewer
 from engines.peer_comparison import PeerComparisonEngine
 from engines.pushback import PushbackInterviewer
 from engines.replay_system import ReplaySystem
@@ -21,6 +22,7 @@ from engines.scoring import MultiDimensionalScorer
 from engines.transcriber import Transcriber
 from login_throttle import LoginThrottle
 from redis_client import connect
+from repo_reader import RepoReader
 from timeutil import utcnow
 
 load_dotenv()
@@ -37,6 +39,8 @@ gap_engine = KnowledgeGapGraph()
 peer_engine = PeerComparisonEngine()
 replay_system = ReplaySystem()
 pushback = PushbackInterviewer()
+own_code = OwnCodeInterviewer()
+repo_reader = RepoReader()
 coding_engine = CodingEngine()
 code_executor = CodeExecutor()
 transcriber = Transcriber()

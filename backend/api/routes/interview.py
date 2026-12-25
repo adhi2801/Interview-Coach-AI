@@ -20,9 +20,12 @@ from api.deps import account_key, limiter, require_user_id
 from api.errors import APIError
 from api.idempotency import Attempt, once
 from api.quota import charge_ai_call, charged_ai_call
-from api.schemas import FeedbackRatingRequest, PushbackRequest, StartSessionRequest, SubmitAnswerRequest
+from api.schemas import FeedbackRatingRequest, PushbackRequest, RepoRequest, StartSessionRequest, SubmitAnswerRequest
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
+from engines.adaptive_difficulty import difficulty_for
+from engines.own_code import OFFERED, with_code
+from engines.question_writer import for_candidate
 from engines.scoring import ScoringRefused
 from engines.starter import STARTER_QUESTION
 from models import Answer, InterviewSession, ScoringJob, User
@@ -30,6 +33,34 @@ from timeutil import utcnow
 
 logger = structlog.get_logger()
 router = APIRouter(tags=["interview"])
+
+
+@router.post("/repo/look")
+@limiter.limit("10/minute")
+@limiter.limit("30/hour", key_func=account_key)
+def look_at_repo(payload: RepoRequest, request: Request, user_id: int = Depends(require_user_id)):
+    """What an interview about this repository would be about. No AI call."""
+    return services.repo_reader.read(payload.repo).summary()
+
+
+def _read_repo(payload: StartSessionRequest) -> dict | None:
+    if not payload.repo or payload.starter:
+        return None
+    return services.repo_reader.read(payload.repo).saved()
+
+
+def _first_question(payload: StartSessionRequest, user_id: int, elo: float, repo: dict | None) -> dict:
+    if repo:
+        return services.own_code.ask(repo, difficulty=difficulty_for(elo), company=payload.company, role=payload.role,
+                                     persona=payload.persona)
+    return services.difficulty_engine.select_question(
+        elo=elo, company=payload.company, role=payload.role, persona=payload.persona,
+        asked=services.replay_system.asked_before(user_id))
+
+
+def _code_sent(repo: dict | None) -> list[str]:
+    """The repository text that goes to the model, for the daily allowance."""
+    return [piece["text"] for piece in repo["pieces"][:OFFERED]] if repo else []
 
 
 @router.post("/session/preview")
@@ -47,22 +78,21 @@ def preview_session(payload: StartSessionRequest, request: Request, user_id: int
     with once(request, user_id, payload) as attempt:
         if attempt.replay:
             return attempt.replay
-        with charged_ai_call(user_id, payload.company, payload.role):
-            response = _preview(payload, user_id)
+        repo = _read_repo(payload)
+        with charged_ai_call(user_id, payload.company, payload.role, *_code_sent(repo)):
+            response = _preview(payload, user_id, repo)
         attempt.save_alone(response)
         return response
 
 
-def _preview(payload: StartSessionRequest, user_id: int) -> dict:
+def _preview(payload: StartSessionRequest, user_id: int, repo: dict | None) -> dict:
     real_elo = payload.elo
     with db_session() as db:
         user = db.query(User).filter(User.id == user_id).first()
         if user:
             real_elo = user.elo_rating
 
-    question_data = services.difficulty_engine.select_question(
-        elo=real_elo, company=payload.company, role=payload.role, persona=payload.persona
-    )
+    question_data = _first_question(payload, user_id, real_elo, repo)
     preview_id = str(uuid.uuid4())
     if services.redis_client:
         # Keyed by user too, so one user can't redeem another user's
@@ -71,11 +101,12 @@ def _preview(payload: StartSessionRequest, user_id: int) -> dict:
             services.redis_client.setex(f"preview:{user_id}:{preview_id}", 600, json_module.dumps(question_data))
         except Exception as e:  # the session then starts with a freshly written question
             logger.warning("preview_not_cached", error_type=type(e).__name__)
-    return {"preview_id": preview_id, **question_data}
+    return {"preview_id": preview_id, **for_candidate(question_data)}
 
 
-def _take_preview(user_id: int, preview_id: str | None) -> dict | None:
-    """The previewed question, once; None if there is none or Redis is down."""
+def _take_preview(user_id: int, preview_id: str | None, repo: dict | None) -> dict | None:
+    """The previewed question, once; None if there is none, Redis is down, or
+    it was about another repository (or none) than this interview."""
     if not preview_id or not services.redis_client:
         return None
     key = f"preview:{user_id}:{preview_id}"
@@ -86,7 +117,9 @@ def _take_preview(user_id: int, preview_id: str | None) -> dict | None:
     except Exception as e:
         logger.warning("preview_not_read", error_type=type(e).__name__)
         return None
-    return json_module.loads(cached) if cached else None
+    question = json_module.loads(cached) if cached else None
+    about = ((question or {}).get("code") or {}).get("repo")
+    return question if about == (f"{repo['owner']}/{repo['name']}" if repo else None) else None
 
 
 @router.post("/landing/pushback")
@@ -109,26 +142,25 @@ def start_session(payload: StartSessionRequest, request: Request, user_id: int =
         if attempt.replay:
             return attempt.replay
         if payload.starter:  # written by hand: no AI call, nothing charged
-            return _start_session(payload, user_id, attempt)
-        with charged_ai_call(user_id, payload.company, payload.role):
-            return _start_session(payload, user_id, attempt)
+            return _start_session(payload, user_id, attempt, None)
+        repo = _read_repo(payload)
+        with charged_ai_call(user_id, payload.company, payload.role, *_code_sent(repo)):
+            return _start_session(payload, user_id, attempt, repo)
 
 
-def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt) -> dict:
+def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt, repo: dict | None) -> dict:
     with db_session() as db:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             # Token outlived its account (e.g. account deleted in another tab).
             raise APIError(401, "Account not found. Please log in again.")
         real_elo = user.elo_rating
-    difficulty = min(10, max(1, int((real_elo - 800) / 100)))
+    difficulty = difficulty_for(real_elo)
 
     # The slow AI work comes before the first write, so a failure here leaves
     # no empty session behind and no database connection is held meanwhile.
     question_data = STARTER_QUESTION if payload.starter else (
-        _take_preview(user_id, payload.preview_id) or services.difficulty_engine.select_question(
-            elo=real_elo, company=payload.company, role=payload.role, persona=payload.persona
-        )
+        _take_preview(user_id, payload.preview_id, repo) or _first_question(payload, user_id, real_elo, repo)
     )
     response = {
         "question": question_data["question"],
@@ -138,6 +170,7 @@ def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt)
         "ask": question_data.get("ask", ""),
         "category": question_data.get("category", "General"),
         "sub_category": question_data.get("sub_category", ""),
+        "code": question_data.get("code"),
         "difficulty": difficulty,
         "company_profile": services.company_engine.get_profile(payload.company)
     }
@@ -148,7 +181,8 @@ def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt)
             company_target=payload.company,
             role=payload.role,
             persona=payload.persona,
-            difficulty_level=difficulty
+            difficulty_level=difficulty,
+            repo=repo,
         )
         db.add(session_record)
         db.flush()  # assigns the id
@@ -180,8 +214,18 @@ FOLLOW_GAP_BELOW = 5
 
 
 def _next_question(payload: SubmitAnswerRequest, question: str, answer: str, overall: float, company: str,
-                   elo: float, gaps: list | None = None) -> dict:
-    if overall >= 7:
+                   elo: float, gaps: list | None = None, repo: dict | None = None, asked: list[dict] | None = None,
+                   code: dict | None = None, before: list[dict] | None = None) -> dict:
+    # One follow-up, then on to something else: a strong candidate would
+    # otherwise spend the whole interview on their first question.
+    was_follow_up = any(q["question"] == question and q.get("follow_up") for q in asked or [])
+    if repo:
+        return services.own_code.ask(
+            repo, difficulty=difficulty_for(elo), company=company, role=payload.role, persona=payload.persona,
+            asked=[q["code"] for q in asked or [] if q.get("code")],
+            previous={"question": question, "answer": answer, "overall": overall, "code": code,
+                      "follow_up": was_follow_up})
+    if overall >= 7 and not was_follow_up:
         return services.difficulty_engine.select_followup_question(
             previous_question=question,
             previous_answer=answer,
@@ -189,14 +233,16 @@ def _next_question(payload: SubmitAnswerRequest, question: str, answer: str, ove
             company=company,
             role=payload.role,
             previous_category=payload.category,
-            persona=payload.persona
+            persona=payload.persona,
+            asked=before,
         )
     return services.difficulty_engine.select_question(
         elo=elo,
         company=company,
         role=payload.role,
         failed_topic=gaps[0].get("gap") if (overall < FOLLOW_GAP_BELOW and gaps) else None,
-        persona=payload.persona
+        persona=payload.persona,
+        asked=before,
     )
 
 
@@ -246,6 +292,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             start_elo = user.elo_rating
             real_difficulty = session_record.difficulty_level or payload.difficulty
             default_company = session_record.company_target or "google"
+            repo = session_record.repo
             db.rollback()  # release the read snapshot before the slow phase
 
             # Grade against a question the server actually asked in this session,
@@ -253,14 +300,17 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             # one). Any asked question is accepted, so "Retry this node" grades
             # the question being retried; otherwise the latest one is used. The
             # client text is only a fallback if the replay recorded nothing.
-            asked = services.replay_system.asked_questions(payload.session_id)
-            question = payload.question if payload.question in asked else (asked[-1] if asked else payload.question)
+            asked = services.replay_system.asked(payload.session_id)
+            matching = [q for q in asked if q["question"] == payload.question] or asked
+            question, code = (matching[-1]["question"], matching[-1].get("code")) if matching else (payload.question, None)
+            # Whoever judges the answer sees the code it is about.
+            full_question = with_code(question, code)
 
             # ---- Phase 1: slow external calls, no transaction held ----
             has_profanity = contains_profanity(payload.answer)
             clean_answer = sanitize_for_storage(payload.answer) if has_profanity else payload.answer
 
-            scores = services.scorer.score(question=question, answer=clean_answer)
+            scores = services.scorer.score(question=full_question, answer=clean_answer)
             if has_profanity:
                 scores["overall_summary"] = (
                     "Your answer contained inappropriate language and could not be evaluated. "
@@ -268,7 +318,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                 )
 
             # Runs beside the analysis below; a profane answer is not quoted back.
-            pending_marks = None if has_profanity else services.marker.start(question, clean_answer, scores)
+            pending_marks = None if has_profanity else services.marker.start(full_question, clean_answer, scores)
 
             overall = round((
                 scores["score_technical"] + scores["score_communication"] +
@@ -284,18 +334,21 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                 _next_question, payload, question, clean_answer, overall, payload.company or default_company,
                 services.difficulty_engine.update_elo(
                     current_elo=start_elo, question_difficulty=real_difficulty, score=overall),
+                repo=repo, asked=asked, code=code,
+                before=None if repo else services.replay_system.asked_before(user_id),
             )
             # The person is waiting: calls that don't need each other's reply
             # run side by side. Only a weak answer's next question has to wait,
-            # because it goes back to the first gap found.
+            # because it goes back to the first gap found (not on their own code,
+            # where it moves to another part of the repository).
             with ThreadPoolExecutor(max_workers=2, thread_name_prefix="after-scoring") as pool:
                 def beside(call, **kwargs):
                     return pool.submit(copy_context().run, partial(call, **kwargs))
 
-                topics_job = beside(services.gap_engine.identify_topics_addressed, question=question, answer=clean_answer)
-                next_job = beside(next_question) if overall >= FOLLOW_GAP_BELOW else None
+                topics_job = beside(services.gap_engine.identify_topics_addressed, question=full_question, answer=clean_answer)
+                next_job = beside(next_question) if repo or overall >= FOLLOW_GAP_BELOW else None
                 gaps, gap_analysis_failed = services.gap_engine.extract_gaps(
-                    question=question, answer=clean_answer,
+                    question=full_question, answer=clean_answer,
                     technical_score=scores["score_technical"], company=payload.company
                 )
                 next_question_data = next_job.result() if next_job else next_question(gaps=gaps)
@@ -349,6 +402,8 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                 "next_ask": next_question_data.get("ask", ""),
                 "next_category": next_question_data.get("category", "General"),
                 "next_sub_category": next_question_data.get("sub_category", ""),
+                "next_follows_up": bool(next_question_data.get("follow_up")),
+                "next_code": next_question_data.get("code"),
                 "answer_id": answer_record.id
             }
             db.commit()
