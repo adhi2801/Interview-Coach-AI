@@ -15,7 +15,7 @@ export const KNOWLEDGE = JSON.parse(readFileSync(new URL("./topics.json", import
 const API = "**/api/**";
 const WS = "ws://localhost:8000";
 
-import { CODING_RUN, CODING_SUBMIT, FORGOT_PASSWORD, SESSION, USER, authResponse } from "./responses.js";
+import { CODING_RUN, CODING_SUBMIT, FORGOT_PASSWORD, OWN_CODE, OWN_CODE_SESSION, REPO, SESSION, USER, authResponse } from "./responses.js";
 
 export { SESSION, USER };
 
@@ -109,7 +109,12 @@ export const test = base.extend({
         preferences[key] = value;
         return json(200, { status: "ok", preferences });
       }
-      if (path === "/session/start") return json(200, SESSION);
+      if (path === "/repo/look") {
+        return /missing/.test(req.postDataJSON().repo)
+          ? json(404, { error: "We can't open this repository. Check the address, and that it is public.", code: "repo_unusable" })
+          : json(200, REPO);
+      }
+      if (path === "/session/start") return json(200, req.postDataJSON().repo ? OWN_CODE_SESSION : SESSION);
       if (path === "/topics/status") return json(200, { topics: KNOWLEDGE.topics });
       if (path.startsWith("/study-plan/")) {
         const topic = decodeURIComponent(path.split("/").pop());
@@ -149,7 +154,8 @@ export const test = base.extend({
           status: "done", scores: SCORES, overall_score: 7.4, gaps: [], gap_analysis_unavailable: false,
           peer_comparison: { percentile: null, tier: "insufficient_data", total_attempts: 0 },
           new_elo: 1212, next_question: "Now make it multi-region.", next_scenario: "", next_constraints: [],
-          next_ask: "", next_category: "system_design", answer_id: 99,
+          next_ask: "", next_category: "system_design", answer_id: 99, next_follows_up: true,
+          next_code: calls.some((c) => c.path === "/session/start" && c.body?.repo) ? { ...OWN_CODE, start: 40, end: 48 } : null,
         });
       }
       const fixtures = {

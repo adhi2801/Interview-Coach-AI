@@ -67,13 +67,13 @@ describe("bandPosition", () => {
 });
 
 describe("nextStep", () => {
-  it("follows up after a passing answer and starts fresh otherwise", () => {
-    expect(nextStep({ isLastNode: false, questionNum: 1, total: 5, overall: 7.4, flagged: false }).detail).toBe("Question 2 of 5 follows up on this answer.");
-    expect(nextStep({ isLastNode: false, questionNum: 2, total: 5, overall: 5.8, flagged: false }).detail).toMatch(/^Question 3 of 5 is a new one/);
-    expect(nextStep({ isLastNode: false, questionNum: 2, total: 5, overall: 9, flagged: true }).detail).toMatch(/is a new one/);
+  it("says whether the next question follows up, as the server decided", () => {
+    expect(nextStep({ isLastNode: false, questionNum: 1, total: 5, followsUp: true }).detail).toBe("Question 2 of 5 follows up on this answer.");
+    expect(nextStep({ isLastNode: false, questionNum: 2, total: 5, followsUp: false }).detail).toMatch(/^Question 3 of 5 is a new one/);
+    expect(nextStep({ isLastNode: false, questionNum: 2, total: 5, followsUp: undefined }).detail).toMatch(/is a new one/);
   });
   it("finishes on the last question", () => {
-    expect(nextStep({ isLastNode: true, questionNum: 5, total: 5, overall: 8, flagged: false }).action).toBe("Finish session");
+    expect(nextStep({ isLastNode: true, questionNum: 5, total: 5, followsUp: true }).action).toBe("Finish session");
   });
 });
 

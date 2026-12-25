@@ -122,14 +122,14 @@ function Strongest({ best }) {
 
 export default function Debrief({
   personaMeta, questionNum, isLastNode, scores, gaps, gapAnalysisUnavailable, peer, newElo, currentElo, company,
-  question, eloBand, annotations,
+  question, eloBand, annotations, nextFollowsUp,
   answer, liveCoaching, currentAnswerId, feedbackRating, onRateFeedback, onOpenStudyPlan, onRetry, onNext, onFinish,
 }) {
   const overall = overallScore(scores) ?? null; // null: nothing was scored, which is not a zero
   const { manipulation, flagged } = gradingFlags(scores);
   const verdict = verdictFor(overall, flagged);
   const best = strongestDimension(scores, { flagged });
-  const next = nextStep({ isLastNode, questionNum, total: TOTAL_NODES, overall, flagged });
+  const next = nextStep({ isLastNode, questionNum, total: TOTAL_NODES, followsUp: nextFollowsUp });
   const showRating = Boolean(newElo) && typeof currentElo === "number";
 
   const extraNote = (key) =>

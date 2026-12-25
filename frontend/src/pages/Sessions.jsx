@@ -12,6 +12,7 @@ import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
 import { EmptyState, LoadError } from "../components/app/LoadState";
 import StudyPlan from "./StudyPlan";
 import { humanize } from "./knowledge/graph";
+import CodeSheet from "./interview/CodeSheet";
 import MarkedScript from "./interview/MarkedScript";
 import { Dimensions, ScoreRing } from "./interview/ScorePanel";
 import { overallScore } from "./interview/dimensions";
@@ -236,6 +237,12 @@ function Replay({ sessionId, onBack }) {
                 <div className="min-w-0">
                   <MarkedScript key={index} question={q.question} questionAs="h2" answer={q.answer} annotations={q.scores?.marks}
                     summary={q.scores?.overall_summary} corner={q.scores ? <ScoreRing overall={overallScore(q.scores)} /> : null} />
+                  {q.code && (
+                    <section aria-labelledby="replay-code" className="mt-12">
+                      <h3 id="replay-code" className="mb-4 font-headline text-[24px] font-bold tracking-[-0.025em] text-white">The code it was about</h3>
+                      <CodeSheet code={q.code} />
+                    </section>
+                  )}
                   {!q.scores && <p className="mt-6 text-[17px] text-[#e3dffb]">This question was asked but not answered.</p>}
 
                   {q.scores && (

@@ -53,6 +53,7 @@ ROUTE_POLICY = {
     ("POST", "/auth/refresh"): "self",
     ("POST", "/auth/change-password"): "self",
     ("POST", "/auth/logout-all"): "self",
+    ("POST", "/repo/look"): "self",  # a public repository; reads no user data
     ("POST", "/session/preview"): "self",
     ("POST", "/landing/pushback"): "self",
     ("POST", "/session/start"): "self",

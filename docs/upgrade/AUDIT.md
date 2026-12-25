@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 51 of 281 are done and 57 are in progress: 18% done, or 28% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 51 of 281 are done and 60 are in progress: 18% done, or 29% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 13. Study plan | 1 | 0 | 4 |
 | 14. Settings and account | 3 | 0 | 1 |
 | 15. Global | 0 | 3 | 9 |
-| 16. AI core | 0 | 5 | 13 |
+| 16. AI core | 0 | 6 | 12 |
 | 17. Backend and API | 2 | 5 | 5 |
 | 18. Infra and ops | 0 | 1 | 8 |
 | 19. Speed, page by page | 0 | 0 | 12 |
@@ -35,11 +35,11 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 22. Wording, page by page | 0 | 8 | 0 |
 | 23. Security | 9 | 0 | 3 |
 | 24. Testing | 0 | 1 | 4 |
-| 25. Signature features | 0 | 1 | 17 |
-| 26. New technical features | 2 | 0 | 12 |
+| 25. Signature features | 0 | 2 | 16 |
+| 26. New technical features | 2 | 1 | 11 |
 | 27. Coding room, new features | 0 | 0 | 14 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
-| **All** | 51 | 57 | 173 |
+| **All** | 51 | 60 | 170 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -226,7 +226,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 150. [ ] **N** AI · Every feedback claim must quote the answer (hallucination guard, tested)
 151. [ ] **R** AI · RAG rebuilt: pgvector instead of JSON rows with cosine in Python; hybrid keyword + vector search; reranking
 152. [ ] **N** AI · Retrieval over job description, rubrics and company sources
-153. [ ] **U** AI · Question generation: no repeats from your history, topic coverage tracked
+153. [~] **U** AI · Question generation: no repeats from your history, topic coverage tracked
 154. [ ] **R** AI · Adaptive difficulty rebuilt: rating per topic and dimension with uncertainty (Glicko-2), not one global number
 155. [ ] **U** AI · Delivery feedback from the transcript: pace, fillers, pauses, hedging, calibrated on real speech
 156. [ ] **U** SEC · Injection suite: 50 benign answers (today 5, false-alarm CI 0-43%)
@@ -323,7 +323,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 
 ## 25. Signature features (approved by the user 2026-12-24)
 Build first: 1, 10, the voice interviewer (72) and grader vs human scores (147).
-1. [ ] **N** AI · Interviewed on your own code: paste a GitHub repo, get questions about your own decisions
+1. [~] **N** AI · Interviewed on your own code: paste a GitHub repo, get questions about your own decisions
 2. [ ] **N** AI · Live outage round: logs and graphs of a failing system that change as you act
 3. [ ] **N** AI · Requirements change halfway through a design, and the design has to survive
 4. [ ] **N** AI · Code review round: find the faults in someone else's change
@@ -344,7 +344,7 @@ Build first: 1, 10, the voice interviewer (72) and grader vs human scores (147).
 
 ## 26. New technical features (added 2026-12-24 at the user's request)
 1. [ ] **N** AI · Interviewer as an agent with tools and saved state: a crash or refresh resumes mid-interview
-2. [ ] **N** AI · Code index for own-code interviews: parse the repo (tree-sitter), so questions cite real files and lines
+2. [~] **N** AI · Code index for own-code interviews: parse the repo, so questions cite real files and lines (patterns per language, not tree-sitter)
 3. [ ] **N** AI · Question difficulty learned from answers (item response theory), not set by hand
 4. [ ] **N** AI · Knowledge tracing: estimated chance of knowing each topic, with forgetting over time
 5. [ ] **N** AI · New grader runs silently beside the old one on real answers before it replaces it

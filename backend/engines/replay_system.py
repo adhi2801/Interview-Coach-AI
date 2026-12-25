@@ -5,8 +5,8 @@
 # ./replays/session_*.json, which does not survive a Railway restart/redeploy.
 
 from timeutil import utcnow
-from database import SessionLocal
-from models import ReplayManifest
+from database import SessionLocal, db_session
+from models import InterviewSession, ReplayManifest
 
 
 class ReplaySystem:
@@ -69,6 +69,11 @@ class ReplaySystem:
 
     def asked_questions(self, session_id: int) -> list[str]:
         """Every question the SERVER asked in this session, oldest first."""
+        return [q["question"] for q in self.asked(session_id)]
+
+    def asked(self, session_id: int) -> list[dict]:
+        """The same questions with everything that was kept about them: the code
+        they are about, what a good answer says, whether they were follow-ups."""
         db = SessionLocal()
         try:
             manifest = db.query(ReplayManifest).filter(ReplayManifest.session_id == session_id).first()
@@ -78,10 +83,20 @@ class ReplaySystem:
                     data = event.get("data") or {}
                     text = data.get("question") or data.get("text")
                     if text:
-                        asked.append(text)
+                        asked.append({**data, "question": text})
             return asked
         finally:
             db.close()
+
+    def asked_before(self, user_id: int, sessions: int = 12) -> list[dict]:
+        """What this person was asked in their latest sessions, oldest first,
+        so nobody gets the same question twice."""
+        with db_session() as db:
+            manifests = db.query(ReplayManifest.events).join(
+                InterviewSession, InterviewSession.id == ReplayManifest.session_id
+            ).filter(InterviewSession.user_id == user_id).order_by(ReplayManifest.session_id.desc()).limit(sessions).all()
+        return [event["data"] for (events,) in reversed(manifests) for event in events or []
+                if event.get("type") == "question_asked" and event.get("data")]
 
     def end_recording(self, session_id: int) -> dict:
         db = SessionLocal()
@@ -119,6 +134,7 @@ class ReplaySystem:
                         "question": question_text,
                         "category": q_data.get("category"),
                         "sub_category": q_data.get("sub_category"),
+                        "code": q_data.get("code"),
                         "asked_at": event["timestamp"],
                         "scores": None,
                         "answer": None,

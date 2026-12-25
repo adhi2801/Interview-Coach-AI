@@ -1,7 +1,8 @@
 // Interview setup: three decisions — company, level, interviewer — and a
 // brief of what that company's interview is like, then start. Choices are
 // remembered for next time. Any company works: known ones have a built-in
-// profile, others get one generated on the server.
+// profile, others get one generated on the server. The questions can also be
+// about the candidate's own GitHub repository.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Play, Quote } from "lucide-react";
@@ -12,6 +13,7 @@ import { AppHeader, Frame, PageIntro } from "../components/app/AppChrome";
 import { LoadError } from "../components/app/LoadState";
 import { COMPANIES } from "../constants/companies";
 import { humanize } from "./knowledge/graph";
+import { EMPTY_REPO, RepoBrief, RepoField } from "./interview/OwnCode";
 
 // Ordered by seniority (the rating band each is scored against). The ids
 // are the role names the backend stores and bands are keyed by; the two
@@ -70,7 +72,7 @@ function bandNote(band, elo) {
   return "You're in this band";
 }
 
-function Brief({ name, role, persona, profile, loading, error, onRetry, record, gap, preview, previewState, onPreview }) {
+function Brief({ name, role, persona, profile, loading, error, onRetry, record, gap, preview, previewState, onPreview, repo }) {
   return (
     <div className="sheet">
     <div className="sheet-face px-6 py-7 sm:px-8 sm:py-9">
@@ -116,6 +118,8 @@ function Brief({ name, role, persona, profile, loading, error, onRetry, record, 
       )}
 
       {profile && !loading && <p className="mt-5 text-[15px] text-[#55537a]">This is our own profile, not information from the company.</p>}
+
+      {repo && <RepoBrief data={repo} />}
 
       {(record.length > 0 || gap) && (
         <div className="mt-7 border-t border-[#1b1938]/15 pt-5 text-[16px] leading-relaxed">
@@ -185,6 +189,10 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
   const [record, setRecord] = useState([]);
   const [gap, setGap] = useState(null);
   const [preview, setPreview] = useState({ data: null, state: "idle" });
+  const [about, setAbout] = useState("usual"); // or "own-code"
+  const [repo, setRepo] = useState(EMPTY_REPO);
+  const repoRef = useRef(null);
+  const repoAsked = useRef(""); // the address the latest look was for
   const [launch, setLaunch] = useState({ state: "idle", error: "" });
   const customRef = useRef(null);
   const elo = Math.round(user?.elo_rating ?? 1200);
@@ -229,19 +237,40 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
   }, [company]);
 
   // A preview belongs to exactly one combination of choices.
-  useEffect(() => { setPreview({ data: null, state: "idle" }); }, [company, role, persona]);
+  const ownCode = about === "own-code" ? repo.address.trim() : null;
+  useEffect(() => { setPreview({ data: null, state: "idle" }); }, [company, role, persona, ownCode]);
 
   const displayName = useMemo(() => {
     if (!company) return "";
     return COMPANIES.find((c) => c.id === company)?.name || profile.data?.name || titleCase(company);
   }, [company, profile.data]);
   const personaLabel = PERSONAS.find((p) => p.id === persona)?.label;
-  const ready = company.length >= 2;
+  const ready = company.length >= 2 && ownCode !== "";
+
+  async function lookAtRepo() {
+    const address = repo.address.trim();
+    if (!address) return;
+    repoAsked.current = address;
+    setRepo((r) => ({ ...r, state: "loading", data: null, error: "" }));
+    let result;
+    try {
+      result = { state: "done", data: (await api.post("/repo/look", { repo: address })).data };
+    } catch (err) {
+      result = { state: "error", error: err.message };
+    }
+    // The address may have been changed while this one was being read.
+    if (repoAsked.current === address) setRepo((r) => ({ ...r, ...result }));
+  }
+
+  function changeAddress(address) {
+    repoAsked.current = "";
+    setRepo({ ...EMPTY_REPO, address });
+  }
 
   async function loadPreview() {
     setPreview({ data: null, state: "loading" });
     try {
-      const res = await postOnce("/session/preview", { user_name: user?.name || "Candidate", company, role, elo, persona });
+      const res = await postOnce("/session/preview", { user_name: user?.name || "Candidate", company, role, elo, persona, repo: ownCode });
       setPreview({ data: res.data, state: "done" });
     } catch {
       setPreview({ data: null, state: "error" });
@@ -253,7 +282,7 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
     setLaunch({ state: "starting", error: "" });
     try {
       const res = await postOnce("/session/start", {
-        user_name: user?.name || "Candidate", company, role, elo, persona, preview_id: preview.data?.preview_id || null,
+        user_name: user?.name || "Candidate", company, role, elo, persona, preview_id: preview.data?.preview_id || null, repo: ownCode,
       });
       onStart?.({ ...res.data, company, role, persona, elo });
     } catch (err) {
@@ -326,12 +355,27 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
                 ))}
               </div>
             </Fieldset>
+            <Fieldset legend="Questions about">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Choice name="about" value="usual" checked={about === "usual"} onChange={setAbout}>
+                  <span className="block text-[17px] font-semibold">The usual topics</span>
+                  <span className="mt-0.5 block text-[15px] leading-snug opacity-80">System design, algorithms, teamwork, in this company's style.</span>
+                </Choice>
+                <Choice name="about" value="own-code" checked={about === "own-code"}
+                  onChange={(v) => { setAbout(v); requestAnimationFrame(() => repoRef.current?.focus()); }}>
+                  <span className="block text-[17px] font-semibold">My own code</span>
+                  <span className="mt-0.5 block text-[15px] leading-snug opacity-80">Defend real lines from one of your GitHub projects.</span>
+                </Choice>
+              </div>
+              {about === "own-code" && <RepoField repo={repo} onAddress={changeAddress} onLook={lookAtRepo} inputRef={repoRef} />}
+            </Fieldset>
             <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
           </form>
 
           <aside aria-label="Company brief" className="on-desk lg:sticky lg:top-24 lg:self-start">
             <Brief name={displayName} role={role} persona={personaLabel} profile={profile.data} loading={profile.loading} error={profile.error} onRetry={() => setProfileAttempt((n) => n + 1)}
               record={record} gap={gap} preview={preview.data} previewState={preview.state}
+              repo={about === "own-code" ? repo.data : null}
               onPreview={ready ? loadPreview : undefined} />
           </aside>
         </div>
@@ -346,7 +390,7 @@ export default function InterviewSetup({ onStart, user, onGoBack }) {
               <p className="text-[#e3dffb]">Writing your first question. This takes a few seconds.</p>
             ) : (
               <p className="truncate font-medium text-white">
-                {ready ? <>{displayName}, {role}, {personaLabel?.toLowerCase()} interviewer</> : "Enter a company name to continue."}
+                {ready ? <>{displayName}, {role}, {personaLabel?.toLowerCase()} interviewer</> : company.length < 2 ? "Enter a company name to continue." : "Paste your repository's address to continue."}
               </p>
             )}
           </div>

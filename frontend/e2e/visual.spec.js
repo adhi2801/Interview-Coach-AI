@@ -46,6 +46,7 @@ test.describe("three weeks in", () => {
   test.use({ history: "rich" });
 
   test("app pages", async ({ page, backend: _, signedIn: __ }) => {
+    test.slow(); // a dozen full-page captures
     for (const [path, name] of [
       ["/", "overview"], ["/setup", "setup"], ["/replay", "sessions"], ["/replay/9", "replay"],
       ["/settings", "settings"], ["/coding", "coding"], ["/study-plan", "knowledge"],
