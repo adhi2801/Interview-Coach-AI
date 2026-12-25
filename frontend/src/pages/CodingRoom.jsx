@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import api from "../lib/api";
+import api, { postOnce } from "../lib/api";
 import { codeFor, recallProblem, rememberProblem, saveDraft } from "./coding/drafts";
 import { usePreferences } from "../lib/preferences";
 import Editor from "@monaco-editor/react";
+import { createBrowserPython } from "./coding/browserPython";
 import {
   Play, Send, Code2, ArrowLeft, AlertTriangle, Activity,
   Layers, PanelRightClose, PanelRightOpen, RotateCcw,
@@ -17,7 +18,7 @@ import { defineEditorTheme } from "./coding/editorTheme";
 
 const RIGHT_TABS = [{ id: "output", label: "Output" }, { id: "review", label: "Review" }];
 
-export default function CodingRoom({ problemSlug = null, sessionId, user, onFinish, onEloUpdate }) {
+export default function CodingRoom({ problemSlug = null, sessionId, onFinish, onEloUpdate }) {
   const [focusMode, setFocusMode] = useState(false);
   const [problem, setProblem] = useState(null);
   const [problemLoading, setProblemLoading] = useState(true);
@@ -49,7 +50,6 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
 
   const [review, setReview] = useState(null); // the last submit's response
   const [allProblems, setAllProblems] = useState([]);
-  const [liveElo, setLiveElo] = useState(null);
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const decorationsRef = useRef([]);
@@ -61,7 +61,13 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
   useEffect(() => { languageRef.current = language; }, [language]);
   const saveTimer = useRef(null);
 
+  // Python examples run in this browser. It is fetched on the first keystroke,
+  // so it is there by the first Run.
+  const [browserPython] = useState(createBrowserPython);
+  useEffect(() => browserPython.stop, [browserPython]);
+
   function handleCodeChange(value) {
+    if (language === "python") browserPython.warm();
     const next = value || "";
     setCode(next);
     if (!problem?.slug) return;
@@ -81,7 +87,6 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
 
   const currentLangObj = LANGUAGES.find((l) => l.id === language) || LANGUAGES[0];
   const tier = diffTier(problem?.difficulty);
-  const realElo = liveElo ?? (user?.elo_rating ? Math.round(user.elo_rating) : null);
 
   // beforeMount receives ONE argument: (monaco) => {}
   const handleEditorBeforeMount = (monaco) => {
@@ -209,7 +214,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
     setHintLoading(true);
     setHintError(false);
     try {
-      const res = await api.post(`/coding/hint`,
+      const res = await postOnce(`/coding/hint`,
         { problem: problem?.description || "", current_code: code, language });
       if (!res?.data?.hint) throw new Error("No hint returned");
       setHintCards((prev) => [...prev, res.data.hint]);
@@ -227,12 +232,13 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
     setRunState("running");
     setFocusMode(false);
     try {
+      const here = language === "python" ? await browserPython.run(code, problem.sample_test_cases || []) : null;
       // Judge0 polling can take a while on a cold sandbox — longer than the
       // client's 30s default is fine here, a hung spinner is not.
-      const res = await api.post(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 });
-      setRunResults(res.data);
+      const data = here || (await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 })).data;
+      setRunResults(data);
       setRunState("output");
-      setRunHistory((prev) => [...prev, { type: "run", at: Date.now(), passed: res.data.passed_count, total: res.data.total }].slice(-10));
+      setRunHistory((prev) => [...prev, { type: "run", at: Date.now(), passed: data.passed_count, total: data.total }].slice(-10));
     } catch (err) {
       setRunError(err.message || "The sandbox did not return a result.");
       setRunState("error");
@@ -248,14 +254,13 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
     setRunState("running");
     setFocusMode(false);
     try {
-      const res = await api.post(`/coding/submit`,
+      const res = await postOnce(`/coding/submit`,
         { problem_id: problem.id, code, language, session_id: sessionId || null },
         { timeout: 90000 }); // full test run + AI quality review
       setRunResults(res.data);
       setRunState("output");
-      if (typeof res.data.new_elo === "number") {
-        setLiveElo(Math.round(res.data.new_elo));
-        if (onEloUpdate) onEloUpdate(res.data.new_elo);
+      if (typeof res.data.new_elo === "number" && onEloUpdate) {
+        onEloUpdate(res.data.new_elo);
       }
       setRunHistory((prev) => [...prev, { type: "submit", at: Date.now(), passed: res.data.tests_passed, total: res.data.tests_total }].slice(-10));
       // Submit's response is the review; show it straight away.
@@ -339,11 +344,6 @@ export default function CodingRoom({ problemSlug = null, sessionId, user, onFini
           </button>
 
           <div className="w-px h-4 bg-white/10 hidden sm:block" />
-          <div className="items-center gap-2 hidden sm:flex text-[15px]">
-            <span className="text-[#cdc9ec]">Rating</span>
-            <span className="text-sm font-mono font-bold text-white tabular-nums">{realElo != null ? realElo.toLocaleString() : "—"}</span>
-          </div>
-
           {onFinish && (
             <button type="button" onClick={onFinish}
               className="flex items-center gap-1.5 text-[15px] text-[#e3dffb] hover:text-white rounded-full border border-white/30 px-4 py-1.5 hover:bg-white/10 transition-colors">

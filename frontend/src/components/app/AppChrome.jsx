@@ -5,8 +5,8 @@
 //                      with the current one marked, rating, account menu
 //   PageIntro        — the page's heading band: title, one sentence and an
 //                      optional aside (usually the page's main action)
-//   RoomBackdrop     — the lit room: slow, soft coloured light behind
-//                      everything
+//   RoomBackdrop     — the lit room: soft coloured light behind everything,
+//                      still, so nothing moves while someone thinks
 //
 // Pages get the user, logout and the command palette from AppChromeContext
 // (provided once in App), so no page has to thread new props.
@@ -25,7 +25,7 @@ export { AppChromeContext, APP_NAV, FOCUS, Frame, Logo, PageIntro, RoomBackdrop,
 
 
 // `children` renders on the right of the bar (page-specific controls).
-export function AppHeader({ children, back }) {
+export function AppHeader({ children, back, frameClassName }) {
   const { user, onLogout, openPalette } = useContext(AppChromeContext);
   const navigate = useTransitionNavigate();
   const { pathname } = useLocation();
@@ -51,19 +51,19 @@ export function AppHeader({ children, back }) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#17103d] text-white">
-      <nav aria-label="App" className={cn(FRAME, "flex h-16 items-center justify-between gap-4 px-4 md:px-8")}>
+      <nav aria-label="App" className={cn(FRAME, "flex h-16 items-center justify-between gap-4 px-4 md:px-8", frameClassName)}>
         <div className="flex min-w-0 items-center gap-3">
           {back && (
-            <button onClick={back.onClick} className={cn("mr-1 flex items-center xl:hidden gap-1.5 glass-control rounded-lg px-2.5 py-1.5 text-[14px] text-white/70 transition-colors hover:border-white/30 hover:text-white", FOCUS)}>
+            <button onClick={back.onClick} className={cn("mr-1 flex min-h-11 items-center gap-1.5 lg:hidden glass-control rounded-lg px-2.5 py-1.5 text-[14px] text-white/70 transition-colors hover:border-white/30 hover:text-white", FOCUS)}>
               <ArrowLeft size={12} /> {back.label || "Back"}
             </button>
           )}
-          <button aria-label="InterviewCoach, go to Overview" onClick={() => navigate("/")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
+          <button aria-label="InterviewCoach, go to Overview" onClick={() => navigate("/")} className={cn("flex min-h-11 min-w-11 items-center gap-3 rounded", FOCUS)}>
             <Logo nameClassName="hidden sm:inline" />
           </button>
         </div>
 
-        <ul className="hidden items-center gap-6 xl:flex">
+        <ul className="hidden items-center gap-4 lg:flex xl:gap-6">
           {APP_NAV.map((n) => {
             const on = n.match(pathname);
             return (
@@ -71,11 +71,11 @@ export function AppHeader({ children, back }) {
                 <button
                   onClick={() => navigate(n.to)}
                   aria-current={on ? "page" : undefined}
-                  className={cn("whitespace-nowrap text-[15px] font-medium transition-colors", on ? "text-white" : "text-[#cdc9ec] hover:text-white", FOCUS)}
+                  className={cn("min-h-11 whitespace-nowrap text-[15px] font-medium transition-colors", on ? "text-white" : "text-[#cdc9ec] hover:text-white", FOCUS)}
                 >
                   {n.label}
                 </button>
-                {on && <motion.span layoutId="app-nav-mark" className="absolute -bottom-[22px] left-0 h-[3px] w-full rounded-full bg-[#ffe14d]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                {on && <motion.span layoutId="app-nav-mark" className="absolute -bottom-[10px] left-0 h-[3px] w-full rounded-full bg-[#ffe14d]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
               </li>
             );
           })}
@@ -84,8 +84,8 @@ export function AppHeader({ children, back }) {
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
           {children}
           {openPalette && (
-            <button onClick={openPalette} className={cn("hidden items-center gap-2 glass-control rounded-lg px-2.5 py-1.5 text-[14px] text-[#cdc9ec] transition-colors hover:border-white/30 hover:text-white lg:flex", FOCUS)}>
-              <Search size={13} aria-hidden="true" /> Search <kbd className="font-sans text-[14px] text-[#cdc9ec]">{MOD_KEY}+K</kbd>
+            <button onClick={openPalette} className={cn("hidden min-h-11 min-w-11 items-center justify-center gap-2 glass-control rounded-lg px-2.5 text-[14px] text-[#cdc9ec] transition-colors hover:border-white/30 hover:text-white lg:flex", FOCUS)}>
+              <Search size={15} aria-hidden="true" /> <span className="lg:max-xl:sr-only">Search</span> <kbd className="font-sans text-[14px] text-[#cdc9ec] lg:max-xl:hidden">{MOD_KEY}+K</kbd>
             </button>
           )}
           {elo != null && (
@@ -94,7 +94,7 @@ export function AppHeader({ children, back }) {
             </span>
           )}
           <div ref={menuRef} className="relative">
-            <button onClick={() => setMenu((m) => !m)} aria-label="Account menu" aria-expanded={menu} className={cn("grid h-10 w-10 place-items-center glass-control rounded-lg bg-white/[0.06] text-[16px] font-semibold text-white hover:bg-white/[0.1]", FOCUS)}>
+            <button onClick={() => setMenu((m) => !m)} aria-label="Account menu" aria-expanded={menu} className={cn("grid h-11 w-11 place-items-center glass-control rounded-lg bg-white/[0.06] text-[16px] font-semibold text-white hover:bg-white/[0.1]", FOCUS)}>
               {user?.name?.charAt(0)?.toUpperCase() || "U"}
             </button>
             <AnimatePresence>
@@ -123,7 +123,7 @@ export function AppHeader({ children, back }) {
               )}
             </AnimatePresence>
           </div>
-          <button onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={cn("grid h-10 w-10 place-items-center glass-control rounded-lg text-white xl:hidden", FOCUS)}>
+          <button onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className={cn("grid h-11 w-11 place-items-center glass-control rounded-lg text-white lg:hidden", FOCUS)}>
             {open ? <X size={19} /> : <Menu size={19} />}
           </button>
         </div>
@@ -137,7 +137,7 @@ export function AppHeader({ children, back }) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.35, ease: ease.expo }}
-            className="overflow-hidden border-t border-white/[0.08] xl:hidden"
+            className="overflow-hidden border-t border-white/[0.08] lg:hidden"
           >
             <ul className={cn(FRAME, "grid grid-cols-2 sm:grid-cols-3")}>
               {APP_NAV.map((n, i) => {

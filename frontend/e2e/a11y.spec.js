@@ -2,7 +2,7 @@
 // (The landing page is audited manually: its scroll-driven animations leave
 // text mid-fade until played, which axe reports as transient contrast.)
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "./fixtures";
+import { expect, test, settled } from "./fixtures";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -19,6 +19,7 @@ async function settle(page) {
 
 async function violations(page) {
   await settle(page);
+  await settled(page);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }

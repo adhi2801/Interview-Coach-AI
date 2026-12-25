@@ -16,8 +16,21 @@ export const FORGOT_PASSWORD = {
 export const SESSION = {
   session_id: 42, question: "Design a rate limiter for a public API.", persona: "standard",
   scenario: "Your public API serves 10k requests per second.", constraints: ["Must fail open"],
-  ask: "How would you design it?", category: "system_design", sub_category: "", difficulty: 4,
+  ask: "How would you design it?", category: "system_design", sub_category: "", code: null, difficulty: 4,
   company_profile: { name: "Google" },
+};
+
+// The same interview on the candidate's own code.
+const LIMITER = ["def allow(self, key, limit):", "    with self.lock:", "        bucket = self.buckets.get(key)",
+  "        if bucket is None:", "            bucket = self.buckets[key] = [limit, time.time()]", "        if bucket[0] <= 0:",
+  "            raise LimitReached(key)", "        bucket[0] -= 1", "        return True"];
+export const REPO = { owner: "ada", name: "limits", commit: "a1b2c3d4".repeat(5), files: ["src/limiter.py", "src/store.py"], languages: ["Python"] };
+export const OWN_CODE = {
+  path: "src/limiter.py", start: 5, end: 13, language: "Python", text: LIMITER.join("\n"), repo: "ada/limits", commit: REPO.commit,
+};
+export const OWN_CODE_SESSION = {
+  ...SESSION, question: "Every caller of allow takes the same lock. What happens under load?", constraints: [],
+  scenario: "Every caller of allow takes the same lock.", ask: "What happens under load?", category: "concurrency", code: OWN_CODE,
 };
 
 export const CODING_RUN = {

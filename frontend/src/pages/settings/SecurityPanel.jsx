@@ -7,7 +7,7 @@ import { Check, Key, LogOut } from "lucide-react";
 import api, { saveAuth } from "../../lib/api";
 
 const inputClass =
-  "w-full rounded-lg border border-[#1b1938]/35 bg-white px-3 py-2.5 text-[16px] text-[#1b1938] focus:border-[#5a3fd6]";
+  "w-full rounded-lg border border-[#1b1938]/55 bg-white px-3 py-2.5 text-[16px] text-[#1b1938] focus:border-[#5a3fd6]";
 const labelClass = "mb-1.5 block text-[15px] text-[#55537a]";
 
 export default function SecurityPanel({ Card, onLogout }) {

@@ -50,7 +50,7 @@ def db_factory(monkeypatch):
     monkeypatch.setattr(main.limiter, "enabled", False)
 
     # Every paid / networked dependency is stubbed.
-    monkeypatch.setattr(services.scorer, "score", lambda question, answer: dict(FAKE_SCORES))
+    monkeypatch.setattr(services.scorer, "score", lambda question, answer, checks=None: dict(FAKE_SCORES))
     monkeypatch.setattr(services.marker, "mark", lambda question, answer, scores: [dict(FAKE_MARK)])
     monkeypatch.setattr(services.gap_engine, "extract_gaps", lambda **kw: ([], False))
     monkeypatch.setattr(services.gap_engine, "identify_topics_addressed", lambda **kw: (["caching"], False))
@@ -238,7 +238,7 @@ def test_scoring_failure_marks_job_failed_and_leaves_elo_untouched(client, db_fa
     headers, user_id = signup(client)
     session = start_session(client, headers)
 
-    def boom(question, answer):
+    def boom(question, answer, checks=None):
         raise RuntimeError("Claude is down")
     monkeypatch.setattr(services.scorer, "score", boom)
 
@@ -400,7 +400,7 @@ def test_answer_is_graded_against_the_question_the_server_asked(client, monkeypa
     session = start_session(client, headers)
 
     graded = []
-    def record(question, answer):
+    def record(question, answer, checks=None):
         graded.append(question)
         return dict(FAKE_SCORES)
     monkeypatch.setattr(services.scorer, "score", record)
@@ -551,12 +551,12 @@ def test_retrying_an_earlier_node_grades_that_nodes_question(client, monkeypatch
     first_question = session["question"]
     monkeypatch.setattr(services.difficulty_engine, "select_question",
                         lambda **kw: {"question": "A different follow-up.", "category": "General"})
-    monkeypatch.setattr(services.scorer, "score", lambda question, answer: {**FAKE_SCORES, "overall_summary": "low"}
+    monkeypatch.setattr(services.scorer, "score", lambda question, answer, checks=None: {**FAKE_SCORES, "overall_summary": "low"}
                         | {k: 3.0 for k in FAKE_SCORES if k.startswith("score_")})
     client.post("/answer/submit", headers=headers, json=answer_payload(session))  # server now asks the follow-up
 
     graded = []
-    monkeypatch.setattr(services.scorer, "score", lambda question, answer: graded.append(question) or dict(FAKE_SCORES))
+    monkeypatch.setattr(services.scorer, "score", lambda question, answer, checks=None: graded.append(question) or dict(FAKE_SCORES))
     client.post("/answer/submit", headers=headers, json=answer_payload(session, question=first_question))
     assert graded == [first_question]
 

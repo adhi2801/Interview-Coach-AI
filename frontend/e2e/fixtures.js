@@ -15,7 +15,7 @@ export const KNOWLEDGE = JSON.parse(readFileSync(new URL("./topics.json", import
 const API = "**/api/**";
 const WS = "ws://localhost:8000";
 
-import { CODING_RUN, CODING_SUBMIT, FORGOT_PASSWORD, SESSION, USER, authResponse } from "./responses.js";
+import { CODING_RUN, CODING_SUBMIT, FORGOT_PASSWORD, OWN_CODE, OWN_CODE_SESSION, REPO, SESSION, USER, authResponse } from "./responses.js";
 
 export { SESSION, USER };
 
@@ -28,7 +28,11 @@ export const RENEWED_EXPIRES_AT = new Date(Date.now() + 24 * 3600_000).toISOStri
 const SCORES = {
   score_technical: 7, score_communication: 8, score_problem_solving: 7, score_cultural_fit: 7,
   score_confidence: 8, technical_feedback: "Solid.", communication_feedback: "Clear.",
-  problem_solving_feedback: "Good.", overall_summary: "A solid answer.", manipulation_attempt: false,
+  problem_solving_feedback: "Good.", checks: [
+    { text: "Names where the counters live", met: "yes", quote: "a token bucket per key in Redis" },
+    { text: "Says what callers see when the counters are unreachable", met: "partly", quote: "" },
+    { text: "Bounds how wrong a limit can be between regions", met: "no", quote: "" },
+  ], overall_summary: "A solid answer.", manipulation_attempt: false,
 };
 
 const FILLER = /\b(um|uh)\b/gi;
@@ -65,6 +69,8 @@ export const test = base.extend({
     const submitted = new Set(); // problem ids this account has submitted, as the real API tracks
     let account = null; // set by /auth/guest and /auth/claim, as the real API would
 
+    // Without it the examples go to the server, as when the download fails.
+    await page.route("https://cdn.jsdelivr.net/pyodide/**", (route) => route.abort());
     await page.route(`${API}/**`, async (route) => {
       const req = route.request();
       const path = new URL(req.url()).pathname.replace(/^\/api/, "");
@@ -109,7 +115,12 @@ export const test = base.extend({
         preferences[key] = value;
         return json(200, { status: "ok", preferences });
       }
-      if (path === "/session/start") return json(200, SESSION);
+      if (path === "/repo/look") {
+        return /missing/.test(req.postDataJSON().repo)
+          ? json(404, { error: "We can't open this repository. Check the address, and that it is public.", code: "repo_unusable" })
+          : json(200, REPO);
+      }
+      if (path === "/session/start") return json(200, req.postDataJSON().repo ? OWN_CODE_SESSION : SESSION);
       if (path === "/topics/status") return json(200, { topics: KNOWLEDGE.topics });
       if (path.startsWith("/study-plan/")) {
         const topic = decodeURIComponent(path.split("/").pop());
@@ -149,7 +160,8 @@ export const test = base.extend({
           status: "done", scores: SCORES, overall_score: 7.4, gaps: [], gap_analysis_unavailable: false,
           peer_comparison: { percentile: null, tier: "insufficient_data", total_attempts: 0 },
           new_elo: 1212, next_question: "Now make it multi-region.", next_scenario: "", next_constraints: [],
-          next_ask: "", next_category: "system_design", answer_id: 99,
+          next_ask: "", next_category: "system_design", answer_id: 99, next_follows_up: true,
+          next_code: calls.some((c) => c.path === "/session/start" && c.body?.repo) ? { ...OWN_CODE, start: 40, end: 48 } : null,
         });
       }
       const fixtures = {
@@ -223,3 +235,14 @@ export const test = base.extend({
 });
 
 export { expect };
+
+// Wait for one-off transitions to end, so a contrast check never reads a
+// colour halfway through a fade. Endless and scroll-driven ones are left out.
+export const settled = (page) => page.waitForFunction(() => document.getAnimations()
+  .every((a) => a.playState !== "running" || a.timeline !== document.timeline || a.effect?.getComputedTiming().iterations === Infinity));
+
+// The browser's own Python, from the installed package instead of the CDN.
+export const servePython = (page) => page.route("https://cdn.jsdelivr.net/pyodide/**", (route) => route.fulfill({
+  path: `node_modules/pyodide/${new URL(route.request().url()).pathname.split("/").pop()}`,
+  headers: { "access-control-allow-origin": "*" },
+}));

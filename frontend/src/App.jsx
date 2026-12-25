@@ -154,6 +154,7 @@ function UnauthenticatedRoutes({ onAuth }) {
             {/* Landing loads Motion itself, below the hero (landing/BelowFold). */}
             <Route path="/" element={
               <Landing
+                onAuth={onAuth}
                 onGetStarted={() => navigate("/signup")}
                 onSignIn={() => navigate("/login")}
                 onNavigatePrivacy={() => navigate("/privacy")}

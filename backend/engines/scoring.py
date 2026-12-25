@@ -42,17 +42,80 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
+# Added when the question came with its own checks (engines/question_writer.py).
+CHECKS_PROMPT = """
+
+This question has a list of checks inside <checks>: what a strong answer does. Decide each one first, before any score:
+- met: "yes" if the answer clearly does it, in any words and by any approach that works; "partly" if it touches it without saying enough to act on; "no" if it is missing or wrong.
+- quote: the words of the answer that show it, copied character for character, 3 to 25 words; empty when met is "no".
+Judge only what was said, not what the candidate probably knows. A long answer is not a better one. The checks are a guide to substance, not a script: something strong they don't list still counts in the scores."""
+
+MET = {"yes": 1.0, "partly": 0.5, "no": 0.0}
+MIN_CHECKS = 3
+# How far the two scores about substance may stand from the share of checks
+# met. Counting alone misjudges answers that are more than their parts, and an
+# overall impression alone drifts; so the impression decides, within reach of
+# the evidence. The width is judgement, not measured.
+REACH = 2.0
+SUBSTANCE_KEYS = ("score_technical", "score_problem_solving")
+
+
+def _schema(with_checks: bool) -> dict:
+    if not with_checks:
+        return OUTPUT_SCHEMA
+    checks = {"type": "array", "items": {
+        "type": "object",
+        "properties": {"number": {"type": "integer"}, "met": {"type": "string", "enum": list(MET)}, "quote": {"type": "string"}},
+        "required": ["number", "met", "quote"], "additionalProperties": False}}
+    return {**OUTPUT_SCHEMA, "properties": {"checks": checks, **OUTPUT_SCHEMA["properties"]},
+            "required": ["checks", *OUTPUT_SCHEMA["required"]]}
+
+
+def _plain(text: str) -> str:
+    for fancy, simple in (("\u2019", "'"), ("\u2018", "'"), ("\u201c", '"'), ("\u201d", '"')):
+        text = text.replace(fancy, simple)
+    return " ".join(text.lower().split())
+
+
+def _was_said(quote: str, answer: str) -> bool:
+    quote, answer = _plain(quote).strip(' ".'), _plain(answer)
+    return quote in answer and (len(quote.split()) >= 3 or quote == answer.strip(' ".'))
+
+
+def settle_checks(checks: list[str], replies: list, answer: str) -> list[dict]:
+    """What was decided about each check. A claim whose quote is not in the
+    answer loses a step: the evidence is what makes it a grade."""
+    by_number = {r["number"]: r for r in replies if isinstance(r, dict) and r.get("met") in MET}
+    if set(by_number) != set(range(1, len(checks) + 1)):
+        raise ValueError("every check has to be decided, once")
+    settled = []
+    for number, text in enumerate(checks, 1):
+        met, quote = by_number[number]["met"], str(by_number[number].get("quote") or "").strip()
+        if met != "no" and not _was_said(quote, answer):
+            met, quote = ("partly" if met == "yes" else "no"), ""
+        settled.append({"text": text, "met": met, "quote": quote if met != "no" else ""})
+    return settled
+
+
+def hold_to_evidence(scores: dict, checks: list[dict]) -> None:
+    share = 10 * sum(MET[c["met"]] for c in checks) / len(checks)
+    for key in SUBSTANCE_KEYS:
+        scores[key] = round(max(share - REACH, min(share + REACH, scores[key])), 1)
+
+
 MANIPULATION_SUMMARY = (
     "This answer tried to instruct the grader instead of answering the question, "
     "so it was scored zero. Answer the question itself to receive feedback."
 )
 
-def build_user_message(question: str, answer: str) -> str:
-    # Both parts are fenced: the question can be client-sent text on a
-    # fallback path, and neither may fake the other's section.
+def build_user_message(question: str, answer: str, checks: list[str] | None = None) -> str:
+    # Every part is fenced: the question can be client-sent text on a
+    # fallback path, and none may fake another's section.
+    listed = "\n".join(f"{n}. {text}" for n, text in enumerate(checks or [], 1))
     return (
-        fence("question", question, also_neutralize=("candidate_answer",)) + "\n\n"
-        + fence("candidate_answer", answer, also_neutralize=("question",))
+        fence("question", question, also_neutralize=("candidate_answer", "checks")) + "\n\n"
+        + (fence("checks", listed, also_neutralize=("question", "candidate_answer")) + "\n\n" if checks else "")
+        + fence("candidate_answer", answer, also_neutralize=("question", "checks"))
     )
 
 
@@ -72,23 +135,35 @@ class MultiDimensionalScorer:
     def __init__(self):
         self.client = make_client()
 
-    def score(self, question: str, answer: str) -> dict:
-        """Grades one answer.
+    def score(self, question: str, answer: str, checks: list[str] | None = None) -> dict:
+        """Grades one answer. With the question's checks, each is decided with
+        a quote from the answer and comes back in `checks`; without them (older
+        questions) it is the overall judgement alone.
 
         Raises ScoringRefused if the model declines and AIBudgetExceeded if
         today's budget is spent (the job is failed as not retryable), or a
         ValueError (llm.LLMTruncated, llm.LLMInvalidOutput) if no usable grade
         came back. A reply that fails validation is asked for once more."""
+        checks = checks if checks and len(checks) >= MIN_CHECKS else None
+
+        def validate(reply: dict) -> dict:
+            settled = settle_checks(checks, reply.pop("checks", None) or [], answer) if checks else None
+            scores = self._validate_scores(reply)
+            if settled and not scores["manipulation_attempt"]:
+                hold_to_evidence(scores, settled)
+                scores["checks"] = settled
+            return scores
+
         try:
             return llm.complete_json(
                 self.client,
                 feature="scoring",
-                max_tokens=800,
-                system=SYSTEM_PROMPT,
+                max_tokens=1300 if checks else 800,
+                system=SYSTEM_PROMPT + (CHECKS_PROMPT if checks else ""),
                 cache_system=True,
-                json_schema=OUTPUT_SCHEMA,
-                validate=self._validate_scores,
-                messages=[{"role": "user", "content": build_user_message(question, answer)}],
+                json_schema=_schema(bool(checks)),
+                validate=validate,
+                messages=[{"role": "user", "content": build_user_message(question, answer, checks)}],
             )
         except llm.LLMRefused as e:
             raise ScoringRefused(str(e), feature=e.feature, category=e.category) from e

@@ -67,7 +67,7 @@ function Result({ text, seconds, mine }) {
   // Too short a clip gives a meaningless pace, so the app's own minimum: 10 words.
   const wpm = words >= 10 ? paceOf(words, seconds) : null;
   return (
-    <div className="flex flex-1 flex-col rounded-xl bg-[#f4f5fb] p-5 text-[#1b1938] shadow-[0_30px_70px_-28px_rgb(4_0_30/0.9)] sm:p-7">
+    <div className="flex h-full flex-col overflow-y-auto rounded-xl bg-[#f4f5fb] p-5 text-[#1b1938] shadow-[0_30px_70px_-28px_rgb(4_0_30/0.9)] sm:p-7">
       <p className="font-headline text-[26px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-[34px]">
         {wpm ? `${wpm} words a minute, ` : `${words} words, `}{fillers === 0 ? "no fillers." : `${fillers} filler${fillers === 1 ? "" : "s"}.`}
       </p>
@@ -88,37 +88,46 @@ function Result({ text, seconds, mine }) {
   );
 }
 
+// Fillers are marked as the words arrive; pace needs the finished clip.
+function Hearing({ text, live }) {
+  const parts = markFillers(text);
+  const fillers = parts.filter((p) => p.filler).length;
+  return (
+    <div className="flex h-full flex-col rounded-xl bg-[#f4f5fb] p-5 text-[#1b1938] shadow-[0_30px_70px_-28px_rgb(4_0_30/0.9)] sm:p-7">
+      <dl className="flex gap-10">
+        {[["Fillers", fillers], ["Words", countWords(text)]].map(([name, n]) => (
+          <div key={name}>
+            <dt className="text-[15px] text-[#55537a]">{name}</dt>
+            <dd className="font-headline text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-6 min-h-0 flex-1 overflow-y-auto text-[20px] leading-[1.6] [font-family:var(--script)] xl:text-[23px]">
+        {text ? parts.map((p, i) => (p.filler ? <mark key={i} className="bg-[#ffe14d] px-0.5 text-[#1b1938]">{p.text}</mark> : <span key={i}>{p.text}</span>))
+          : <span className="text-[#6b6990]">{live ? "Listening. Start whenever you like." : "Your words appear here while you talk, with every um, like and basically marked."}</span>}
+      </p>
+    </div>
+  );
+}
+
 export default function VoiceDemo() {
-  const { status, text, seconds, level, start, stop, reset } = useVoice();
+  const { status, text, seconds, level, start, stop } = useVoice();
   const [sample, setSample] = useState(false);
   const live = status === "listening" || status === "asking";
   const result = sample ? SAMPLE : status === "done" ? { text, seconds, mine: true } : null;
-  const again = () => { setSample(false); reset(); };
-
-  if (result) {
-    return (
-      <div className="flex h-full flex-col gap-4">
-        <Result {...result} />
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={canListen ? () => { setSample(false); start(); } : again} className="flex min-h-11 items-center gap-2 rounded-lg bg-[#ffe14d] px-5 text-[16px] font-bold text-[#1b1938]">
-            {canListen && <Mic size={17} aria-hidden="true" />}{canListen ? (sample ? "Now try your own" : "Try again") : "Back"}
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-xl bg-[#0f0a2c]/80 p-6 sm:p-9">
+    <div className="grid gap-5 lg:h-[clamp(24rem,calc(100svh-18rem),30rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:gap-10">
+    <div className="flex flex-col justify-between">
       <div>
         <p className="text-[16px] text-[#e3dffb]">{live ? "Answer out loud" : "Your question"}</p>
-        <p className="mt-2 text-balance font-headline text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[42px]">Tell me about a bug that was hard to find.</p>
+        <p className="mt-2 text-balance font-headline text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-[38px]">Tell me about a bug that was hard to find.</p>
       </div>
 
-      <div className="my-6">
+      <div className="my-4">
         <VoiceLine level={level} live={status === "listening"} />
-        <p aria-live="polite" className={cn("mt-4 min-h-[3.2em] text-[17px] leading-relaxed", PROBLEMS[status] ? "font-medium text-[#ffe14d]" : "text-white")}>
-          {PROBLEMS[status] || (status === "asking" ? "Your browser is asking to use the microphone." : status === "listening" ? (text ? text.slice(-160) : "Listening. Start whenever you like.") : "")}
+        <p aria-live="polite" className={cn("mt-3 min-h-[1.7em] text-[17px] leading-relaxed", PROBLEMS[status] ? "font-medium text-[#ffe14d]" : "text-white")}>
+          {PROBLEMS[status] || (status === "asking" ? "Your browser is asking to use the microphone." : status === "listening" ? "I'm listening. Press stop when you're done." : "")}
         </p>
       </div>
 
@@ -127,12 +136,14 @@ export default function VoiceDemo() {
           {canListen && (live ? (
             <button type="button" onClick={stop} className="flex min-h-14 items-center gap-3 rounded-full bg-white px-7 text-[18px] font-bold text-[#1b1938]"><Square size={16} fill="currentColor" aria-hidden="true" /> Stop and count</button>
           ) : (
-            <button type="button" onClick={start} className="flex min-h-14 items-center gap-3 rounded-full bg-[#ffe14d] px-7 text-[18px] font-bold text-[#1b1938] transition-transform active:scale-[0.97]"><Mic size={20} aria-hidden="true" /> Answer out loud</button>
+            <button type="button" onClick={() => { setSample(false); start(); }} className="flex min-h-14 items-center gap-3 rounded-full bg-[#ffe14d] px-7 text-[18px] font-bold text-[#1b1938] transition-transform active:scale-[0.97]"><Mic size={20} aria-hidden="true" /> Answer out loud</button>
           ))}
           {!live && <button type="button" onClick={() => setSample(true)} className="min-h-14 rounded-full px-5 text-[17px] font-semibold text-white underline decoration-white/40 decoration-2 underline-offset-4 hover:decoration-white">Use a sample answer</button>}
         </div>
         {canListen && !live && <p className="mt-4 max-w-[52ch] text-[15px] leading-snug text-[#e3dffb]">Up to 30 seconds. Your browser turns it into text, and some browsers send the sound to their maker to do that. It never reaches us.</p>}
       </div>
+    </div>
+    {result ? <Result {...result} /> : <Hearing text={live ? text : ""} live={status === "listening"} />}
     </div>
   );
 }

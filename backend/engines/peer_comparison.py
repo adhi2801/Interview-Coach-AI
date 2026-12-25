@@ -1,18 +1,16 @@
-import os
 import json
-import redis
 import statistics
+import structlog
 from database import SessionLocal
 from models import Answer, InterviewSession
 from dotenv import load_dotenv
+from redis_client import connect
 
 load_dotenv()
 
-try:
-    redis_client = redis.from_url(os.getenv("REDIS_URL"), decode_responses=True, socket_connect_timeout=2)
-    redis_client.ping()
-except Exception:
-    redis_client = None
+logger = structlog.get_logger()
+
+redis_client = connect()
 
 CACHE_TTL_SECONDS = 300  # 5 minutes
 # Below this many answers in a band a percentile is mostly noise (with 5, one
@@ -80,7 +78,11 @@ class PeerComparisonEngine:
     def _get_band_scores(self, band: str) -> list:
         cache_key = f"peer_comparison_scores:{band}"
         if redis_client:
-            cached = redis_client.get(cache_key)
+            try:
+                cached = redis_client.get(cache_key)
+            except Exception as e:  # only a cache: read the database instead
+                logger.warning("peer_comparison_cache_unavailable", error_type=type(e).__name__)
+                cached = None
             if cached:
                 return json.loads(cached)
 
@@ -103,7 +105,10 @@ class PeerComparisonEngine:
             db.close()
 
         if redis_client:
-            redis_client.setex(cache_key, CACHE_TTL_SECONDS, json.dumps(overall_scores))
+            try:
+                redis_client.setex(cache_key, CACHE_TTL_SECONDS, json.dumps(overall_scores))
+            except Exception as e:
+                logger.warning("peer_comparison_cache_unavailable", error_type=type(e).__name__)
 
         return overall_scores
 

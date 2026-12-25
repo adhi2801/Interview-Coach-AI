@@ -1,4 +1,4 @@
-import api from "../lib/api";
+import api, { postOnce } from "../lib/api";
 import React, { useState, useEffect, useRef } from "react";
 import StudyPlan from "./StudyPlan";
 import { AnimatePresence } from "motion/react";
@@ -6,7 +6,7 @@ import { COMPANIES } from "../constants/companies";
 import { TOTAL_NODES, computeTimeLimit, getPersonaMeta } from "./interview/constants";
 import { useCoachingSocket } from "./interview/useCoachingSocket";
 import { useRecorder } from "./interview/useRecorder";
-import { usePreferences } from "../lib/preferences";
+import { savePreference, usePreferences } from "../lib/preferences";
 import QuestionPane from "./interview/QuestionPane";
 import TelemetryPane from "./interview/TelemetryPane";
 import Debrief from "./interview/Debrief";
@@ -21,6 +21,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [scenario, setScenario] = useState(sessionData?.scenario || "");
   const [constraints, setConstraints] = useState(sessionData?.constraints || []);
   const [ask, setAsk] = useState(sessionData?.ask || "");
+  const [code, setCode] = useState(sessionData?.code || null);
   const [persona] = useState(sessionData?.persona || "standard");
   const [answer, setAnswer] = useState("");
   const [scores, setScores] = useState(null);
@@ -31,6 +32,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [currentElo, setCurrentElo] = useState(sessionData?.elo || 1200);
   const [difficulty, setDifficulty] = useState(sessionData?.difficulty || 4);
   const [loading, setLoading] = useState(false);
+  const [scored, setScored] = useState(false); // the score is in; the rest is still being worked out
   const [phase, setPhase] = useState("answering");
   const [questionNum, setQuestionNum] = useState(1);
   // Bumped by "Retry this node": restarts the countdown for the same question.
@@ -42,6 +44,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [nextScenario, setNextScenario] = useState("");
   const [nextConstraints, setNextConstraints] = useState([]);
   const [nextAsk, setNextAsk] = useState("");
+  const [nextCode, setNextCode] = useState(null);
+  const [nextFollowsUp, setNextFollowsUp] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState(null);
@@ -50,7 +54,6 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [scoringError, setScoringError] = useState("");
   const [eloBand, setEloBand] = useState(null);
   const [showAbortConfirm, setShowAbortConfirm] = useState(false);
-  const [sessionElapsed, setSessionElapsed] = useState(0); // real wall-clock time since this session mounted — not a fabricated stat
   // Stops the scoring poll loop from setting state after the candidate
   // navigates away mid-scoring.
   const mountedRef = useRef(true);
@@ -65,13 +68,6 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
   useEffect(() => {
     setTimeout(() => setMounted(true), 100);
-  }, []);
-
-  // Real elapsed-session clock — ticks from the moment this room mounted.
-  useEffect(() => {
-    const start = Date.now();
-    const tick = setInterval(() => setSessionElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
-    return () => clearInterval(tick);
   }, []);
 
   // The newest handlers and state, for listeners and timers that are set up
@@ -160,10 +156,11 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     if (isRecording) stopRecording();
 
     setLoading(true);
+    setScored(false);
     setScoringError("");
     clearInterval(timerRef.current);
     try {
-      const startRes = await api.post(
+      const startRes = await postOnce(
         `/answer/submit`,
         {
           session_id: sessionData.session_id,
@@ -227,6 +224,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           setNextScenario(res.data.next_scenario || "");
           setNextConstraints(res.data.next_constraints || []);
           setNextAsk(res.data.next_ask || "");
+          setNextCode(res.data.next_code || null);
+          setNextFollowsUp(res.data.next_follows_up === true);
           setCurrentAnswerId(res.data.answer_id);
           setFeedbackRating(null);
           setPhase("results");
@@ -244,6 +243,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           return;
         }
 
+        setScored(res.data.stage === "scored");
         if (Date.now() < deadline) {
           setTimeout(poll, nextDelay);
         } else {
@@ -279,6 +279,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     setScenario(nextScenario);
     setConstraints(nextConstraints);
     setAsk(nextAsk);
+    setCode(nextCode);
     setAnswer("");
     setScores(null);
     setGaps([]);
@@ -337,7 +338,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
       <InterviewHeader
         company={company} companyMeta={companyMeta} role={sessionData?.role} personaMeta={personaMeta} phase={phase}
-        timeLeft={timeLeft} questionNum={questionNum} sessionElapsed={sessionElapsed} currentElo={currentElo}
+        timeLeft={timeLeft} questionNum={questionNum}
         onEndEarly={() => setShowAbortConfirm(true)}
       />
 
@@ -356,7 +357,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
             <div className="flex min-w-0 flex-none flex-col gap-7 lg:min-h-0 lg:flex-1">
             <QuestionPane
               question={question} category={category} scenario={scenario}
-              constraints={constraints} ask={ask} personaMeta={personaMeta}
+              constraints={constraints} ask={ask} code={code} personaMeta={personaMeta}
             />
 
             <AnswerCanvas
@@ -364,15 +365,14 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               isBehavioral={isBehavioral} constraints={constraints}
               isRecording={isRecording} waveLevels={waveLevels} onStartRecording={startRecording} onStopRecording={stopRecording} micError={micError}
               scoringError={scoringError} onDismissError={() => setScoringError("")}
-              showHint={showHint} onToggleHint={() => setShowHint((v) => !v)} loading={loading} onSubmit={() => submitAnswer()}
+              showHint={showHint} onToggleHint={() => setShowHint((v) => !v)} loading={loading} scored={scored} onSubmit={() => submitAnswer()}
             />
             </div>
 
             <TelemetryPane
-              personaMeta={personaMeta} liveCoaching={liveCoaching} wsConnected={wsConnected}
-              wordCount={answer.trim() ? answer.trim().split(/\s+/).length : 0}
-              intervention={intervention} eloBand={eloBand} currentElo={currentElo}
+              liveCoaching={liveCoaching} wsConnected={wsConnected} intervention={intervention}
               showCoaching={prefs.live_coaching_telemetry !== false} coachingKnown={prefs.loaded}
+              onShowCoaching={(on) => savePreference("live_coaching_telemetry", on)}
             />
           </div>
         ) : (
@@ -381,7 +381,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               personaMeta={personaMeta} questionNum={questionNum} isLastNode={isLastNode}
               scores={scores} gaps={gaps} gapAnalysisUnavailable={gapAnalysisUnavailable} peer={peer}
               newElo={newElo} currentElo={currentElo} company={company} answer={answer} question={question} eloBand={eloBand}
-              annotations={scores?.marks}
+              annotations={scores?.marks} nextFollowsUp={nextFollowsUp}
               liveCoaching={liveCoaching} currentAnswerId={currentAnswerId} feedbackRating={feedbackRating}
               onRateFeedback={rateFeedback} onOpenStudyPlan={setStudyPlanTopic}
               onRetry={retryNode} onNext={goNextQuestion} onFinish={handleFinish}

@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, Column, Integer, String, Float, DateTime, JSON, Text, ForeignKey, false
+from sqlalchemy import (
+    Boolean, Column, Index, Integer, String, Float, DateTime, JSON, Text, ForeignKey, UniqueConstraint, false,
+)
 from sqlalchemy.orm import declarative_base, relationship
 from timeutil import utcnow
 
@@ -39,6 +41,9 @@ class InterviewSession(Base):
     role = Column(String)
     persona = Column(String, nullable=True)  # "standard" | "hostile" | "socratic" | "exhausted" — set once at session start
     difficulty_level = Column(Integer, default=5)
+    # An interview on the candidate's own code: which repository, at which
+    # commit, and the pieces of it the questions are about (repo_reader.py).
+    repo = Column(JSON(none_as_null=True), nullable=True)
     audio_file_path = Column(String)
     elo_after = Column(Float, nullable=True)  # snapshot of user's ELO after the latest scored answer in this session — powers the Rating History chart with real data instead of always showing the current live ELO
     started_at = Column(DateTime, default=utcnow)
@@ -97,12 +102,19 @@ class CompanyTopicWeight(Base):
 
 class ScoringJob(Base):
     __tablename__ = "scoring_jobs"
+    __table_args__ = (Index("ix_scoring_jobs_status_created_at", "status", "created_at"),)
 
     id = Column(Integer, primary_key=True)
     session_id = Column(Integer, ForeignKey("sessions.id", ondelete="CASCADE"))
     status = Column(String, default="processing")  # processing | done | failed
     result = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=utcnow)
+    # The queue's part (scoring_queue.py). payload holds the submitted answer
+    # and is emptied when the job ends.
+    payload = Column(JSON(none_as_null=True), nullable=True)
+    attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    claim = Column(String(32), nullable=True)
+    lease_until = Column(DateTime, nullable=True)
 
 
 # ADD THESE THREE CLASSES to backend/models.py
@@ -210,3 +222,40 @@ class RevokedToken(Base):
 
     jti = Column(String(64), primary_key=True)
     expires_at = Column(DateTime, nullable=False, index=True)
+
+
+class IdempotencyKey(Base):
+    """One retry-safe request (api/idempotency.py): who sent which key, a hash
+    of what they asked for, and the answer to give a retry. Kept for a day."""
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_idempotency_keys_user_id_key"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    key = Column(String(128), nullable=False)
+    fingerprint = Column(String(64), nullable=False)
+    claim = Column(String(32), nullable=False)  # which request is doing the work
+    claimed_at = Column(DateTime, nullable=False)
+    finished = Column(Boolean, nullable=False, default=False, server_default=false())
+    response = Column(JSON, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)
+
+
+class AICall(Base):
+    """One finished AI call (ai_calls.py). Never the prompt, the reply or the user."""
+    __tablename__ = "ai_calls"
+
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)
+    feature = Column(String(64), nullable=False)  # the purpose: "scoring", "coding_hint", ...
+    model = Column(String(64), nullable=False)
+    outcome = Column(String(32), nullable=False)  # "ok", or why not (llm/core.py _outcome)
+    error_type = Column(String(64), nullable=True)
+    attempts = Column(Integer, nullable=False)
+    latency_ms = Column(Integer, nullable=False)
+    input_tokens = Column(Integer, nullable=False)
+    output_tokens = Column(Integer, nullable=False)
+    cache_creation_input_tokens = Column(Integer, nullable=False)
+    cache_read_input_tokens = Column(Integer, nullable=False)
+    cost_micro_usd = Column(Integer, nullable=False)
+    request_id = Column(String(64), nullable=True)

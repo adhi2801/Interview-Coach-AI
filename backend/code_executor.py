@@ -13,19 +13,35 @@ import base64
 from dataclasses import dataclass
 from dotenv import load_dotenv
 
+import circuit_breaker
+
 load_dotenv()
 
 JUDGE0_URL = "https://judge0-ce.p.rapidapi.com/submissions"
 JUDGE0_API_KEY = os.getenv("JUDGE0_API_KEY")
 
+# Judge0 CE's ids, from https://ce.judge0.com/languages/all on 2026-12-25. The
+# editor names these versions (frontend/src/pages/coding/constants.js), and its
+# browser Python is 3.14 too, so Run and Submit agree.
 LANGUAGE_IDS = {
-    "python": 71,
-    "javascript": 63,
-    "java": 62,
-    "cpp": 54,
-    "c": 50,
-    "go": 60,
+    "python": 113,      # 3.14.0
+    "javascript": 102,  # Node.js 22.08.0
+    "java": 91,         # JDK 17.0.6
+    "cpp": 105,         # GCC 14.1.0
+    "c": 103,           # GCC 14.1.0
+    "go": 107,          # 1.23.5
 }
+COMPILER_OPTIONS = {"cpp": "-std=c++20 -O2"}  # GCC 14 alone would mean C++17
+
+
+def _submission(code: str, language: str, stdin: str) -> dict:
+    return {
+        "source_code": base64.b64encode(code.encode()).decode(),
+        "language_id": LANGUAGE_IDS[language],
+        "stdin": base64.b64encode(stdin.encode()).decode(),
+        "cpu_time_limit": EXECUTION_TIMEOUT_SECONDS,
+        **({"compiler_options": COMPILER_OPTIONS[language]} if language in COMPILER_OPTIONS else {}),
+    }
 
 EXECUTION_TIMEOUT_SECONDS = 10
 MAX_RETRIES = 2
@@ -35,10 +51,18 @@ MAX_RETRIES = 2
 # timed out — a failed submission and a lost ELO for a right answer.
 POLL_BUDGET_SECONDS = 30
 
+# One HTTP request to Judge0. Submissions are queued (wait=false) and polls
+# read a status, so both answer at once when the service is healthy.
+HTTP_TIMEOUT = httpx.Timeout(10, connect=5)
+# When the batch endpoint is down the cases run one by one; no new case
+# starts after this long, so a person is never left waiting for minutes.
+FALLBACK_BUDGET_SECONDS = 60
+
 # Judge0 status ids: 1 In Queue, 2 Processing, 3 Accepted, 4 Wrong Answer,
 # 5 Time Limit Exceeded, 6 Compilation Error, 7-12 runtime errors, 13-14 internal.
 PENDING_STATUSES = (1, 2)
 TIME_LIMIT_EXCEEDED = 5
+INTERNAL_ERROR = 13
 
 
 def outputs_match(actual: str, expected: str) -> bool:
@@ -55,12 +79,28 @@ def outputs_match(actual: str, expected: str) -> bool:
 
 
 def _poll_delays():
-    """Yields sleep intervals (0.5s growing to 2s) until the budget is spent."""
-    waited, delay = 0.0, 0.5
-    while waited < POLL_BUDGET_SECONDS:
+    """Yields sleep intervals (0.5s growing to 2s) until the budget is spent,
+    counting the time slow polls take as well as the sleeps."""
+    waited, delay, started = 0.0, 0.5, time.monotonic()
+    while max(waited, time.monotonic() - started) < POLL_BUDGET_SECONDS:
         yield delay
         waited += delay
         delay = min(delay * 1.5, 2.0)
+
+
+class CodeRunnerUnavailable(Exception):
+    """The sandbox could not run the code. Says nothing about the code, so it
+    must never be graded as a wrong answer."""
+
+    user_message = circuit_breaker.code_runner.user_message
+
+
+def _is_outage(exc: Exception) -> bool:
+    """Failures of the service itself, not of one submission: no answer, 5xx,
+    or our key refused or out of quota (every other call would fail too)."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code in (401, 403, 429) or exc.response.status_code >= 500
+    return isinstance(exc, httpx.TransportError)
 
 
 @dataclass
@@ -83,12 +123,19 @@ class ExecutionResult:
 
 class CodeExecutor:
     def __init__(self):
-        self.client = httpx.Client(timeout=EXECUTION_TIMEOUT_SECONDS + 15)
+        self.client = httpx.Client(timeout=HTTP_TIMEOUT)
         self.headers = {
             "content-type": "application/json",
             "X-RapidAPI-Key": JUDGE0_API_KEY,
             "X-RapidAPI-Host": "judge0-ce.p.rapidapi.com",
         }
+
+    def _request(self, method: str, path: str, **kwargs):
+        """One Judge0 call through the circuit breaker; returns its JSON."""
+        with circuit_breaker.code_runner.guard(_is_outage):
+            res = self.client.request(method, f"{JUDGE0_URL}{path}", headers=self.headers, **kwargs)
+            res.raise_for_status()
+        return res.json()
 
     def _decode(self, data: dict, field: str) -> str:
         val = data.get(field)
@@ -100,6 +147,8 @@ class CodeExecutor:
         up as a bare fail with no reason."""
         stderr = self._decode(data, "stderr") or self._decode(data, "compile_output")
         status = data.get("status") or {}
+        if status.get("id") == INTERNAL_ERROR:
+            raise CodeRunnerUnavailable("Judge0 internal error")
         timed_out = status.get("id") == TIME_LIMIT_EXCEEDED
         if not stderr and status.get("id") not in (3, 4, None):
             stderr = status.get("description") or "Execution failed"
@@ -109,38 +158,22 @@ class CodeExecutor:
         """
         Runs code once against a single stdin input. Used for the 'Run' button —
         candidate self-checking against a sample case, no grading, nothing persisted.
-        Retries once on a transient network failure before giving up — the same
-        resilience pattern every Claude-calling engine in this codebase already has.
+        Retries once on a transient failure, then raises CodeRunnerUnavailable
+        (or CircuitOpen, if the sandbox has been failing for everyone).
         """
         if language not in LANGUAGE_IDS:
             raise ValueError(f"Unsupported language: {language}. Supported: {list(LANGUAGE_IDS.keys())}")
 
-        payload = {
-            "source_code": base64.b64encode(code.encode()).decode(),
-            "language_id": LANGUAGE_IDS[language],
-            "stdin": base64.b64encode(stdin.encode()).decode(),
-            "cpu_time_limit": EXECUTION_TIMEOUT_SECONDS,
-        }
+        payload = _submission(code, language, stdin)
 
-        last_err = None
         for attempt in range(MAX_RETRIES):
             try:
-                create_res = self.client.post(
-                    f"{JUDGE0_URL}?base64_encoded=true&wait=false",
-                    json=payload,
-                    headers=self.headers,
-                )
-                create_res.raise_for_status()
-                token = create_res.json()["token"]
+                token = self._request("POST", "?base64_encoded=true&wait=false", json=payload)["token"]
 
                 for delay in _poll_delays():
                     time.sleep(delay)
-                    result_res = self.client.get(
-                        f"{JUDGE0_URL}/{token}?base64_encoded=true&fields=stdout,stderr,status,compile_output",
-                        headers=self.headers,
-                    )
-                    result_res.raise_for_status()
-                    data = result_res.json()
+                    data = self._request(
+                        "GET", f"/{token}?base64_encoded=true&fields=stdout,stderr,status,compile_output")
                     status_id = data.get("status", {}).get("id")
                     if status_id not in PENDING_STATUSES:
                         break
@@ -154,16 +187,11 @@ class CodeExecutor:
 
                 return ExecutionResult(stdout=stdout, stderr=stderr, exit_code=exit_code, timed_out=timed_out)
 
-            except httpx.TimeoutException:
-                return ExecutionResult(stdout="", stderr="Execution timed out.", exit_code=-1, timed_out=True)
-            except (httpx.HTTPError, KeyError) as e:
-                last_err = e
-                if attempt < MAX_RETRIES - 1:
-                    time.sleep(1.0)
-                    continue
-                return ExecutionResult(stdout="", stderr=f"Sandbox error: {e}", exit_code=-1)
-
-        return ExecutionResult(stdout="", stderr=f"Sandbox error: {last_err}", exit_code=-1)
+            except (httpx.HTTPError, KeyError, ValueError) as e:  # ValueError: a reply that is not JSON
+                # A timeout has already kept the person waiting; don't double it.
+                if isinstance(e, httpx.TimeoutException) or attempt == MAX_RETRIES - 1:
+                    raise CodeRunnerUnavailable(f"{type(e).__name__}: {e}") from e
+                time.sleep(1.0)
 
     def run_test_cases(self, code: str, language: str, test_cases: list) -> list[TestCaseResult]:
         """
@@ -175,6 +203,8 @@ class CodeExecutor:
         to the original one-at-a-time approach if the batch call itself fails
         outright, so a single problem never fails entirely just because the
         batch endpoint had a bad moment — still correct, just slower that once.
+        If the sandbox cannot run the code at all, raises CodeRunnerUnavailable
+        or CircuitOpen: a case that never ran is not a failed case.
         """
         if language not in LANGUAGE_IDS:
             raise ValueError(f"Unsupported language: {language}. Supported: {list(LANGUAGE_IDS.keys())}")
@@ -182,34 +212,18 @@ class CodeExecutor:
             return []
 
         try:
-            submissions = [
-                {
-                    "source_code": base64.b64encode(code.encode()).decode(),
-                    "language_id": LANGUAGE_IDS[language],
-                    "stdin": base64.b64encode(case["input"].encode()).decode(),
-                    "cpu_time_limit": EXECUTION_TIMEOUT_SECONDS,
-                }
-                for case in test_cases
-            ]
+            submissions = [_submission(code, language, case["input"]) for case in test_cases]
 
-            create_res = self.client.post(
-                f"{JUDGE0_URL}/batch?base64_encoded=true",
-                json={"submissions": submissions},
-                headers=self.headers,
-            )
-            create_res.raise_for_status()
-            tokens = [item["token"] for item in create_res.json()]
+            created = self._request("POST", "/batch?base64_encoded=true", json={"submissions": submissions})
+            tokens = [item["token"] for item in created]
             tokens_param = ",".join(tokens)
 
             data_by_token = {}
             for delay in _poll_delays():
                 time.sleep(delay)
-                poll_res = self.client.get(
-                    f"{JUDGE0_URL}/batch?tokens={tokens_param}&base64_encoded=true&fields=token,stdout,stderr,status,compile_output",
-                    headers=self.headers,
-                )
-                poll_res.raise_for_status()
-                batch_data = poll_res.json().get("submissions", [])
+                batch_data = self._request(
+                    "GET", f"/batch?tokens={tokens_param}&base64_encoded=true&fields=token,stdout,stderr,status,compile_output",
+                ).get("submissions", [])
                 data_by_token = {item["token"]: item for item in batch_data}
 
                 still_running = any(
@@ -248,12 +262,17 @@ class CodeExecutor:
                 ))
             return results
 
-        except (httpx.HTTPError, KeyError):
+        except httpx.TimeoutException as e:
+            raise CodeRunnerUnavailable(f"batch: {type(e).__name__}") from e
+        except (httpx.HTTPError, KeyError, ValueError):
             # Batch endpoint itself failed — fall back to the original
             # one-at-a-time approach rather than failing the whole submission.
             # Slower and costs more real calls, but still correct.
             results = []
+            deadline = time.monotonic() + FALLBACK_BUDGET_SECONDS
             for case in test_cases:
+                if time.monotonic() > deadline:
+                    raise CodeRunnerUnavailable("the one-by-one fallback ran out of time") from None
                 exec_result = self.run_code(code, language, stdin=case["input"])
                 actual = exec_result.stdout.strip()
                 expected = (case.get("expected_output") or "").strip()

@@ -30,6 +30,7 @@ MARKER = "ADA-PRIVATE-7f3c"
 # public: no user data. self: acts on the caller's own account only, takes no
 # foreign id. owner: takes an id of a user-owned row; tested one by one below.
 ROUTE_POLICY = {
+    ("GET", "/admin/ai-usage"): "admin",  # ADMIN_USER_IDS only: tests/test_ai_calls.py
     ("GET", "/"): "public",
     ("GET", "/health"): "public",
     ("GET", "/companies"): "public",
@@ -52,7 +53,9 @@ ROUTE_POLICY = {
     ("POST", "/auth/refresh"): "self",
     ("POST", "/auth/change-password"): "self",
     ("POST", "/auth/logout-all"): "self",
+    ("POST", "/repo/look"): "self",  # a public repository; reads no user data
     ("POST", "/session/preview"): "self",
+    ("POST", "/landing/pushback"): "self",
     ("POST", "/session/start"): "self",
     ("POST", "/answer/submit"): "owner",
     ("GET", "/answer/status/{job_id}"): "owner",

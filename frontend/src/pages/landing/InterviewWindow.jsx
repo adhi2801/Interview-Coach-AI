@@ -66,14 +66,6 @@ export const DEMO_STEPS = [
   { title: "It pushes back", body: "Your rating moves. Score 7 or more and the next question makes the same problem harder.", range: [PH.push[0], PH.push[1]] },
 ];
 
-export function stepFor(p) {
-  let s = 0;
-  DEMO_STEPS.forEach((d, i) => {
-    if (p >= d.range[0]) s = i;
-  });
-  return s;
-}
-
 // Zero width, so it never pushes a word onto the next line.
 function Caret({ className }) {
   return <span aria-hidden="true" className="relative inline-block h-[0.9em] w-0"><span className={cn("absolute left-px top-[2px] h-full w-[2px]", className)} /></span>;
@@ -127,26 +119,22 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
     <div className={cn("relative overflow-hidden rounded-[1.25rem] border border-white/20 bg-[#1d1550] shadow-[0_50px_120px_-30px_rgb(4_0_30/0.9)]", className)}>
       {/* Window chrome */}
       <div className="flex h-11 items-center justify-between border-b border-line-1 px-4">
-        <div className="flex items-center gap-2" aria-hidden="true">
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-        </div>
-        <div className="flex items-center gap-2 text-[13.5px] text-[#cdc9ec]">
+        <span className="text-[14px] text-[#cdc9ec]">Example session</span>
+        <div className="flex items-center gap-2 text-[14px] text-[#cdc9ec]">
           <span className="text-ink-1">{scenario.company}</span>
-                    <span className="hidden sm:inline">{scenario.role}</span>
+          <span className="hidden sm:inline">{scenario.role}</span>
           <span className="rounded border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-brand">{scenario.persona}</span>
         </div>
-        <span className="text-[13px] tabular-nums text-[#cdc9ec]">Q1 / 5</span>
+        <span className="text-[14px] tabular-nums text-[#cdc9ec]">Q1 / 5</span>
       </div>
 
       {/* The interviewer asks */}
-      <div className="border-b border-line-1 px-5 py-5 md:px-7">
+      <div data-part="ask" className="border-b border-line-1 px-5 py-4 md:px-6">
         <div className="flex items-start gap-3">
           <Orb on={qT > 0 && qT < 1} />
           <div className="min-w-0">
-            <p className="text-[13.5px] text-[#cdc9ec]">Interviewer</p>
-            <p className="mt-1 text-[15px] leading-relaxed text-ink-2" style={{ opacity: 0.3 + 0.7 * seg(qT, 0, 0.25) }}>{scenario.context}</p>
+            <p className="text-[14px] text-[#cdc9ec]">Interviewer</p>
+            <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{scenario.context}</p>
             <p className="mt-2 min-h-[2.4em] font-headline text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-white md:text-[25px]">
               {scenario.ask.slice(0, askChars)}
               {qT > 0 && qT < 1 && <Caret className="bg-brand" />}
@@ -154,7 +142,7 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
             </p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {scenario.constraints.map((c) => (
-                <li key={c} className="rounded-full border border-line-1 px-2.5 py-1 text-[13px] text-[#cdc9ec]" style={{ opacity: qT >= 1 ? 1 : 0.25 }}>{c}</li>
+                <li key={c} className={cn("rounded-full border border-line-1 px-2.5 py-1 text-[14px] text-[#cdc9ec]", qT < 1 && "invisible")}>{c}</li>
               ))}
             </ul>
           </div>
@@ -163,14 +151,20 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
 
       <div className="grid grid-cols-1 md:grid-cols-12">
         {/* Your answer, then the pen */}
-        <div className="flex flex-col bg-[#f4f5fb] p-5 text-[#1b1938] md:col-span-8 md:p-7">
-          <div className="mb-3 flex items-center justify-between">
+        <div data-part="answer" className="flex flex-col bg-[#f4f5fb] p-5 text-[#1b1938] md:col-span-8 md:px-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
             <p className="text-[14px] text-[#55537a]">Your answer{words ? `, ${words} words` : ""}</p>
-            <span className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px]", listening ? "border-[#5a3fd6]/50 bg-[#5a3fd6]/10 text-[#4a2fc4]" : "border-[#1b1938]/20 text-[#55537a]")}>
+            {/* Voice level: CSS transform animation (compositor only) */}
+            <span className={cn("ml-auto hidden h-6 items-center gap-[3px] transition-opacity sm:flex duration-300", listening ? "opacity-100" : "opacity-0")} aria-hidden="true">
+              {Array.from({ length: 16 }).map((_, i) => (
+                <span key={i} className="voice-bar w-[3px] rounded-full bg-[#5a3fd6]/80" style={{ animationDelay: `${(i * 97) % 900}ms`, animationPlayState: listening ? "running" : "paused" }} />
+              ))}
+            </span>
+            <span className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[14px]", listening ? "border-[#5a3fd6]/50 bg-[#5a3fd6]/10 text-[#4a2fc4]" : "border-[#1b1938]/20 text-[#55537a]")}>
               <Mic size={11} aria-hidden="true" /> {listening ? "Recording" : transcribing ? "Transcribing" : aT >= 1 ? "Submitted" : "Your turn next"}
             </span>
           </div>
-          <p className="answer-text relative !text-[18px] !leading-[1.7]">
+          <p className="answer-text relative !text-[18px] !leading-[1.6]">
             {answerParts}
             {aT === 0 && <span className="absolute left-0 top-0 text-[#55537a]">Waiting for the question…</span>}
           </p>
@@ -181,35 +175,29 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
               </p>
             ))}
           </div>
-          {/* Voice level: CSS transform animation (compositor only) */}
-          <div className={cn("mt-4 flex h-6 items-center gap-[3px] transition-opacity duration-500", listening ? "opacity-100" : "opacity-15")} aria-hidden="true">
-            {Array.from({ length: 40 }).map((_, i) => (
-              <span key={i} className="voice-bar w-[3px] rounded-full bg-[#5a3fd6]/80" style={{ animationDelay: `${(i * 97) % 900}ms`, animationPlayState: listening ? "running" : "paused" }} />
-            ))}
-          </div>
         </div>
 
         {/* Coaching while you speak, then the scores */}
-        <div className="grid p-5 md:col-span-4 md:p-6">
+        <div data-part="scores" className="grid p-5 md:col-span-4">
             <div className={cn("col-start-1 row-start-1", sT > 0 && "invisible")}>
-              <p className="mb-3 text-[13.5px] text-[#cdc9ec]">Live coaching</p>
+              <p className="mb-3 text-[14px] text-[#cdc9ec]">Live coaching</p>
               <div className="grid grid-cols-3 gap-2 md:grid-cols-1">
                 {[["Pace", wpm ? `${wpm}` : "--", "wpm"], ["Fillers", `${fillers}`, ""], ["Words", aT >= 1 ? `${words}` : "--", ""]].map(([k, v, unit]) => (
                   <div key={k} className="rounded-card border border-line-1 bg-white/[0.07] px-3 py-2">
-                    <p className="text-[13px] text-[#cdc9ec]">{k}</p>
-                    <p className="text-lg font-semibold tabular-nums text-ink-1">{v}<span className="ml-1 text-[13px] font-normal text-[#cdc9ec]">{unit}</span></p>
+                    <p className="text-[14px] text-[#cdc9ec]">{k}</p>
+                    <p className="text-lg font-semibold tabular-nums text-ink-1">{v}<span className="ml-1 text-[14px] font-normal text-[#cdc9ec]">{unit}</span></p>
                   </div>
                 ))}
               </div>
             </div>
             <div className={cn("col-start-1 row-start-1", sT === 0 && "invisible")}>
-              <p className="mb-3 text-[13.5px] text-[#cdc9ec]">Five scores</p>
-              <ul className="space-y-2.5">
+              <p className="mb-3 text-[14px] text-[#cdc9ec]">Five scores</p>
+              <ul className="space-y-2">
                 {scenario.scores.map(([label, value], i) => {
                   const t = clamp01(sT * 1.35 - i * 0.08);
                   return (
                     <li key={label}>
-                      <div className="flex justify-between text-[13px]">
+                      <div className="flex justify-between text-[14px]">
                         <span className="text-[#cdc9ec]">{label}</span>
                         <span className="tabular-nums text-ink-1">{(value * t).toFixed(1)}</span>
                       </div>
@@ -220,36 +208,38 @@ export default function InterviewWindow({ p, className, scenario = SCENARIO }) {
                   );
                 })}
               </ul>
-              <p className="mt-4 text-[13.5px] text-[#cdc9ec]">Study first</p>
+              <p className="mt-3 text-[14px] text-[#cdc9ec]">Study first</p>
               <p className="mt-0.5 text-[15px] font-medium text-white">{scenario.study.join(", then ").toLowerCase()}</p>
             </div>
         </div>
       </div>
 
       {/* The interviewer pushes back */}
-      <div className="grid grid-cols-1 border-t border-line-1 md:grid-cols-12" style={{ opacity: 0.25 + 0.75 * clamp01(sT * 2) }}>
-        <div className="flex items-center gap-4 border-b border-line-1 px-5 py-4 md:col-span-4 md:border-b-0 md:border-r md:px-7">
+      <div data-part="push" className="relative border-t border-line-1">
+        {sT === 0 && <p className="absolute inset-0 grid place-items-center px-5 text-center text-[15px] text-[#cdc9ec]">Your overall score and the follow-up come here.</p>}
+        <div className={cn("grid grid-cols-1 md:grid-cols-12", sT === 0 && "invisible")}>
+        <div className="flex items-center gap-4 border-b border-line-1 px-5 py-3 md:col-span-4 md:border-b-0 md:border-r md:px-6">
           <div>
-            <p className="text-[13.5px] text-[#cdc9ec]">Overall</p>
+            <p className="text-[14px] text-[#cdc9ec]">Overall</p>
             <p className="font-headline font-extrabold text-[38px] leading-none tabular-nums text-ink-1">{(overall * clamp01(sT * 1.2)).toFixed(1)}</p>
           </div>
           <div className="ml-auto text-right">
-            <p className="text-[13.5px] text-[#cdc9ec]">Rating</p>
+            <p className="text-[14px] text-[#cdc9ec]">Rating</p>
             <p className="flex items-center justify-end gap-1.5 text-2xl font-semibold tabular-nums text-ink-1">
               {elo}
               {pT > 0 && <span className="flex items-center text-sm text-good"><TrendingUp size={14} aria-hidden="true" />+{elo - scenario.eloBefore}</span>}
             </p>
           </div>
         </div>
-        <div className="flex items-start gap-3 px-5 py-4 md:col-span-8" style={{ opacity: 0.2 + 0.8 * pT }}>
+        <div className={cn("flex items-start gap-3 px-5 py-3 md:col-span-8", pT === 0 && "invisible")}>
           <Orb on={pT > 0 && pT < 1} />
           <div>
             <p className="text-[14px] text-[#ffb3a1]">Follow-up, because you scored 7 or more</p>
             <p className="mt-1 font-headline font-semibold text-[18px] leading-snug text-ink-1">{scenario.followUp}</p>
           </div>
         </div>
+        </div>
       </div>
-      <p className="border-t border-line-1 px-5 py-2 text-right text-[13px] text-[#cdc9ec]">Example session</p>
     </div>
   );
 }

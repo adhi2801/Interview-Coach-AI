@@ -1,8 +1,9 @@
-import llm
-from llm import make_client
+from llm import fence, make_client
 from dotenv import load_dotenv
 from rag.vector_store import QuestionVectorStore
-from database import SessionLocal
+from database import db_session
+from engines import question_plan
+from engines.question_writer import QuestionWriter
 from models import Topic, TopicPrerequisite
 
 load_dotenv()
@@ -55,222 +56,79 @@ ROLE_ELO_BANDS = {
 }
 
 
+def difficulty_for(elo: float) -> int:
+    return min(10, max(1, int((elo - 800) / 100)))
+
+
+COMPANY_STYLES = {
+    "google": "They leave something important unsaid, so the candidate has to ask or assume, and they care about edge cases.",
+    "amazon": "They care about owning the outcome, frugality and acting before every fact is in. A budget or a deadline matters.",
+    "meta": "They care about moving fast and deciding from data. The first version ships soon and is measured.",
+    "microsoft": "Several teams are involved, and they care about how the candidate works with them and improves in steps.",
+    "apple": "They care about the person using it: quality, privacy and speed they can feel.",
+    "netflix": "The candidate makes the call alone with incomplete information, and owns what follows.",
+    "startup": "There are few engineers and little time, so something has to be left out, and they ask what and why.",
+}
+
+
 class AdaptiveDifficultyEngine:
     def __init__(self):
         self.client = make_client()
         self.vector_store = QuestionVectorStore()
+        self.writer = QuestionWriter(lambda: self.client, lambda texts: self.vector_store.embedder.encode(texts))
 
-    def _generate(self, feature: str, *required_keys: str, **request) -> dict:
-        # The JSON shape is asked for in each prompt, not enforced; a reply
-        # that is not a JSON object (with any key read unguarded below) is
-        # rejected and asked for once more.
-        return llm.complete_json(self.client, feature=feature, validate=llm.require_keys(*required_keys), **request)
+    @staticmethod
+    def _style(company: str, persona: str) -> str:
+        style = COMPANY_STYLES.get(company.lower(), "")
+        return f"{style} {PERSONA_INSTRUCTIONS.get(persona, '')}".strip()
 
     def select_question(self, elo: float, company: str, role: str, failed_topic: str = None,
-                         persona: str = "standard") -> dict:
-        """
-        Returns: {"question": str, "category": str, "sub_category": str, "difficulty": int}
-        """
-        difficulty = min(10, max(1, int((elo - 800) / 100)))
-
-        if failed_topic:
-            return self._generate_prerequisite_question(failed_topic, company, role, persona)
-
-        search_query = f"{role} real-world scenario {company} interview difficulty {difficulty}"
-        candidates = self.vector_store.search(
-            query=search_query,
-            difficulty_min=max(1, difficulty - 1),
-            difficulty_max=min(10, difficulty + 1),
-            company=company,
-            n_results=5
-        )
-
-        base = candidates[0] if candidates else None
-        base_question = base["text"] if base else None
-
-        # Real metadata from your seeded 60-question bank beats an LLM guess every time.
-        # seed_questions.py stores "topics": [...] per question — use it if the vector
-        # store surfaces it back.
-        seeded_topics = base.get("topics") if base else None
-
-        return self._mutate_with_company_dna(base_question, company, role, difficulty, seeded_topics, persona)
+                        persona: str = "standard", asked: list[dict] | None = None) -> dict:
+        """A new question at this person's level, on the skill they have met
+        least; or, after a weak answer, on what that answer was missing.
+        `asked` is every question they had before, oldest first."""
+        difficulty = difficulty_for(elo)
+        asked = asked or []
+        if not failed_topic:
+            plan = question_plan.choose(role, difficulty, asked)
+            return self.writer.write(plan, feature="question_generate", company=company, role=role,
+                                     style=self._style(company, persona), asked=asked)
+        target, category = self._foundation_of(failed_topic)
+        # One step easier: this is to rebuild the footing, not to test it again.
+        plan = question_plan.choose(role, max(1, difficulty - 1), asked, skill=category)
+        return self.writer.write(
+            plan, feature="question_prerequisite", company=company, role=role, style=self._style(company, persona), asked=asked,
+            about=f"Their last answer showed a gap in {failed_topic.replace('_', ' ')}, so make them use {target}, without naming it.")
 
     def select_followup_question(self, previous_question: str, previous_answer: str, elo: float,
-                                  company: str, role: str, previous_category: str = None,
-                                  persona: str = "standard") -> dict:
-        """
-        Hostile follow-up on the SAME question track. Inherits the parent question's
-        category rather than reclassifying, since it's testing the same underlying skill.
-        """
-        difficulty = min(10, max(1, int((elo - 800) / 100)))
+                                 company: str, role: str, previous_category: str = None,
+                                 persona: str = "standard", asked: list[dict] | None = None) -> dict:
+        """A harder question on what the candidate has just said."""
+        difficulty = min(10, difficulty_for(elo) + 1)
+        asked = [q for q in asked or [] if q.get("question") != previous_question]  # staying on it is the point
+        skill = previous_category if previous_category in VALID_CATEGORIES else "system_design"
+        plan = question_plan.choose(role, difficulty, asked, skill=skill)
+        material = "\n\n".join([
+            fence("question", previous_question, also_neutralize=("candidate_answer", "earlier_question")),
+            fence("candidate_answer", previous_answer, also_neutralize=("question", "earlier_question")),
+            "This is a follow-up in the same situation. Pick the decision in their answer that carries the most weight, and change "
+            "one fact so that it no longer holds or costs something. The scenario says what they chose and what has changed."])
+        question = self.writer.write(plan, feature="question_followup", company=company, role=role,
+                                     style=self._style(company, persona), asked=asked, material=material)
+        return {**question, "follow_up": True}
 
-        if difficulty >= 7:
-            constraint_type = "scale"
-        elif difficulty >= 5:
-            constraint_type = "tradeoff"
-        else:
-            constraint_type = "clarify"
-
-        CONSTRAINT_PROMPTS = {
-            "clarify": f"Add a constraint that pushes the candidate to be more precise and rigorous — appropriate to a {role}'s actual domain (e.g. algorithmic complexity for engineering roles, statistical rigor or evaluation methodology for ML roles, measurable business impact for behavioral/communication scenarios). Do not force a complexity-analysis framing onto a role or scenario where it doesn't naturally fit.",
-            "tradeoff": f"Add a realistic operational constraint relevant to a {role} (e.g. a latency budget for engineering roles, a model accuracy/fairness tradeoff for ML roles, a stakeholder buy-in constraint for communication scenarios). How does their approach change?",
-            "scale": f"Add a hostile constraint that scales up the hardest real-world pressure a {role} would face in this exact scenario — not a generic 'more data, more servers' constraint unless that's genuinely what a {role} would encounter. How does their approach change?"
-        }
-
-        persona_instruction = PERSONA_INSTRUCTIONS.get(persona, "")
-
-        parsed = self._generate(
-            "question_followup",
-            max_tokens=400,
-            system=f"""You are a senior {company} interviewer hiring for a {role} position. The candidate just answered a question.
-            Your job is to push back with a harder follow-up constraint that stays relevant to what a {role} actually works on.
-            {CONSTRAINT_PROMPTS[constraint_type]}
-            {persona_instruction}
-
-            Return ONLY valid JSON, no markdown, no preamble, exactly this shape:
-            {{"scenario": "<1 sentence setting up the new pressure>", "constraints": ["<constraint>"], "ask": "<the follow-up question itself>", "sub_category": "<2-4 word specific topic>"}}""",
-            messages=[{
-                "role": "user",
-                "content": f"Original question: {previous_question}\nCandidate's answer: {previous_answer}\nGenerate the hostile follow-up."
-            }]
-        )
-
-        return {
-            "scenario": parsed.get("scenario", ""),
-            "constraints": parsed.get("constraints", []),
-            "ask": parsed.get("ask", ""),
-            "question": f"{parsed.get('scenario','')} {parsed.get('ask','')}".strip(),
-            "category": previous_category if previous_category in VALID_CATEGORIES else "system_design",
-            "sub_category": parsed.get("sub_category", constraint_type),
-            "difficulty": difficulty
-        }
-
-    def _generate_prerequisite_question(self, failed_topic: str, company: str, role: str,
-                                         persona: str = "standard") -> dict:
-        db = SessionLocal()
-        try:
-            topic_key = failed_topic.lower().replace(" ", "_")
-            topic = db.query(Topic).filter(Topic.name == topic_key).first()
-            prereq_name = None
-            prereq_category = None
-
-            if topic:
-                link = db.query(TopicPrerequisite).filter(
-                    TopicPrerequisite.topic_id == topic.id
-                ).first()
-                if link:
-                    prereq = db.query(Topic).filter(Topic.id == link.prerequisite_id).first()
-                    if prereq:
-                        prereq_name = prereq.name.replace("_", " ")
-                        prereq_category = prereq.category
-        finally:
-            db.close()
-
-        target = prereq_name if prereq_name else failed_topic
-        persona_instruction = PERSONA_INSTRUCTIONS.get(persona, "")
-
-        parsed = self._generate(
-            "question_prerequisite", "question",
-            max_tokens=400,
-            system=f"""You are a {company} interviewer. The candidate just failed a question on {failed_topic}.
-            Generate a real-world scenario question that tests their foundational understanding of {target}.
-            Use a concrete, realistic scenario — not a definition question.
-            {persona_instruction}
-
-            Return ONLY valid JSON, no markdown, no preamble, exactly this shape:
-            {{"question": "<question text>", "sub_category": "<2-4 word specific topic>"}}""",
-            messages=[{
-                "role": "user",
-                "content": f"Generate a prerequisite scenario question about {target} for a {role} candidate."
-            }]
-        )
-
-        # Trust the Topic table's own category column over an LLM guess when we have it.
-        category = prereq_category if prereq_category else self._classify_topic_name(target)
-
-        return {
-            "question": parsed["question"],
-            "category": category,
-            "sub_category": parsed.get("sub_category", target),
-            "difficulty": None  # prerequisite questions are intentionally not difficulty-scored
-        }
-
-    def _mutate_with_company_dna(self, base_question: str, company: str, role: str,
-                                  difficulty: int, seeded_topics: list = None,
-                                  persona: str = "standard") -> dict:
-        COMPANY_MUTATIONS = {
-            "google": "Frame this as an open-ended problem. The candidate must ask clarifying questions and think about edge cases at massive scale.",
-            "amazon": "Add a constraint tied to Amazon Leadership Principles — specifically Frugality or Bias for Action. Include a deadline or budget pressure.",
-            "meta": "Add a constraint: the system must handle 100,000 requests per second by Friday. Emphasize speed of execution and data-driven decisions.",
-            "microsoft": "Frame this collaboratively — the candidate is working with a cross-functional team. Emphasize growth mindset and iterative improvement.",
-            "apple": "Add a constraint around quality and user experience. The solution must be elegant, private, and performant.",
-            "netflix": "Add a constraint emphasizing autonomy — the candidate must make a hard call with incomplete information and own the outcome.",
-            "startup": "Add time and resource pressure — limited engineers, tight deadline, must decide what to cut and why.",
-        }
-        mutation = COMPANY_MUTATIONS.get(company.lower(), "Make this a real-world scenario with concrete constraints.")
-        persona_instruction = PERSONA_INSTRUCTIONS.get(persona, "")
-
-        DIFFICULTY_SCOPE = (
-            "Keep the scope tightly bounded to a single, well-defined component with modest scale — appropriate for an early-career engineer."
-            if difficulty <= 3 else
-            "Moderate scope with some ambiguity — the candidate should need to make a few reasonable assumptions and consider one or two trade-offs."
-            if difficulty <= 6 else
-            "Broad, ambiguous scope with significant scale, cross-system trade-offs, and organizational complexity — appropriate for a senior or staff-level candidate."
-        )
-
-        json_instruction = f"""Return ONLY valid JSON, no markdown, no preamble, exactly this shape:
-        {{"scenario": "<2 sentences setting the scene>", "constraints": ["<constraint 1>", "<constraint 2>", "<constraint 3>"], "ask": "<one bolded-style sentence stating exactly what is expected>", "category": "<one of: {', '.join(VALID_CATEGORIES)}>", "sub_category": "<2-4 word specific topic>"}}
-
-        Category selection rule — classify by what skill is actually being evaluated, not the surface narrative:
-        - "behavioral" is ONLY for team conflict, interpersonal judgment, or leadership decisions between people.
-        - "communication" is for explaining technical concepts to a non-technical audience, writing docs, or presenting data/results — even if there's no conflict involved.
-        - If the ask is really about root-causing, architecture, testing strategy, or system design — even wrapped in an incident story — use a technical category instead (system_design, concurrency, oop, algorithms, etc.), NOT "behavioral".
-        - Do not default to "behavioral" just because the scenario mentions a bug, incident, or stakeholders. Pick the category that matches what the candidate is actually being asked to demonstrate."""
-
-        if not base_question:
-            prompt = f"Generate a difficulty {difficulty}/10 real-world scenario interview question for a {role} targeting {company}. {mutation} {DIFFICULTY_SCOPE}\n\n{json_instruction}"
-            messages = [{"role": "user", "content": prompt}]
-        else:
-            messages = [{"role": "user", "content":
-                f"Base question: {base_question}\n\nMutation instruction: {mutation}\n\n{DIFFICULTY_SCOPE}\n\nRewrite this as a scenario-based question specifically tailored for a {role} candidate — the scenario, constraints, and ask should reflect problems a {role} would realistically face in that role, not a generic backend/systems question.\n\n{json_instruction}"}]
-
-        parsed = self._generate(
-            "question_generate",
-            max_tokens=500,
-            system=f"You are a {company} interviewer hiring for a {role} position. Generate or mutate interview questions into scenario-based, trade-off testing questions that are realistic and specific to what a {role} actually works on. No markdown, no asterisks. {persona_instruction}",
-            messages=messages
-        )
-
-        # Prefer Claude's fresh classification of the FINAL mutated scenario over
-        # a stale seed tag — the seed question may have been rewritten so heavily
-        # (different role, different framing) that its original topic tag no longer
-        # describes what's actually being asked.
-        claude_category = parsed.get("category", "")
-        if claude_category in VALID_CATEGORIES:
-            category = claude_category
-        elif seeded_topics:
-            category = self._pick_primary_category(seeded_topics)
-        else:
-            category = "system_design"
-
-        return {
-            "scenario": parsed.get("scenario", ""),
-            "constraints": parsed.get("constraints", []),
-            "ask": parsed.get("ask", ""),
-            "question": f"{parsed.get('scenario','')} {parsed.get('ask','')}".strip(),
-            "category": category,
-            "sub_category": parsed.get("sub_category", ", ".join(seeded_topics) if seeded_topics else ""),
-            "difficulty": difficulty
-        }
-
-    def _pick_primary_category(self, topics: list) -> str:
-        for t in topics:
-            if t in VALID_CATEGORIES:
-                return t
-        return topics[0] if topics else "system_design"
+    def _foundation_of(self, failed_topic: str) -> tuple[str, str]:
+        """What to go back to when this topic went wrong, and its category."""
+        with db_session() as db:
+            topic = db.query(Topic).filter(Topic.name == failed_topic.lower().replace(" ", "_")).first()
+            link = topic and db.query(TopicPrerequisite).filter(TopicPrerequisite.topic_id == topic.id).first()
+            found = (link and db.query(Topic).filter(Topic.id == link.prerequisite_id).first()) or topic
+            name = found.name.replace("_", " ") if found else failed_topic
+            category = found.category if found else None
+        return name, category if category in VALID_CATEGORIES else self._classify_topic_name(name)
 
     def _classify_topic_name(self, topic_name: str) -> str:
-        name = topic_name.lower()
+        name = topic_name.lower().replace(" ", "_")
         for cat in VALID_CATEGORIES:
             if cat in name:
                 return cat

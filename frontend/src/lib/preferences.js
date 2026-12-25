@@ -7,7 +7,7 @@ import api, { hasSession, loadSavedUser } from "./api";
 import { readSetting, writeSetting } from "./storage";
 
 export const PREFERENCE_DEFAULTS = {
-  live_coaching_telemetry: true, // show live confidence/pace/filler meters while answering
+  live_coaching_telemetry: true, // show filler words and pace while answering
   high_contrast_editor: false,   // Monaco's high-contrast theme in the coding room
 };
 
@@ -35,6 +35,12 @@ export function loadPreferences() {
 
 export function updatePreferenceCache(key, value) {
   publish({ ...(cache || PREFERENCE_DEFAULTS), [key]: value });
+}
+
+// Applies at once, then saves. If saving fails it still holds for this visit.
+export function savePreference(key, value) {
+  updatePreferenceCache(key, value);
+  api.patch("/user/preferences", { key, value }).catch(() => { /* asked again next visit */ });
 }
 
 // `loaded` is false until this account's saved preferences are known, so a page

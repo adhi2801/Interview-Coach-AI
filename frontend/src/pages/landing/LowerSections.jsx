@@ -7,13 +7,13 @@
 //                small live preview of that stage of the product
 //   Graph      — topics get "diagnosed" one by one as you scroll; press one
 //                and the real graph lists what to study before it
-//   Stack      — the real architecture as a diagram whose wires draw with
-//                scroll, with requests travelling along them
+//   Stack      — the real architecture as a diagram; the visitor sends a
+//                request through and sees the path it takes
 //   BuildLog   — an incident log with a progress rail
 //   Prompts    — sample questions drifting with scroll velocity
 //   FinalCta / Footer — a closing headline and a wordmark that fills in
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import DotField from "../../components/fx/DotField";
@@ -40,6 +40,7 @@ function useSectionProgress(ref, offset) {
 /* ================================================================ How */
 
 const ALL_NODES = KNOWLEDGE_CATEGORIES.flatMap((c) => c.nodes);
+const ORDER = new Map(ALL_NODES.map((n, i) => [n.name, i]));
 
 function chipClass(status, done) {
   if (!done) return "border-white/15 text-[#a49fd0]";
@@ -63,24 +64,30 @@ export function Graph() {
   }, [done]);
   const [topic, setTopic] = useState("Distributed Systems");
   const path = useMemo(() => studyPath(topic), [topic]);
+  // 93 buttons at once is a wall, so only the subjects on a path opened so
+  // far are shown until the visitor asks for the rest.
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(() => new Set(studyPath("Distributed Systems")));
+  const pick = (name) => { setTopic(name); setOpen((o) => new Set([...o, ...studyPath(name)])); };
+  const shown = KNOWLEDGE_CATEGORIES.filter((c) => all || c.nodes.some((n) => open.has(n.name)));
   // One tab stop for the whole map; the arrow keys walk it.
   const walk = (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const all = [...chipsRef.current.querySelectorAll("button")];
-    const next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+    const chips = [...chipsRef.current.querySelectorAll("button[data-topic]")];
+    if (!chips.includes(e.target)) return;
+    const next = chips[(chips.indexOf(e.target) + step + chips.length) % chips.length];
     next.focus();
-    setTopic(next.dataset.topic);
+    pick(next.dataset.topic);
   };
 
-  let idx = 0;
   return (
     <Band id="graph">
       <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="px-5 pb-10 pt-20 sm:px-8 lg:sticky lg:top-16 lg:py-14 xl:pl-12">
-            <SplitReveal by="lines" className="text-balance font-headline text-[42px] font-extrabold leading-[0.96] tracking-[-0.04em] sm:text-[60px] xl:text-[68px]">
+            <SplitReveal by="lines" className="text-balance font-headline text-[42px] font-extrabold leading-[0.96] tracking-[-0.04em] sm:text-[60px] lg:text-[clamp(44px,min(4vw,7.8vh),64px)]">
               {TOTAL_KG_NODES} topics. Every prerequisite.
             </SplitReveal>
             <p className="mt-5 max-w-[44ch] text-[18px] leading-relaxed text-[#e3dffb]">
@@ -118,16 +125,16 @@ export function Graph() {
             <span className="flex items-center gap-1.5 text-[#ffe14d]"><span className="h-1.5 w-1.5 bg-[#ffe14d]" />{tally.gap} gaps</span>
             <span className="tabular-nums text-[#cdc9ec]">{done}/{TOTAL_KG_NODES}</span>
           </div>
-          {KNOWLEDGE_CATEGORIES.map((cat) => (
+          {shown.map((cat) => (
             <div key={cat.title}>
               <p className="mb-3 font-headline text-[19px] font-bold text-white">
                 {cat.title} <span className="font-medium text-[#cdc9ec]">{cat.nodes.length}</span>
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {cat.nodes.map((n) => {
-                  const d = idx++ < done;
+                  const d = ORDER.get(n.name) < done;
                   return (
-                    <button key={n.name} type="button" data-topic={n.name} tabIndex={n.name === topic ? 0 : -1} aria-pressed={n.name === topic} onClick={() => setTopic(n.name)}
+                    <button key={n.name} type="button" data-topic={n.name} tabIndex={n.name === topic ? 0 : -1} aria-pressed={n.name === topic} onClick={() => pick(n.name)}
                       className={cn("rounded-md border px-2.5 py-1.5 text-[15px] transition-[color,background-color,border-color,box-shadow] duration-300 hover:border-white", chipClass(n.status, d),
                         n.name === topic ? "ring-2 ring-white ring-offset-2 ring-offset-[#1a1344]" : path.includes(n.name) && "!border-white !bg-[#f4f5fb] !font-semibold !text-[#1b1938]")}>
                       {n.name}
@@ -137,6 +144,11 @@ export function Graph() {
               </div>
             </div>
           ))}
+          {!all && (
+            <button type="button" onClick={() => setAll(true)} className={cn("min-h-12 justify-self-start rounded-full border border-white/35 px-6 text-[16px] font-semibold text-white transition-colors hover:border-white hover:bg-white/10 sm:col-span-2", FOCUS)}>
+              Show all {TOTAL_KG_NODES} topics
+            </button>
+          )}
         </div>
       </div>
     </Band>
@@ -149,19 +161,46 @@ export function Graph() {
 const NODES = {
   web: { label: "Browser", sub: "React 19 · Vite", wide: [30, 170], tall: [110, 20] },
   api: { label: "FastAPI", sub: "sessions · scoring", wide: [390, 170], tall: [110, 250] },
-  claude: { label: "Claude", sub: "questions · grading", wide: [780, 30], tall: [5, 500] },
-  pg: { label: "PostgreSQL", sub: "RAG · graph · history", wide: [780, 170], tall: [125, 500] },
+  claude: { label: "AI models", sub: "questions · grading", wide: [780, 30], tall: [5, 500] },
+  pg: { label: "PostgreSQL", sub: "answers · graph · history", wide: [780, 170], tall: [125, 500] },
   judge: { label: "Judge0", sub: "sandboxed runs", wide: [780, 310], tall: [245, 500] },
 };
 const NW = { wide: [190, 80], tall: [140, 76] };
 const NW_SMALL = [110, 76];
 const EDGES = [
-  { from: "web", to: "api", label: "HTTPS · JSON", lane: -16, dur: 2.2 },
-  { from: "web", to: "api", label: "WebSocket · voice", lane: 16, dur: 1.6, back: true },
-  { from: "api", to: "claude", dur: 2.6 },
-  { from: "api", to: "pg", dur: 1.9 },
-  { from: "api", to: "judge", dur: 2.4 },
+  { from: "web", to: "api", label: "HTTPS · JSON", lane: -16 },
+  { from: "web", to: "api", label: "WebSocket · voice", lane: 16 },
+  { from: "api", to: "claude" },
+  { from: "api", to: "pg" },
+  { from: "api", to: "judge" },
 ];
+// What the visitor can send through the diagram: the edges it crosses, in
+// order, and back where the reply returns.
+const TRIPS = [
+  { name: "Submit an answer", legs: [[0], [2], [2, "back"], [3], [0, "back"]], says: "FastAPI sends the answer to the AI grader to be scored, saves the result in PostgreSQL, and the browser picks it up." },
+  { name: "Run code", legs: [[0], [4], [4, "back"], [0, "back"]], says: "Judge0 runs the code against the tests in a sandbox, and the results come back." },
+  { name: "Speak", legs: [[1], [1, "back"]], says: "The recording goes over the WebSocket. The server turns it into text and sends the text back; the audio isn't kept." },
+];
+const LEG_MS = 850;
+
+// Moves the dot of one diagram along a trip; returns a stop function.
+function travel(svg, legs) {
+  const dot = svg.querySelector("[data-dot]");
+  const wires = legs.map(([edge]) => svg.querySelector(`[data-edge="${edge}"]`));
+  let frame = 0;
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.max(0, now - start) / LEG_MS;
+    const leg = Math.floor(t);
+    if (leg >= legs.length) { dot.setAttribute("opacity", "0"); return; }
+    const along = legs[leg][1] ? 1 - (t - leg) : t - leg;
+    const { x, y } = wires[leg].getPointAtLength(along * wires[leg].getTotalLength());
+    dot.setAttribute("cx", x); dot.setAttribute("cy", y); dot.setAttribute("opacity", "1");
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return () => { cancelAnimationFrame(frame); dot.setAttribute("opacity", "0"); };
+}
 
 function box(key, mode) {
   const [x, y] = NODES[key][mode];
@@ -192,7 +231,7 @@ function edgePath(e, mode) {
 function Diagram({ mode, progress, className }) {
   const vb = mode === "wide" ? "0 0 1000 420" : "0 0 360 600";
   return (
-    <svg viewBox={vb} className={className} role="img" aria-label="Architecture: the browser talks to a FastAPI backend over HTTPS and a voice WebSocket; the backend calls Claude, PostgreSQL and Judge0.">
+    <svg data-diagram={mode} viewBox={vb} className={className} role="img" aria-label="Architecture: the browser talks to a FastAPI backend over HTTPS and a voice WebSocket; the backend calls the AI models, PostgreSQL and Judge0.">
       <defs>
         <linearGradient id={`wire-${mode}`} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#a78bff" />
@@ -204,15 +243,8 @@ function Diagram({ mode, progress, className }) {
         const id = `edge-${mode}-${i}`;
         return (
           <g key={id}>
-            <path d={d} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
+            <path data-edge={i} d={d} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
             <Wire d={d} id={id} i={i} progress={progress} stroke={`url(#wire-${mode})`} />
-            {[0, 0.5].map((off) => (
-              <circle key={off} r="3.2" fill={e.back ? "#ff8a70" : "#ffe14d"}>
-                <animateMotion dur={`${e.dur}s`} begin={`${off * e.dur}s`} repeatCount="indefinite" keyPoints={e.back ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear">
-                  <mpath href={`#${id}`} />
-                </animateMotion>
-              </circle>
-            ))}
             {e.label && mode === "wide" && (
               <text x={(box(e.from, mode).x + box(e.from, mode).w + box(e.to, mode).x) / 2} y={box(e.from, mode).cy + (e.lane || 0) + (e.lane < 0 ? -10 : 20)} textAnchor="middle" className="fill-[#cdc9ec] text-[14px]">{e.label}</text>
             )}
@@ -226,7 +258,7 @@ function Diagram({ mode, progress, className }) {
         return (
           <g key={k}>
             <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="12" fill={hub ? "#5a3fd6" : "#231a55"} />
-            {hub && <rect x={b.x - 5} y={b.y - 5} width={b.w + 10} height={b.h + 10} rx="16" fill="none" stroke="rgba(167,139,255,0.45)" className="hub-pulse" />}
+            {hub && <rect x={b.x - 5} y={b.y - 5} width={b.w + 10} height={b.h + 10} rx="16" fill="none" stroke="rgba(167,139,255,0.45)" />}
             <text x={b.cx} y={b.cy - 4} textAnchor="middle" className="fill-white text-[17px] font-bold">{n.label}</text>
             <text x={b.cx} y={b.cy + 17} textAnchor="middle" className="fill-[#e3dffb] text-[13px]">
               {mode === "tall" && b.w < 130 ? n.sub.split(" · ")[0] : n.sub}
@@ -234,6 +266,7 @@ function Diagram({ mode, progress, className }) {
           </g>
         );
       })}
+      <circle data-dot r="6.5" fill="#ffe14d" opacity="0" />
     </svg>
   );
 }
@@ -246,13 +279,34 @@ function Wire({ d, id, i, progress, stroke }) {
 export function Stack() {
   const ref = useRef(null);
   const progress = useSectionProgress(ref, ["start 85%", "end 40%"]);
+  const [trip, setTrip] = useState(null);
+  const stop = useRef(null);
+  useEffect(() => () => stop.current?.(), []);
+  function send(next) {
+    stop.current?.();
+    setTrip(next);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; // the sentence says it all
+    const shown = [...ref.current.querySelectorAll("svg[data-diagram]")].find((svg) => svg.getBoundingClientRect().width > 0);
+    if (shown) stop.current = travel(shown, next.legs);
+  }
   return (
     <>
       <Band id="stack" tone="film">
-        <div ref={ref} className={cn(WIDE, "py-14 md:py-20")}>
-          <Diagram mode="wide" progress={progress} className="hidden w-full md:block" />
-          <Diagram mode="tall" progress={progress} className="mx-auto block w-full max-w-[420px] md:hidden" />
-          <p className="mt-4 text-center text-[16px] text-[#cdc9ec]">These are the real request paths. The moving dots are only an illustration.</p>
+        <div ref={ref} className={cn(WIDE, "py-10 md:py-12")}>
+          <div className="text-center">
+            <p className="text-[16px] text-[#cdc9ec]">These are the real request paths. Send something through to see which one it takes.</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+              {TRIPS.map((t) => (
+                <button key={t.name} type="button" onClick={() => send(t)} aria-pressed={trip === t}
+                  className={cn("min-h-11 rounded-full px-5 text-[16px] font-semibold transition-colors", trip === t ? "bg-[#f4f5fb] text-[#1b1938]" : "bg-white/10 text-white hover:bg-white/20")}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+            <p role="status" className="mx-auto mt-4 min-h-[3.4em] max-w-[62ch] text-balance text-[17px] leading-relaxed text-white">{trip?.says}</p>
+          </div>
+          <Diagram mode="wide" progress={progress} className="mt-4 hidden max-h-[calc(100svh-18.5rem)] min-h-[20rem] w-full md:block" />
+          <Diagram mode="tall" progress={progress} className="mx-auto mt-4 block w-full max-w-[420px] md:hidden" />
         </div>
       </Band>
       <Band tone="paper">
@@ -275,7 +329,7 @@ export function Stack() {
 /* =========================================================== Build log */
 
 const BUILD_NOTES = [
-  { title: "Ephemeral disk killed the RAG store", body: "Railway wipes local disk on every redeploy, so the disk-based ChromaDB store kept losing its embeddings.", fix: "Cosine similarity computed in-process against PostgreSQL" },
+  { title: "The same questions kept coming back", body: "Questions were picked from a bank of 60 by best match, so the same role and level always started from the same one.", fix: "The app picks the skill and situation you have met least, and refuses repeats" },
   { title: "A silent WPM inflation bug", body: "The coach compounded word counts on every debounced chunk instead of replacing them, so reported pace climbed past 560 WPM the longer you typed.", fix: "Replace per-chunk counts, never accumulate" },
   { title: "A sandbox API disappeared", body: "The original execution sandbox (Piston) closed public access mid-build.", fix: "Whole coding track rebuilt on Judge0" },
   { title: "One rating, two tracks", body: "Design interviews and coding submissions are graded differently.", fix: "Both use one Elo formula and move one rating" },
@@ -369,7 +423,7 @@ export function FinalCta({ onGetStarted }) {
         <div className="absolute inset-0 bg-[radial-gradient(56rem_30rem_at_50%_50%,#5f31bd_40%,transparent_75%)]" />
       </div>
       <div ref={ref} className="relative px-5 py-28 text-center md:py-44">
-        <motion.h2 style={{ scale, opacity }} className="mx-auto max-w-6xl font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] will-change-transform sm:text-[92px] lg:text-[136px]">
+        <motion.h2 style={{ scale, opacity }} className="mx-auto max-w-6xl font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] will-change-transform sm:text-[92px] lg:text-[clamp(72px,min(7.6vw,15vh),136px)]">
           Stop reading.<br />Start answering.
         </motion.h2>
         <p className="mx-auto mt-8 max-w-[40ch] text-balance text-[20px] leading-relaxed text-white">One question, scored and marked by AI, with what to study next.</p>

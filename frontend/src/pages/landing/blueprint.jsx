@@ -37,7 +37,7 @@ const TONES = {
   paper: "bg-[#f4f5fb] text-[#1b1938]",
 };
 export const WIDE = "mx-auto w-full max-w-[1400px] px-5 sm:px-8 xl:px-12";
-export const HEADLINE = "font-headline font-extrabold tracking-[-0.04em] leading-[0.96] text-balance text-[42px] sm:text-[60px] lg:text-[76px]";
+export const HEADLINE = "font-headline font-extrabold tracking-[-0.04em] leading-[0.96] text-balance text-[42px] sm:text-[60px] lg:text-[clamp(46px,min(4.4vw,8.4vh),72px)]";
 
 export function Band({ id, tone = "room", children, className }) {
   return <section id={id} className={cn("on-desk relative scroll-mt-16", TONES[tone], className)}>{children}</section>;

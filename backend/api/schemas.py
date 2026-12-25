@@ -20,6 +20,25 @@ class StartSessionRequest(BaseModel):
     elo: float = 1200.0
     persona: str = Field(default="standard", max_length=30)
     preview_id: Optional[str] = Field(default=None, max_length=64)
+    # Open with the landing page's own question (engines/starter.py).
+    starter: bool = False
+    # Ask about the code in this public GitHub repository (engines/own_code.py).
+    repo: Optional[str] = Field(default=None, max_length=300)
+
+
+class RepoRequest(BaseModel):
+    repo: str = Field(min_length=1, max_length=300)
+
+
+class PushbackTurn(BaseModel):
+    said: str = Field(min_length=1, max_length=800)
+    back: str = Field(min_length=1, max_length=400)
+
+
+class PushbackRequest(BaseModel):
+    company: Literal["google", "meta", "amazon", "microsoft", "apple", "netflix", "startup"]
+    answer: str = Field(min_length=1, max_length=800)
+    earlier: list[PushbackTurn] = Field(default=[], max_length=2)
 
 
 class SubmitAnswerRequest(BaseModel):
