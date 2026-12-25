@@ -1,7 +1,7 @@
 // The built app ships a Content Security Policy; every page, including the
 // Monaco editor (loaded from jsDelivr) and the landing page's WebGL, must
 // run under it without a single violation.
-import { expect, test } from "./fixtures";
+import { expect, test, servePython } from "./fixtures";
 
 async function watchViolations(page) {
   const seen = [];
@@ -29,9 +29,11 @@ test("the signed-in app, including the code editor, runs under the CSP", async (
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }
+  await servePython(page);
   await page.goto("/coding");
   await expect(page.locator(".monaco-editor .view-lines").first()).toContainText("two_sum in Python", { timeout: 20_000 });
   await page.getByRole("button", { name: /^Run/ }).click();
-  await expect(page.getByText("1 of 1 examples passed")).toBeVisible();
+  // Really run by the browser's Python: the untouched starter prints nothing.
+  await expect(page.getByText("0 of 1 examples passed")).toBeVisible({ timeout: 15_000 });
   expect(seen).toEqual([]);
 });
