@@ -76,6 +76,21 @@ class Answer(Base):
     session = relationship("InterviewSession", back_populates="answers")
 
 
+class Drill(Base):
+    """A five-minute drill on one topic (engines/drill.py). Practice: never counted in the rating."""
+    __tablename__ = "drills"
+    __table_args__ = (Index("ix_drills_user_id_topic", "user_id", "topic"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    topic = Column(String, nullable=False)
+    content = Column(JSON, nullable=False)  # situation, ask, checks, strong_answer
+    answer = Column(Text, nullable=True)
+    result = Column(JSON(none_as_null=True), nullable=True)  # checks with quotes, and what was wrong
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    answered_at = Column(DateTime, nullable=True)
+
+
 class Topic(Base):
     __tablename__ = "topics"
 

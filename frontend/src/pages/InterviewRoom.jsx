@@ -448,7 +448,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
             {/* Overlay Modals */}
             <AnimatePresence>
             {studyPlanTopic && (
-             <StudyPlan topicName={studyPlanTopic} company={company?.name?.toLowerCase()} onClose={() => setStudyPlanTopic(null)} />
+             <StudyPlan inRoom topicName={studyPlanTopic} company={company?.name?.toLowerCase()} onClose={() => setStudyPlanTopic(null)} />
              )}
           </AnimatePresence>
 

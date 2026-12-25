@@ -15,7 +15,7 @@ export const KNOWLEDGE = JSON.parse(readFileSync(new URL("./topics.json", import
 const API = "**/api/**";
 const WS = "ws://localhost:8000";
 
-import { CODING_RUN, CODING_SUBMIT, FORGOT_PASSWORD, OWN_CODE, OWN_CODE_SESSION, REPO, SESSION, USER, authResponse } from "./responses.js";
+import { CODING_RUN, CODING_SUBMIT, DRILL, DRILL_RESULT, FORGOT_PASSWORD, OWN_CODE, OWN_CODE_SESSION, REPO, SESSION, USER, authResponse } from "./responses.js";
 
 export { SESSION, USER };
 
@@ -129,6 +129,11 @@ export const test = base.extend({
         for (const name of Object.keys(KNOWLEDGE.descriptions)) steps.push({ name, description: KNOWLEDGE.descriptions[name] });
         return json(200, { topic, company: null, steps });
       }
+      if (path === "/drills") {
+        const id = calls.filter((c) => c.path === "/drills").length;
+        return json(200, { id, topic: req.postDataJSON().topic, ...DRILL, before: id > 1 ? [{ met: 1, of: 3, at: new Date().toISOString().slice(0, -1) }] : [] });
+      }
+      if (/^\/drills\/\d+\/answer$/.test(path)) return json(200, DRILL_RESULT);
       if (path === "/coding/next") {
         const slug = nextPicks++ % 2 === 0 ? "two_sum" : "reverse_words";
         return json(200, { id: PROBLEMS[slug].id, slug, title: PROBLEMS[slug].title, difficulty: 4 });

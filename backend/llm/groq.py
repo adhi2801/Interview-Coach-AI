@@ -29,7 +29,7 @@ GRADER = os.getenv("GROQ_GRADER_MODEL", "openai/gpt-oss-120b")
 WRITER = os.getenv("GROQ_WRITER_MODEL", "qwen/qwen3.8-27b")
 SMALL = os.getenv("GROQ_SMALL_MODEL", "openai/gpt-oss-20b")
 
-GRADING = {"scoring", "coding_grade"}
+GRADING = {"scoring", "coding_grade", "drill_grade"}
 # Solves a new problem from its statement alone, so not the model that wrote it.
 SECOND_OPINION = {"problem_brute"}
 # The reviewer must not be the model that wrote the question.

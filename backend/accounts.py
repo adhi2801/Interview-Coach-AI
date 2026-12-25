@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from sqlalchemy.orm import Session
 
-from models import Answer, CodingSubmission, IdempotencyKey, InterviewSession, ReplayManifest, ScoringJob, User
+from models import Answer, CodingSubmission, Drill, IdempotencyKey, InterviewSession, ReplayManifest, ScoringJob, User
 from timeutil import utcnow
 
 GUEST_TTL = timedelta(days=7)
@@ -23,6 +23,7 @@ def delete_user_everything(db: Session, user_id: int) -> int:
         db.query(ReplayManifest).filter(ReplayManifest.session_id.in_(session_ids)).delete(synchronize_session=False)
         db.query(ScoringJob).filter(ScoringJob.session_id.in_(session_ids)).delete(synchronize_session=False)
     db.query(IdempotencyKey).filter(IdempotencyKey.user_id == user_id).delete(synchronize_session=False)
+    db.query(Drill).filter(Drill.user_id == user_id).delete(synchronize_session=False)
     db.query(CodingSubmission).filter(CodingSubmission.user_id == user_id).delete(synchronize_session=False)
     db.query(InterviewSession).filter(InterviewSession.user_id == user_id).delete(synchronize_session=False)
     db.query(User).filter(User.id == user_id).delete(synchronize_session=False)

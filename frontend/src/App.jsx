@@ -37,6 +37,7 @@ const load = {
   ResetPassword: () => import("./pages/ResetPassword"),
   Settings: () => import("./pages/Settings"),
   StudyPlanBrowser: () => import("./pages/StudyPlanBrowser"),
+  Drill: () => import("./pages/Drill"),
 };
 const MotionScope = lazy(load.MotionScope);
 const CommandPaletteLayer = lazy(load.CommandPaletteLayer);
@@ -57,6 +58,7 @@ const About = lazy(load.About);
 const ResetPassword = lazy(load.ResetPassword);
 const Settings = lazy(load.Settings);
 const StudyPlanBrowser = lazy(load.StudyPlanBrowser);
+const Drill = lazy(load.Drill);
 
 // Start the first page's code (and Motion, if that page animates) at the
 // same moment as the app's own code, instead of one after the other: on a
@@ -64,7 +66,7 @@ const StudyPlanBrowser = lazy(load.StudyPlanBrowser);
 // lazy() reuses the same import, so nothing downloads twice.
 const SIGNED_IN_PAGES = {
   "/": "Overview", "/setup": "InterviewSetup", "/preflight": "PreflightCheck", "/interview": "InterviewRoom",
-  "/coding": "CodingRoom", "/replay": "Sessions", "/study-plan": "StudyPlanBrowser", "/settings": "Settings",
+  "/coding": "CodingRoom", "/replay": "Sessions", "/study-plan": "StudyPlanBrowser", "/drill": "Drill", "/settings": "Settings",
   "/about": "About", "/privacy": "PrivacyPolicy", "/terms": "TermsOfService", "/reset-password": "ResetPassword",
 };
 const SIGNED_OUT_PAGES = {
@@ -73,7 +75,7 @@ const SIGNED_OUT_PAGES = {
 };
 (function preloadFirstPage() {
   if (typeof window === "undefined") return;
-  const path = window.location.pathname.replace(/\/\d+$/, "").replace(/\/$/, "") || "/";
+  const path = window.location.pathname.replace(/\/\d+$/, "").replace(/^\/drill\/.*/, "/drill").replace(/\/$/, "") || "/";
   const signedIn = hasSession();
   const page = (signedIn ? SIGNED_IN_PAGES : SIGNED_OUT_PAGES)[path];
   if (signedIn) load.MotionScope();
@@ -130,6 +132,7 @@ function AuthenticatedRoutes({ user, onLogout, onEloUpdate, onUserPatch, session
             <Route path="/replay" element={<Sessions onExit={() => navigate("/")} onSelectSession={(id) => navigate(`/replay/${id}`)} />} />
             <Route path="/replay/:id" element={<SessionReplay onExit={() => navigate("/")} onBackToList={() => navigate("/replay")} />} />
             <Route path="/study-plan" element={<StudyPlanBrowser onGoBack={() => navigate("/")} />} />
+            <Route path="/drill/:topic" element={<Drill />} />
             <Route path="/settings" element={<Settings user={user} onLogout={onLogout} onGoBack={() => navigate("/")} onProfileUpdate={onUserPatch} />} />
             <Route path="/about" element={<About onGoBack={() => navigate("/")} onNavigatePrivacy={() => navigate("/privacy")} onNavigateTerms={() => navigate("/terms")} />} />
             {/* A reset link opened while already logged in still works. */}

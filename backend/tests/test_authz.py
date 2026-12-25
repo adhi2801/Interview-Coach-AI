@@ -53,6 +53,8 @@ ROUTE_POLICY = {
     ("POST", "/auth/refresh"): "self",
     ("POST", "/auth/change-password"): "self",
     ("POST", "/auth/logout-all"): "self",
+    ("POST", "/drills"): "self",
+    ("POST", "/drills/{drill_id}/answer"): "owner",  # tests/test_drills.py
     ("POST", "/repo/look"): "self",  # a public repository; reads no user data
     ("POST", "/session/preview"): "self",
     ("POST", "/landing/pushback"): "self",
@@ -123,7 +125,7 @@ def test_every_non_public_route_rejects_anonymous_callers(client, problem):
     """self/owner routes either need a login or, where anonymous use is
     allowed, return nothing personal."""
     anonymous_ok = {("GET", "/coding/problems/{slug}"), ("GET", "/coding/next"), ("GET", "/topics/status")}
-    fill = {"{session_id}": "1", "{job_id}": "1", "{slug}": "two_sum"}
+    fill = {"{session_id}": "1", "{job_id}": "1", "{slug}": "two_sum", "{drill_id}": "1"}
     for (method, path), policy in ROUTE_POLICY.items():
         if policy == "public" or method == "WS" or (method, path) in anonymous_ok:
             continue

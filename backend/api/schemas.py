@@ -47,6 +47,14 @@ class ClarifyRequest(BaseModel):
     asked: str = Field(min_length=3, max_length=300)
 
 
+class DrillRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=100)
+
+
+class DrillAnswerRequest(BaseModel):
+    answer: str = Field(min_length=1, max_length=3000)
+
+
 class SubmitAnswerRequest(BaseModel):
     session_id: int
     question: str = Field(min_length=1, max_length=5000)

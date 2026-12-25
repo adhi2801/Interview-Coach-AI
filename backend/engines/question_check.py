@@ -27,14 +27,19 @@ _GENERIC = re.compile(
     r"tell me about yourself|strengths and weaknesses|how would you design (it|this)\?|various (factors|components))", re.I)
 
 
+def generic_phrase(text: str) -> str:
+    found = _GENERIC.search(text)
+    return found.group(0).strip() if found else ""
+
+
 def faults(question: dict, plan: Plan) -> list[str]:
     """Everything wrong with it that needs no judgement."""
     scenario, ask = question["scenario"], question["ask"]
     constraints = question["constraints"]
     whole = " ".join([scenario, *constraints, ask])
     found = []
-    if generic := _GENERIC.search(whole):
-        found.append(f'"{generic.group(0).strip()}" could be in any question; say what is particular to this one')
+    if generic := generic_phrase(whole):
+        found.append(f'"{generic}" could be in any question; say what is particular to this one')
     if len(ask.split()) > MAX_ASK_WORDS:
         found.append(f"the ask is longer than {MAX_ASK_WORDS} words")
     if len(scenario.split()) > MAX_SCENARIO_WORDS:

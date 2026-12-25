@@ -53,7 +53,7 @@ from api.deps import limiter  # noqa: E402
 from api.errors import register_error_handlers  # noqa: E402
 from api.middleware import BodySizeLimitMiddleware, RequestContextMiddleware  # noqa: E402
 from api.session_cookie import ALLOWED_ORIGIN_REGEX, ALLOWED_ORIGINS  # noqa: E402
-from api.routes import admin, auth, coaching, coding, interview, meta, replay, user  # noqa: E402
+from api.routes import admin, auth, coaching, coding, drills, interview, meta, replay, user  # noqa: E402
 
 
 def _warm_in_background(name: str, load) -> None:
@@ -113,5 +113,5 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 # Added last = outermost: the request id is bound before anything else runs.
 app.add_middleware(RequestContextMiddleware)
 
-for module in (meta, auth, interview, replay, user, coding, coaching, admin):
+for module in (meta, auth, interview, replay, user, coding, drills, coaching, admin):
     app.include_router(module.router)
