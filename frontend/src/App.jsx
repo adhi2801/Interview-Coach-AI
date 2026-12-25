@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import "./App.css";
+import { clearRoom } from "./pages/interview/roomState";
 import { AUTH_EXPIRED_EVENT, AUTH_SESSION_KEY, clearAuth, endSession, hasSession, loadSavedUser, renewTokenIfDue } from "./lib/api";
 import { useTransitionNavigate } from "./lib/navigation";
 import { AppChromeContext, RoomBackdrop } from "./components/app/chrome-base";
@@ -291,6 +292,7 @@ function App() {
   const handleLogout = React.useCallback(() => {
     endSession();
     persistActiveSession(null);
+    clearRoom();
     setSessionDataState(null);
     setUser(null);
   }, []);

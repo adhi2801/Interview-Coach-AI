@@ -195,8 +195,8 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
  * first answer back instead of scoring or charging twice. Pressing the button
  * again is a new action, with a new key.
  */
-export async function postOnce(path, body, config = {}) {
-  const headers = { ...config.headers, "Idempotency-Key": crypto.randomUUID() };
+export async function postOnce(path, body, { key = crypto.randomUUID(), ...config } = {}) {
+  const headers = { ...config.headers, "Idempotency-Key": key };
   for (let tries = 0; ; tries++) {
     try {
       return await api.post(path, body, { ...config, headers });

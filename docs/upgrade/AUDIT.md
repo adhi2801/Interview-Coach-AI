@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 54 of 281 are done and 62 are in progress: 19% done, or 30% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 55 of 281 are done and 62 are in progress: 20% done, or 31% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 5. Overview | 1 | 1 | 7 |
 | 6. Interview setup | 1 | 1 | 5 |
 | 7. Preflight | 0 | 2 | 1 |
-| 8. Interview room | 3 | 2 | 12 |
+| 8. Interview room | 4 | 2 | 11 |
 | 9. Debrief | 6 | 1 | 4 |
 | 10. Coding room | 0 | 1 | 11 |
 | 11. Knowledge graph | 1 | 0 | 4 |
@@ -39,7 +39,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 26. New technical features | 2 | 1 | 11 |
 | 27. Coding room, new features | 0 | 0 | 14 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
-| **All** | 54 | 62 | 165 |
+| **All** | 55 | 62 | 164 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -139,7 +139,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 79. [ ] **U** FE · Coaching modes: live / after each answer / off
 80. [ ] **U** FE · Per-question time budget with a gentle pacing cue
 81. [ ] **U** FE · Hint ladder (3 levels, cost shown) instead of one hint button
-82. [ ] **U** FE · Draft autosaved; refresh resumes exactly where you were
+82. [x] **U** FE · Draft autosaved; refresh resumes exactly where you were
 83. [ ] **U** FE · Phone room designed for one-hand use
 84. [~] **U** FE · End-early saves what was answered and says what will be scored
 85. [x] **U** BE · Coaching socket reconnects with backoff and resyncs state
