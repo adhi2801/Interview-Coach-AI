@@ -12,48 +12,51 @@ import TelemetryPane from "./interview/TelemetryPane";
 import Debrief from "./interview/Debrief";
 import "../styles/desk.css";
 import InterviewHeader from "./interview/InterviewHeader";
+import { clearRoom, loadRoom, saveRoom, useKept } from "./interview/roomState";
 import AnswerCanvas from "./interview/AnswerCanvas";
 import EndEarlyDialog from "./interview/EndEarlyDialog";
 
 export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
-  const [question, setQuestion] = useState(sessionData?.question || "");
-  const [category, setCategory] = useState(sessionData?.category || "");
-  const [scenario, setScenario] = useState(sessionData?.scenario || "");
-  const [constraints, setConstraints] = useState(sessionData?.constraints || []);
-  const [ask, setAsk] = useState(sessionData?.ask || "");
-  const [code, setCode] = useState(sessionData?.code || null);
+  // After a refresh, everything below starts from where it was.
+  const [kept] = useState(() => loadRoom(sessionData?.session_id));
+  const [question, setQuestion] = useKept(kept, "question", sessionData?.question || "");
+  const [category, setCategory] = useKept(kept, "category", sessionData?.category || "");
+  const [scenario, setScenario] = useKept(kept, "scenario", sessionData?.scenario || "");
+  const [constraints, setConstraints] = useKept(kept, "constraints", sessionData?.constraints || []);
+  const [ask, setAsk] = useKept(kept, "ask", sessionData?.ask || "");
+  const [code, setCode] = useKept(kept, "code", sessionData?.code || null);
   const [persona] = useState(sessionData?.persona || "standard");
-  const [answer, setAnswer] = useState("");
-  const [scores, setScores] = useState(null);
-  const [gaps, setGaps] = useState([]);
-  const [gapAnalysisUnavailable, setGapAnalysisUnavailable] = useState(false);
-  const [peer, setPeer] = useState(null);
-  const [newElo, setNewElo] = useState(null);
-  const [practice, setPractice] = useState(false); // another try at a question already answered
-  const [firstTry, setFirstTry] = useState(null); // that question's first scores
-  const [exchanges, setExchanges] = useState([]); // asked of the interviewer about this question
-  const [asksLeft, setAsksLeft] = useState(ASKS_PER_QUESTION);
-  const [currentElo, setCurrentElo] = useState(sessionData?.elo || 1200);
-  const [difficulty, setDifficulty] = useState(sessionData?.difficulty || 4);
-  const [loading, setLoading] = useState(false);
+  const [answer, setAnswer] = useKept(kept, "answer", "");
+  const [scores, setScores] = useKept(kept, "scores", null);
+  const [gaps, setGaps] = useKept(kept, "gaps", []);
+  const [gapAnalysisUnavailable, setGapAnalysisUnavailable] = useKept(kept, "gapAnalysisUnavailable", false);
+  const [peer, setPeer] = useKept(kept, "peer", null);
+  const [newElo, setNewElo] = useKept(kept, "newElo", null);
+  const [practice, setPractice] = useKept(kept, "practice", false); // another try at a question already answered
+  const [firstTry, setFirstTry] = useKept(kept, "firstTry", null); // that question's first scores
+  const [exchanges, setExchanges] = useKept(kept, "exchanges", []); // asked of the interviewer about this question
+  const [asksLeft, setAsksLeft] = useKept(kept, "asksLeft", ASKS_PER_QUESTION);
+  const [currentElo, setCurrentElo] = useKept(kept, "currentElo", sessionData?.elo || 1200);
+  const [difficulty, setDifficulty] = useKept(kept, "difficulty", sessionData?.difficulty || 4);
+  const [loading, setLoading] = useState(Boolean(kept?.pending));
   const [scored, setScored] = useState(false); // the score is in; the rest is still being worked out
-  const [phase, setPhase] = useState("answering");
-  const [questionNum, setQuestionNum] = useState(1);
+  const [phase, setPhase] = useKept(kept, "phase", "answering");
+  const [questionNum, setQuestionNum] = useKept(kept, "questionNum", 1);
   // Bumped by "Retry this node": restarts the countdown for the same question.
   const [attempt, setAttempt] = useState(0);
   const TIME_LIMIT = computeTimeLimit(sessionData?.scenario, sessionData?.constraints, sessionData?.category);
-  const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
-  const [nextQuestion, setNextQuestion] = useState("");
-  const [nextCategory, setNextCategory] = useState("");
-  const [nextScenario, setNextScenario] = useState("");
-  const [nextConstraints, setNextConstraints] = useState([]);
-  const [nextAsk, setNextAsk] = useState("");
-  const [nextCode, setNextCode] = useState(null);
-  const [nextFollowsUp, setNextFollowsUp] = useState(false);
+  const [timeLeft, setTimeLeft] = useKept(kept, "timeLeft", TIME_LIMIT);
+  const [nextQuestion, setNextQuestion] = useKept(kept, "nextQuestion", "");
+  const [nextCategory, setNextCategory] = useKept(kept, "nextCategory", "");
+  const [nextScenario, setNextScenario] = useKept(kept, "nextScenario", "");
+  const [nextConstraints, setNextConstraints] = useKept(kept, "nextConstraints", []);
+  const [nextAsk, setNextAsk] = useKept(kept, "nextAsk", "");
+  const [nextCode, setNextCode] = useKept(kept, "nextCode", null);
+  const [nextFollowsUp, setNextFollowsUp] = useKept(kept, "nextFollowsUp", false);
   const [mounted, setMounted] = useState(false);
   const [showHint, setShowHint] = useState(false);
-  const [feedbackRating, setFeedbackRating] = useState(null);
-  const [currentAnswerId, setCurrentAnswerId] = useState(null);
+  const [feedbackRating, setFeedbackRating] = useKept(kept, "feedbackRating", null);
+  const [currentAnswerId, setCurrentAnswerId] = useKept(kept, "currentAnswerId", null);
   const [studyPlanTopic, setStudyPlanTopic] = useState(null);
   const [scoringError, setScoringError] = useState("");
   const [eloBand, setEloBand] = useState(null);
@@ -61,7 +64,14 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   // Stops the scoring poll loop from setting state after the candidate
   // navigates away mid-scoring.
   const mountedRef = useRef(true);
-  useEffect(() => () => { mountedRef.current = false; }, []);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+  // The answer being scored: what was sent and the key it was sent under, so
+  // a refresh picks up the same submission and never makes a second one.
+  const pendingRef = useRef(kept?.pending || null);
+  const finishedRef = useRef(false);
   const debounceRef = useRef(null);
   const timerRef = useRef(null);
   const autoSubmittedRef = useRef(false);
@@ -79,7 +89,15 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   // that read it, so it is refreshed first on every commit.
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { question, phase, isLastNode, loading, timeLeft, handleFinish, goNextQuestion, submitAnswer };
+    if (!finishedRef.current) {
+      saveRoom(sessionData?.session_id, {
+        question, category, scenario, constraints, ask, code, answer, scores, gaps, gapAnalysisUnavailable,
+        peer, newElo, practice, firstTry, exchanges, asksLeft, currentElo, difficulty, phase, questionNum,
+        nextQuestion, nextCategory, nextScenario, nextConstraints, nextAsk, nextCode, nextFollowsUp, feedbackRating, currentAnswerId,
+        timeLeft, pending: pendingRef.current,
+      });
+    }
+    latest.current = { question, phase, isLastNode, loading, timeLeft, handleFinish, goNextQuestion, submitAnswer, sendAnswer };
   });
 
   useEffect(() => {
@@ -110,17 +128,17 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
   useEffect(() => {
     clearInterval(timerRef.current);
-    const limit = computeTimeLimit(scenario, constraints, category);
-    setTimeLeft(limit);
+    // Refreshed while scoring or on the results: that clock has stopped.
+    if (latest.current.phase !== "answering" || latest.current.loading) return;
     timerRef.current = setInterval(() => {
       setTimeLeft((t) => (t <= 1 ? 0 : t - 1));
     }, 1000);
     return () => clearInterval(timerRef.current);
-  }, [question, scenario, constraints, category, attempt]);
+  }, [questionNum, attempt, setTimeLeft]);
 
   useEffect(() => {
     autoSubmittedRef.current = false;
-  }, [question, attempt]);
+  }, [questionNum, attempt]);
 
   useEffect(() => {
     api.get(`/roles/elo-bands`).then(res => {
@@ -163,10 +181,9 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     setScored(false);
     setScoringError("");
     clearInterval(timerRef.current);
-    try {
-      const startRes = await postOnce(
-        `/answer/submit`,
-        {
+    await sendAnswer({
+      key: crypto.randomUUID(),
+      body: {
           session_id: sessionData.session_id,
           question,
           answer: finalAnswer,
@@ -176,17 +193,39 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           role: sessionData?.role,
           category,
           persona,
-        },
-        { timeout: 15000 }
-      );
-      await pollForResult(startRes.data.job_id);
+      },
+    });
+  }
+
+  async function sendAnswer(pending) {
+    pendingRef.current = pending;
+    try {
+      if (!pending.jobId) {
+        const res = await postOnce(`/answer/submit`, pending.body, { timeout: 15000, key: pending.key });
+        pendingRef.current = { ...pending, jobId: res.data.job_id };
+      }
+      if (mountedRef.current) saveRoom(sessionData.session_id, { ...loadRoom(sessionData.session_id), pending: pendingRef.current });
+      await pollForResult(pendingRef.current.jobId);
     } catch (err) {
       // Real reason from the server (rate limit, daily budget, session
       // ended, validation) or a clear network message from lib/api.
-      setScoringError(err.message);
-      setLoading(false);
+      scoringFailed(err.message);
     }
   }
+
+  function scoringFailed(message) {
+    pendingRef.current = null;
+    setScoringError(message);
+    setLoading(false);
+  }
+
+  // Refreshed while the answer was being scored: wait for that same score.
+  const resumedRef = useRef(false);
+  useEffect(() => {
+    if (resumedRef.current || !pendingRef.current) return;
+    resumedRef.current = true;
+    latest.current.sendAnswer(pendingRef.current);
+  }, []);
 
   async function handleFinish() {
     if (isRecording) stopRecording();
@@ -195,6 +234,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     } catch (err) {
       console.error("Failed to close out replay:", err);
     }
+    finishedRef.current = true;
+    clearRoom();
     onFinish();
   }
   async function pollForResult(jobId) {
@@ -218,6 +259,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
         if (!mountedRef.current) return;
 
         if (res.data.status === "done") {
+          pendingRef.current = null;
           setScores(res.data.scores);
           setGaps(res.data.gaps || []);
           setGapAnalysisUnavailable(res.data.gap_analysis_unavailable || false);
@@ -241,9 +283,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
         }
 
         if (res.data.status === "failed") {
-          setLoading(false);
           // Some failures (the app's daily AI budget) can't be fixed by retrying.
-          setScoringError(res.data.retryable === false
+          scoringFailed(res.data.retryable === false
             ? res.data.error
             : `${res.data.error || "Scoring failed"}. Please try submitting again.`);
           return;
@@ -253,8 +294,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
         if (Date.now() < deadline) {
           setTimeout(poll, nextDelay);
         } else {
-          setLoading(false);
-          setScoringError("Scoring is taking longer than expected. Please try submitting again.");
+          scoringFailed("Scoring is taking longer than expected. Please try submitting again.");
         }
       } catch (err) {
         if (!mountedRef.current) return;
@@ -263,8 +303,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           setTimeout(poll, nextDelay * 2);
           return;
         }
-        setLoading(false);
-        setScoringError(err.message || "Something went wrong while scoring your answer.");
+        scoringFailed(err.message || "Something went wrong while scoring your answer.");
       }
     };
     poll();
@@ -294,6 +333,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     setConstraints(nextConstraints);
     setAsk(nextAsk);
     setCode(nextCode);
+    setTimeLeft(computeTimeLimit(nextScenario, nextConstraints, nextCategory || category));
     setExchanges([]);
     setAsksLeft(ASKS_PER_QUESTION);
     setAnswer("");
@@ -319,6 +359,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     setScoringError("");
     coach.reset();
     setPhase("answering");
+    setTimeLeft(computeTimeLimit(scenario, constraints, category));
     setAttempt((n) => n + 1);
   }
 

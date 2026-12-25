@@ -65,6 +65,63 @@ test.describe("interview room", () => {
     await expect(page.getByText("New this time")).toHaveCount(2);
   });
 
+  test("a refresh carries on: the draft and clock, the answer being scored, the results", async ({ page, backend, signedIn: _ }) => {
+    let scoring = true;
+    const keys = [];
+    await page.route("**/answer/submit", (route) => { keys.push(route.request().headers()["idempotency-key"]); return route.fallback(); });
+    await page.route("**/answer/status/7", (route) => scoring ? route.fulfill({ status: 200, json: { status: "processing", stage: null } }) : route.fallback());
+    await page.goto("/setup");
+    await page.getByRole("button", { name: "Start interview" }).click();
+    await page.getByRole("button", { name: /Skip/ }).click();
+    const box = page.getByRole("textbox", { name: "Your answer" });
+    await box.fill("A token bucket per key");
+    await page.getByRole("button", { name: "Ask the interviewer" }).click();
+    const strip = page.getByRole("region", { name: "Questions to the interviewer" });
+    await strip.getByRole("textbox").fill("How much traffic is there?");
+    await strip.getByRole("textbox").press("Enter");
+    await expect(strip.getByRole("definition")).toHaveCount(1);
+    const seconds = async () => {
+      const [, m, s] = (await page.locator("header").first().innerText()).match(/(\d+):(\d\d)/);
+      return Number(m) * 60 + Number(s);
+    };
+    const full = await seconds();
+    await expect.poll(seconds).toBeLessThan(full - 1);
+    const before = await seconds();
+    await page.reload();
+    await expect(box).toHaveValue("A token bucket per key");
+    await expect(strip.getByRole("definition")).toHaveCount(1);
+    expect(await seconds()).toBeLessThanOrEqual(before);
+
+    // Refreshed while it is scored: the same submission, not a second one.
+    await box.press("Control+Enter");
+    await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("ic_room")).room.pending?.jobId)).toBe(7);
+    await page.reload();
+    await expect(page.getByText("Reading your answer…")).toBeVisible();
+    scoring = false;
+    const next = page.getByRole("button", { name: /Next question/ });
+    await expect(next).toBeVisible();
+    expect(backend.calls.filter((c) => c.path === "/answer/submit")).toHaveLength(1);
+
+    await page.reload();
+    await expect(next).toBeVisible();
+    await next.click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Now make it multi-region.");
+    await expect(box).toHaveValue("");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Now make it multi-region.");
+
+    // Refreshed before the server's reply arrived: sent again under the same key.
+    await page.route("**/answer/submit", (route) => { keys.push(route.request().headers()["idempotency-key"]); }, { times: 1 });
+    await box.fill("Replicate the counters.");
+    await box.press("Control+Enter");
+    await expect.poll(() => keys.length).toBe(2);
+    await page.reload();
+    await expect(next).toBeVisible();
+    expect(keys).toHaveLength(3);
+    expect(keys[2]).toBe(keys[1]);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
   test("asking the interviewer first: the replies stay on the sheet, up to a limit", async ({ page, backend, signedIn: _ }) => {
     await page.goto("/setup");
     await page.getByRole("button", { name: "Start interview" }).click();
