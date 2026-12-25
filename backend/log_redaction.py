@@ -27,6 +27,7 @@ _LOCAL_LINK = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d+)?/")
 _PATTERNS = [
     (re.compile(r"\beyJ[\w-]+\.[\w-]+\.[\w-]+"), REDACTED),                         # JWTs
     (re.compile(r"\bsk-[A-Za-z0-9_-]{8,}"), REDACTED),                               # Anthropic-style keys
+    (re.compile(r"\bgsk_[A-Za-z0-9]{8,}"), REDACTED),                                 # Groq keys
     (re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}"), rf"\1 {REDACTED}"),
     (re.compile(r"(?i)\b(ticket|token|api_key|apikey|password|secret)=[^\s&#\"']+"), rf"\1={REDACTED}"),
     (re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]*):[^\s@/]+@"), rf"\1:{REDACTED}@"),  # DB / Redis URLs

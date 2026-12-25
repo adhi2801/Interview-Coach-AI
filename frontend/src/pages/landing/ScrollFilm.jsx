@@ -128,7 +128,7 @@ export default function ScrollFilm() {
 
   return (
     <Band id="film" tone="film">
-      <div ref={track} className="relative h-[480svh] lg:h-[520vh]" onPointerMove={lean}>
+      <div ref={track} className="relative h-[340svh] lg:h-[360vh]" onPointerMove={lean}>
         <div className="film-stage sticky top-16 h-[calc(100svh-4rem)] overflow-hidden">
           <div ref={host} aria-hidden="true" className="absolute inset-0" />
           <div aria-hidden="true" className="film-shade pointer-events-none absolute inset-0" />
@@ -184,7 +184,7 @@ function Caption({ at, i, title, body, still }) {
   return (
     <motion.div style={{ opacity, y, visibility }} className="absolute inset-x-0 top-0 lg:top-auto">
       <div className="lg:-translate-y-1/2">
-        <p className="text-balance font-headline text-[38px] font-extrabold leading-[0.95] tracking-[-0.045em] text-white sm:text-[60px] lg:text-[clamp(56px,5.6vw,84px)]">{title}</p>
+        <p className="text-balance font-headline text-[38px] font-extrabold leading-[0.95] tracking-[-0.045em] text-white sm:text-[60px] lg:text-[clamp(48px,min(5.2vw,9.8vh),80px)]">{title}</p>
         <p className="mt-3 max-w-[36ch] text-[16px] leading-relaxed text-[#e3dffb] sm:text-[19px] lg:mt-6 lg:text-[20px]">{body}</p>
         {i === 0 && <Facts items={["142 words a minute", "2 filler words"]} />}
         {i === LAST && <Rating at={at} />}
@@ -203,7 +203,7 @@ function Rating({ at }) {
     const i = Math.min(FILM_ELO.length - 2, Math.floor(f));
     return String(Math.round(FILM_ELO[i] + (FILM_ELO[i + 1] - FILM_ELO[i]) * (f - i)));
   });
-  return <motion.p className="mt-2 font-headline text-[64px] font-extrabold leading-none tracking-[-0.05em] tabular-nums text-[#ffe14d] lg:mt-6 lg:text-[112px]">{value}</motion.p>;
+  return <motion.p className="mt-2 font-headline text-[64px] font-extrabold leading-none tracking-[-0.05em] tabular-nums text-[#ffe14d] lg:mt-6 lg:text-[clamp(72px,min(6.6vw,12vh),100px)]">{value}</motion.p>;
 }
 
 function Question({ at }) {

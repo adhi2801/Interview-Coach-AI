@@ -7,7 +7,7 @@ import LegalPage from "../components/app/LegalPage";
 const POLICY_SECTIONS = [
   {
     title: "What's collected",
-    body: "Your name and email when you sign up, your interview answers, your code submissions, and the scores, ratings and coaching notes that come out of them. If you answer by voice, the recording is sent to our server, turned into text in memory, and never saved. The text is kept with your session.",
+    body: "Your name and email when you sign up, your interview answers, your code submissions, and the scores, ratings and coaching notes that come out of them. If you answer by voice, the recording is sent to our server, turned into text in memory, and never saved. The text is kept with your session. If you ask to be interviewed on your own code, we read a few files from the public GitHub repository you name and keep the parts the questions are about with that session.",
   },
   {
     title: "How it's used",
@@ -15,7 +15,7 @@ const POLICY_SECTIONS = [
   },
   {
     title: "Who else receives it",
-    body: "Interview answers and code go to Anthropic's Claude API to write questions, scores, hints and reviews. Code also goes to Judge0, which runs it. Password-reset emails are sent through an email provider. When error monitoring is switched on, crash reports go to Sentry with sensitive fields masked.",
+    body: "Interview answers and code, including the parts of your repository we ask about, go to Groq, which runs the AI models, to write questions, scores, hints and reviews. Code you submit also goes to Judge0, which runs it. Python examples run in your own browser when it can, and on Judge0 when it can't. Password-reset emails are sent through an email provider. When error monitoring is switched on, crash reports go to Sentry with sensitive fields masked.",
   },
   {
     title: "Your control",

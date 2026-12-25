@@ -1,8 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "./fixtures";
+import { expect, test, settled } from "./fixtures";
 
-const axe = async (page) => (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
-  .violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+const axe = async (page) => {
+  await settled(page);
+  return (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze())
+    .violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+};
 
 test.describe("sessions and replay", () => {
   test.use({ history: "rich", reducedMotion: "reduce" });
@@ -33,6 +36,12 @@ test.describe("sessions and replay", () => {
     await expect(page.getByText("Consistency models")).toBeVisible();
     await expect(page.getByText("What the live coach said")).toBeVisible();
     expect(await axe(page)).toEqual([]);
+
+    // The address holds the open question, so a refresh stays on it.
+    await expect(page).toHaveURL(/\/replay\/9\?q=2$/);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 2 })).toContainText("three regions");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/replay.png` });
 
     await page.getByRole("button", { name: "All sessions" }).click();
     await expect(page).toHaveURL(/\/replay$/);

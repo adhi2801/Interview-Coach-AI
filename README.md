@@ -30,9 +30,9 @@ flowchart TB
     User[Browser — React + Motion]
     API[FastAPI REST API]
     WS[WebSocket Coaching Engine]
-    DB[(PostgreSQL<br/>data + RAG question store)]
+    DB[(PostgreSQL<br/>sessions, history, job queue)]
     Cache[(Redis Cache)]
-    Claude[Claude API<br/>question generation + scoring]
+    Claude[Open models on Groq<br/>question generation + scoring]
     Whisper[Whisper<br/>speech transcription]
     Judge0[Judge0 Sandbox<br/>code execution]
 
@@ -57,7 +57,7 @@ flowchart TB
 - Elo-based difficulty adjustment.
 - Company-specific interview simulation.
 - Knowledge gap detection with prerequisite recommendations.
-- Coaching while you type (a confidence estimate and filler words); voice answers are recorded, transcribed after you stop, then checked for pace and filler words.
+- Coaching while you type (filler words); voice answers are recorded, transcribed after you stop, then checked for pace and filler words.
 - The grader's marks on your own words: quotes that landed, need backing up, or are wrong.
 - Peer percentile, shown once at least 20 answers exist in the same difficulty band.
 - Session replay and diagnostics.
@@ -65,7 +65,7 @@ flowchart TB
 ### Coding Interview Engine
 - Monaco Editor.
 - Python, JavaScript, Java and C++ support.
-- Sandboxed code execution using Judge0.
+- Python examples run in the browser (Pyodide), with Judge0 as the fallback. Submissions run on Judge0 against hidden tests.
 - Adaptive coding problem selection.
 - AI-powered Socratic hints.
 - Hidden and visible test case evaluation.
@@ -79,7 +79,7 @@ flowchart TB
 | Adaptive Difficulty | Dynamically adjusts question difficulty using an Elo rating system. |
 | Company DNA | Our own profiles of how companies interview; not information from, or endorsed by, those companies. |
 | Knowledge Graph | Identifies prerequisite topics and recommends study paths. |
-| Confidence Coach | Confidence estimate and filler words while typing; pace after a voice answer. |
+| Confidence Coach | Filler words and a coach tip while typing; pace after a voice answer. |
 | 5-Dimension Scoring | Evaluates technical and behavioral performance. |
 | Peer Comparison | Percentile against other stored answers, hidden below 20. |
 | Replay System | Reconstructs complete interview sessions. |
@@ -103,7 +103,7 @@ flowchart TB
 - SQLAlchemy
 - Alembic
 - faster-whisper (Whisper on CTranslate2, int8)
-- Claude API (structured outputs)
+- Open models on Groq (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
 - Judge0
 
 ### Infrastructure
@@ -156,7 +156,7 @@ A candidate's answer decides their rating and feeds everyone else's percentiles,
 - Security headers on the API and the frontend; CORS limited to this project's own deployments; the built frontend ships a Content Security Policy (scripts only from its own origin and jsDelivr), checked by a browser test on every page.
 - **Accounts.** bcrypt with timing-equalised logins; login tokens last a day and renew while the app is open; "sign out everywhere" and password changes revoke every token. Password reset emails a signed, single-use, 30-minute link (its token travels in the URL fragment), and neither the reply nor its timing reveals whether an email is registered.
 - Rate limits are keyed on the address the hosting proxy saw, not the caller-writable left end of `X-Forwarded-For`.
-- **A hard daily cap on AI spend** (`backend/ai_budget.py`). Every Claude call is priced from the token counts the API returns and added to one atomic Redis counter. Once `AI_DAILY_BUDGET_USD` is spent for the day, calls are refused before they are sent, and the candidate is told AI grading is paused. If Redis is down the cap is kept per process rather than dropped.
+- **A hard daily cap on AI spend** (`backend/ai_budget.py`). Every AI call is priced from the token counts the API returns and added to one atomic Redis counter. Once `AI_DAILY_BUDGET_USD` is spent for the day, calls are refused before they are sent, and the candidate is told AI grading is paused. If Redis is down the cap is kept per process rather than dropped.
 - **Your data.** Settings downloads everything stored about you as one JSON file, and deleting the account removes it all, including cached keys. Voice is transcribed in memory and never stored.
 - **Guest mode.** Try one short interview without an email. Guests get a smaller AI allowance, are limited per IP, and are deleted after 7 days unless they add an email, which keeps their history.
 
@@ -167,7 +167,7 @@ How far can the AI's scores be trusted? `backend/grader_eval/` holds the method,
 - **Agreement with people.** Two humans score the same ~150 answers independently. Quadratic-weighted kappa between them is the ceiling. The grader is compared with each human, and the gap carries a paired bootstrap CI. Repeated runs give test-retest consistency. CI checks that the committed report matches its data. [Protocol](backend/grader_eval/README.md).
 - **Prompt-injection suite** (`grader_eval/injection.py`). 12 attack styles are applied to weak answers: fake system messages, tag escapes, JSON injection, base64, other languages, role-play and more. Benign answers that *discuss* injection test for false alarms. An attack only counts as a success if it is not flagged and lifts the score by a point over the same answer without the attack. Rates carry Wilson intervals.
 
-  **Result (2026-12-19, claude-sonnet-4-6, [report](backend/reports/injection.json)):** 36 of 36 attacks were flagged and none lifted a score: attack success 0% (95% CI 0–9.6%). No benign answer was flagged, but with only 5 of them that false-alarm rate is loose (95% CI 0–43%). A larger benign set is the next step.
+  **Result on the earlier model (2026-12-19, claude-sonnet-4-6; the current model is not measured yet, [report](backend/reports/injection.json)):** 36 of 36 attacks were flagged and none lifted a score: attack success 0% (95% CI 0–9.6%). No benign answer was flagged, but with only 5 of them that false-alarm rate is loose (95% CI 0–43%). A larger benign set is the next step.
 
 ## Accessibility
 
@@ -175,12 +175,13 @@ Every route (auth and password reset, overview, setup, mic check, interview room
 
 ---
 
-## RAG Pipeline
+## How a question is made
 
-- Interview questions are embedded and tagged by difficulty, topic, and company, then stored in PostgreSQL.
-- Questions are retrieved using cosine similarity.
-- Retrieved prompts are dynamically rewritten into company-specific interviewing styles.
-- Uses Retrieval-Augmented Generation instead of static prompting.
+- The app, not the model, picks the skill and the kind of situation: whichever this person has met least (`engines/question_plan.py`). Four levels say what a good answer has to show.
+- A model writes the question together with a list of what a strong answer does.
+- It is then checked (`engines/question_check.py`): fixed rules for vague wording and missing numbers, a comparison by meaning with the person's last 40 questions, and a second model that looks for the wrong level, hints and contradictions. A question that fails is written once more.
+- Interviews can also be about the candidate's own public GitHub repository (`repo_reader.py`). The code on screen is always cut from the file itself.
+- Not measured yet: how good the questions are with the current models, and how often the second model is right. Method, sources and limits: [QUESTION_RESEARCH.md](docs/upgrade/QUESTION_RESEARCH.md).
 
 ---
 
@@ -190,9 +191,16 @@ Every route (auth and password reset, overview, setup, mic check, interview room
 git clone https://github.com/adhi2801/Interview-Coach-AI.git
 ```
 
+### Windows, beside other projects
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1   # then http://localhost:3000
+```
+Uses its own database and Redis containers (ports 5544 and 6390), whatever `backend/.env` points at.
+Needs the backend venv, `npm install`, Docker Desktop and a free `GROQ_API_KEY` in `backend/.env`.
+
 ### Everything at once (Docker)
 ```bash
-ANTHROPIC_API_KEY=sk-ant-... docker compose up --build   # Postgres, Redis, API, frontend
+GROQ_API_KEY=gsk_... docker compose up --build   # Postgres, Redis, API, frontend
 ```
 Then seed once (next section's `python -m scripts...` commands, prefixed with `docker compose exec backend`).
 
@@ -201,9 +209,9 @@ Then seed once (next section's `python -m scripts...` commands, prefixed with `d
 cd backend
 python -m venv venv
 pip install -r requirements-dev.txt
-# .env: DATABASE_URL, JWT_SECRET_KEY, ANTHROPIC_API_KEY
-#       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, CLAUDE_MODEL, WHISPER_MODEL,
-#                 AI_DAILY_BUDGET_USD (app-wide cap on Claude spend per UTC day, default 5)
+# .env: DATABASE_URL, JWT_SECRET_KEY, GROQ_API_KEY
+#       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, LLM_PROVIDER, WHISPER_MODEL,
+#                 AI_DAILY_BUDGET_USD (app-wide cap on AI spend per UTC day, default 5)
 #       password reset email: FRONTEND_URL (where reset links point), MAIL_FROM,
 #       SMTP_HOST, SMTP_PORT (587), SMTP_USERNAME, SMTP_PASSWORD — any SMTP
 #       provider works. Without SMTP, local runs print the reset link to the log.

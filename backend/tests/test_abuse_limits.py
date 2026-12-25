@@ -168,9 +168,11 @@ def test_every_ai_route_charges_the_allowance(client, monkeypatch):  # noqa: F81
     client.post("/answer/submit", headers=headers, json=answer_payload(session))
     client.post("/coding/hint", headers=headers, json={"problem": "p", "current_code": "c"})
     client.get("/companies/some-new-startup/profile", headers=headers)
-    assert len(charged) == 5 and all(c > 0 for c in charged)
+    monkeypatch.setattr(services.pushback, "reply", lambda *a: {"hit": "", "back": "Why?"})
+    client.post("/landing/pushback", headers=headers, json={"company": "google", "answer": "One Redis."})
+    assert len(charged) == 6 and all(c > 0 for c in charged)
     client.get("/companies/google/profile", headers=headers)  # built-in profiles are free
-    assert len(charged) == 5
+    assert len(charged) == 6
 
 
 def test_an_exhausted_allowance_blocks_before_any_paid_call(client, monkeypatch):  # noqa: F811

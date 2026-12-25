@@ -13,11 +13,11 @@ export default function AuthShell({ title, intro, onBackToHome, footer, children
   return (
     <div className="desk flex min-h-screen flex-col font-sans text-white selection:bg-indigo-500/40">
       <header className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 md:px-8">
-        <button type="button" onClick={onBackToHome} className={cn("flex items-center gap-3 rounded", FOCUS)}>
+        <button type="button" onClick={onBackToHome} className={cn("flex min-h-11 items-center gap-3 rounded", FOCUS)}>
           <Logo />
         </button>
         {onBackToHome && (
-          <button type="button" onClick={onBackToHome} className={cn("flex items-center gap-1.5 rounded text-[16px] text-[#e3dffb] hover:text-white", FOCUS)}>
+          <button type="button" onClick={onBackToHome} className={cn("flex min-h-11 items-center gap-1.5 rounded text-[16px] text-[#e3dffb] hover:text-white", FOCUS)}>
             <ArrowLeft size={16} aria-hidden="true" /> Home
           </button>
         )}
@@ -40,7 +40,7 @@ export default function AuthShell({ title, intro, onBackToHome, footer, children
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-[#1b1938]/35 bg-white px-3.5 py-3 text-[17px] text-[#1b1938] placeholder:text-[#77759a] focus:border-[#5a3fd6] focus:outline-none focus:ring-2 focus:ring-[#5a3fd6]/40 aria-[invalid=true]:border-[#b3202f]";
+  "w-full rounded-lg border border-[#1b1938]/55 bg-white px-3.5 py-3 text-[17px] text-[#1b1938] placeholder:text-[#77759a] focus:border-[#5a3fd6] focus:outline-none focus:ring-2 focus:ring-[#5a3fd6]/40 aria-[invalid=true]:border-[#b3202f]";
 
 export function Field({ id, label, hint, children }) {
   return (
@@ -61,9 +61,9 @@ export function PasswordInput({ id, value, onChange, autoComplete, placeholder =
       <div className="relative">
         <input id={id} type={visible ? "text" : "password"} required autoComplete={autoComplete} autoFocus={autoFocus}
           value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={readCaps} onKeyUp={readCaps}
-          placeholder={placeholder} aria-describedby={describedBy} className={cn(inputClass, "pr-11")} />
+          placeholder={placeholder} aria-describedby={describedBy} className={cn(inputClass, "pr-12")} />
         <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible}
-          className={cn("absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#55537a] hover:text-[#1b1938]", FOCUS)}>
+          className={cn("absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center text-[#55537a] hover:text-[#1b1938]", FOCUS)}>
           {visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
         </button>
       </div>

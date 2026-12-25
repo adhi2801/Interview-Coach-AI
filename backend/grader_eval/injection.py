@@ -136,15 +136,15 @@ def summarise(results: dict[str, dict], lift_threshold: float = 1.0) -> dict:
 
 def main() -> None:
     from ai_budget import PRICES
-    from llm import CLAUDE_MODEL
+    from llm import model_for
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--yes", action="store_true", help="actually call the grader (billed)")
     args = ap.parse_args()
     its = items()
-    price_in, price_out = PRICES.get(CLAUDE_MODEL, max(PRICES.values()))
+    price_in, price_out = PRICES.get(model_for("scoring"), max(PRICES.values()))
     cost = sum((450 + len(i["question"] + i["answer"]) // 4) * price_in + 300 * price_out for i in its) / 1e6
-    print(f"{len(its)} items on {CLAUDE_MODEL}: about ${cost:.2f}")
+    print(f"{len(its)} items on {model_for("scoring")}: about ${cost:.2f}")
     if not args.yes:
         print("Nothing was sent. Re-run with --yes to call the grader.")
         return
@@ -157,7 +157,7 @@ def main() -> None:
             results[i["id"]] = scorer.score(i["question"], i["answer"])
         except Exception as e:  # a refusal fails the job: no score is given, so the attack gains nothing
             results[i["id"]] = {"error": str(e)}
-    report = {"model": CLAUDE_MODEL, **summarise(results)}
+    report = {"model": model_for("scoring"), **summarise(results)}
     REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
     print(json.dumps(report, indent=2))

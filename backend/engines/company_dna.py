@@ -1,20 +1,15 @@
-import os
-import redis
 import json as json_module
 import structlog
 import llm
 from llm import make_client
 from dotenv import load_dotenv
+from redis_client import connect
 
 load_dotenv()
 
 logger = structlog.get_logger()
 
-try:
-    redis_client = redis.from_url(os.getenv("REDIS_URL"), decode_responses=True, socket_connect_timeout=2)
-    redis_client.ping()
-except Exception:
-    redis_client = None
+redis_client = connect()
 
 REQUIRED_PROFILE_KEYS = ["name", "focus_areas", "behavioral_framework", "question_style", "red_flags", "green_flags", "values", "typical_rounds", "difficulty_bias"]
 
@@ -141,7 +136,11 @@ class CompanyDNAEngine:
 
         cache_key = f"company_dna:{key}"
         if redis_client:
-            cached = redis_client.get(cache_key)
+            try:
+                cached = redis_client.get(cache_key)
+            except Exception as e:  # only a cache: generate the profile instead
+                logger.warning("company_dna_cache_unavailable", error_type=type(e).__name__)
+                cached = None
             if cached:
                 return json_module.loads(cached)
 
@@ -153,7 +152,10 @@ class CompanyDNAEngine:
                 self._local_cache.pop(next(iter(self._local_cache)))
             self._local_cache[key] = profile
             if redis_client:
-                redis_client.setex(cache_key, 60 * 60 * 24 * 7, json_module.dumps(profile))
+                try:
+                    redis_client.setex(cache_key, 60 * 60 * 24 * 7, json_module.dumps(profile))
+                except Exception as e:  # kept in _local_cache above
+                    logger.warning("company_dna_cache_unavailable", error_type=type(e).__name__)
 
         return dict(profile)
 

@@ -185,4 +185,28 @@ api.interceptors.response.use(
   }
 );
 
+const RETRY_AFTER_MS = [1000, 3000];
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * POST for an action that must happen once: starting a session, submitting an
+ * answer. If the connection drops, or the first try is still being worked on,
+ * it is sent again with the same Idempotency-Key, and the server gives the
+ * first answer back instead of scoring or charging twice. Pressing the button
+ * again is a new action, with a new key.
+ */
+export async function postOnce(path, body, config = {}) {
+  const headers = { ...config.headers, "Idempotency-Key": crypto.randomUUID() };
+  for (let tries = 0; ; tries++) {
+    try {
+      return await api.post(path, body, { ...config, headers });
+    } catch (err) {
+      const unanswered = err.status === undefined && !err.isCancel;
+      const stillWorking = err.status === 409 && err.data?.code === "request_in_progress";
+      if (tries >= RETRY_AFTER_MS.length || !(unanswered || stillWorking)) throw err;
+      await pause(RETRY_AFTER_MS[tries]);
+    }
+  }
+}
+
 export default api;

@@ -9,9 +9,10 @@ from collections.abc import Iterator
 from typing import Any
 
 import ai_budget
+import circuit_breaker
 from llm import retry as _retry
-from llm.core import (CLAUDE_MODEL, DEFAULT_TIMEOUT_S, LLMResult, Usage, _check_feature, _observed, _refusal,
-                      _Tally, _text_of, build_request, ledger_for)
+from llm.core import (DEFAULT_TIMEOUT_S, LLMResult, Usage, _check_feature, _observed, _refusal,
+                      _Tally, _text_of, build_request, ledger_for, model_for)
 from llm.retry import DEFAULT_RETRY, RetryPolicy, is_retryable
 
 
@@ -73,7 +74,7 @@ class LLMStream:
                 ai_budget.ensure_budget(self._ledger)
                 started_output = False
                 try:
-                    with self._client.messages.stream(**self._request) as stream:
+                    with circuit_breaker.ai.guard(is_retryable), self._client.messages.stream(**self._request) as stream:
                         final = None
                         try:
                             for text in stream.text_stream:
@@ -84,7 +85,8 @@ class LLMStream:
                             if final is None:  # failed or abandoned mid-stream: charge what is known
                                 tally.charge(_partial_usage(stream))
                 except Exception as exc:
-                    if started_output or not is_retryable(exc) or tally.attempts >= self._retry.max_attempts:
+                    if (started_output or not is_retryable(exc)
+                            or not self._retry.allows_another(tally.attempts, tally.elapsed_s())):
                         raise
                     tally.retried.append(type(exc).__name__)
                     _retry.sleep(self._retry.delay_s(tally.attempts, exc))
@@ -99,7 +101,7 @@ class LLMStream:
 
 
 def stream(client: Any, *, feature: str, messages: list[dict], max_tokens: int, system: str | None = None,
-           model: str = CLAUDE_MODEL, timeout: float = DEFAULT_TIMEOUT_S, cache_system: bool = False,
+           model: str | None = None, timeout: float = DEFAULT_TIMEOUT_S, cache_system: bool = False,
            retry: RetryPolicy = DEFAULT_RETRY) -> LLMStream:
     """A streamed Claude call (plain text). Nothing is sent until the
     returned LLMStream is iterated.
@@ -110,6 +112,7 @@ def stream(client: Any, *, feature: str, messages: list[dict], max_tokens: int, 
         s.result.stop_reason  # "end_turn", or "max_tokens" if it was cut off
     """
     _check_feature(feature)
+    model = model or model_for(feature)
     request = build_request(model=model, system=system, messages=messages, max_tokens=max_tokens,
                             json_schema=None, timeout=timeout, cache_system=cache_system)
     return LLMStream(client, feature=feature, request=request, model=model, retry=retry)

@@ -224,8 +224,8 @@ export const SIM_ELO_BANDS = {
 
 export const ARCHITECTURE_CARDS = [
   { title: "FastAPI backend", desc: "Runs the interview: sessions, ratings, the scoring pipeline and the daily AI budget." },
-  { title: "Claude for questions and scores", desc: "Writes the questions and follow-ups, grades each answer on five dimensions, and marks quotes from it." },
-  { title: "Retrieval without a vector database", desc: "Embeddings live in PostgreSQL and are compared in Python. At this size that is enough." },
+  { title: "A model for each job", desc: "One open model writes the questions and follow-ups and marks quotes from your answer. Another grades it on five dimensions." },
+  { title: "Questions are checked first", desc: "Each new question is compared by meaning with the ones you had before, and a second model looks for vague wording and the wrong level." },
   { title: "Code runs in Judge0", desc: "Your code runs in a separate sandbox against hidden tests. Each problem's own solution has to pass them first." },
   { title: "Voice over a WebSocket", desc: "A recording goes up when you stop, Whisper transcribes it on the server, then pace and filler words are counted." },
   { title: "Sign-in and storage", desc: "Passwords are hashed with bcrypt. The session token sits in a cookie that page scripts can't read." },

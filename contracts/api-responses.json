@@ -4,7 +4,7 @@
   "auth.cookie": ["user", "expires_at"],
   "auth.user": ["id", "email", "name", "elo_rating", "is_guest"],
   "forgot_password": ["status", "message"],
-  "session_start": ["session_id", "question", "persona", "scenario", "constraints", "ask", "category", "sub_category", "difficulty", "company_profile"],
+  "session_start": ["session_id", "question", "persona", "scenario", "constraints", "ask", "category", "sub_category", "code", "difficulty", "company_profile"],
   "coding_run": ["results", "passed_count", "total"],
   "coding_run.result": ["passed", "input", "expected", "actual", "stderr"],
   "coding_submit": ["submission_id", "tests_passed", "tests_total", "complexity_estimate", "cleanliness_score", "naming_score", "feedback", "quality_review_unavailable", "previous_elo", "new_elo"]

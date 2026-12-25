@@ -52,15 +52,15 @@ export function bandPosition(rating, band) {
   return { pct, where };
 }
 
-// The one next step. The backend (api/routes/interview.py) follows up on the
-// same answer when it scored 7 or more, and otherwise picks a new question
-// at the updated rating; the copy says exactly that and no more.
-export function nextStep({ isLastNode, questionNum, total, overall, flagged }) {
+// The one next step. The backend (api/routes/interview.py) decides whether the
+// next question follows up on this answer and says so; the copy repeats that
+// and no more.
+export function nextStep({ isLastNode, questionNum, total, followsUp }) {
   if (isLastNode) {
     return { action: "Finish session", detail: `That was question ${total} of ${total}. Finishing closes the session.` };
   }
   const n = questionNum + 1;
-  if (!flagged && overall >= 7) {
+  if (followsUp) {
     return { action: "Next question", detail: `Question ${n} of ${total} follows up on this answer.` };
   }
   return { action: "Next question", detail: `Question ${n} of ${total} is a new one, set at your updated rating.` };

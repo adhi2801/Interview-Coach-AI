@@ -52,7 +52,7 @@ const STATS = [
   ["4", "editor languages"],
 ];
 
-export default function Landing({ onGetStarted, onSignIn, onNavigatePrivacy, onNavigateTerms }) {
+export default function Landing({ onAuth, onGetStarted, onSignIn, onNavigatePrivacy, onNavigateTerms }) {
   const [below, setBelow] = useState(false);
   const pending = useRef(null);
   const complete = useRef(false);
@@ -96,11 +96,13 @@ export default function Landing({ onGetStarted, onSignIn, onNavigatePrivacy, onN
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#0d0926] font-sans text-white selection:bg-indigo-500/40">
       <TopNav onGetStarted={onGetStarted} onSignIn={onSignIn} goTo={goTo} />
       <main>
-        <Hero onGetStarted={onGetStarted} />
+        {/* On a phone, straight to the question: the heading would push the box off screen. */}
+        <Hero onTry={() => goTo(window.innerWidth < 1024 ? "try" : "demo")} />
         {below && (
           <Suspense fallback={<div className="min-h-screen" aria-hidden="true" />}>
             <BelowFold
               nav={NAV}
+              onAuth={onAuth}
               onGetStarted={onGetStarted}
               onNavigatePrivacy={onNavigatePrivacy}
               onNavigateTerms={onNavigateTerms}
@@ -160,21 +162,21 @@ function TopNav({ onGetStarted, onSignIn, goTo }) {
     >
       <div>
         <nav aria-label="Primary" className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between px-5 sm:px-8 xl:px-12">
-          <a href="#top" onClick={(e) => go(e, "top")} className={cn("flex items-center gap-3 rounded", FOCUS)}>
+          <a href="#top" onClick={(e) => go(e, "top")} className={cn("flex min-h-11 items-center gap-3 rounded", FOCUS)}>
             <Logo motion="draw" />
           </a>
           <ul className="hidden items-center gap-7 lg:flex">
             {NAV.map((n) => (
               <li key={n.id}>
-                <a href={`#${n.id}`} onClick={(e) => go(e, n.id)} className={cn("text-[15px] text-[#cdc9ec] transition-colors hover:text-white", FOCUS)}>
+                <a href={`#${n.id}`} onClick={(e) => go(e, n.id)} className={cn("flex min-h-11 items-center text-[15px] text-[#cdc9ec] transition-colors hover:text-white", FOCUS)}>
                   {n.label}
                 </a>
               </li>
             ))}
           </ul>
           <div className="flex items-center gap-4">
-            <button onClick={onSignIn} className={cn("hidden text-[15px] text-[#e3dffb] transition-colors hover:text-white sm:block", FOCUS)}>Sign in</button>
-            <button onClick={onGetStarted} className={cn("group flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[15px] font-semibold text-black transition-colors hover:bg-indigo-100", FOCUS)}>
+            <button onClick={onSignIn} className={cn("hidden min-h-11 text-[15px] text-[#e3dffb] transition-colors hover:text-white sm:block", FOCUS)}>Sign in</button>
+            <button onClick={onGetStarted} className={cn("group flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold text-black transition-colors hover:bg-indigo-100", FOCUS)}>
               Start free <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
@@ -196,7 +198,7 @@ function MaskLine({ children, delay, className }) {
   );
 }
 
-function Hero({ onGetStarted }) {
+function Hero({ onTry }) {
   const problems = useProblemCount();
   return (
     <section id="top" className="relative overflow-clip pt-16">
@@ -214,19 +216,19 @@ function Hero({ onGetStarted }) {
 
       {/* The promise and the proof share the first screen: the headline beside
           the thing you actually get. */}
-      <div className="relative mx-auto grid max-w-[1400px] items-start gap-x-14 gap-y-14 px-5 pb-20 pt-14 sm:px-8 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:pb-24 xl:px-12">
+      <div className="relative mx-auto grid max-w-[1400px] items-start gap-x-14 gap-y-14 px-5 pb-20 pt-14 sm:px-8 md:pt-20 lg:pt-[clamp(32px,6.5vh,72px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:pb-24 xl:px-12">
         <div className="lg:sticky lg:top-28">
-          <h1 className="font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] sm:text-[84px] xl:text-[104px]">
+          <h1 className="font-headline text-[56px] font-extrabold leading-[0.92] tracking-[-0.045em] sm:text-[84px] lg:text-[clamp(56px,min(5.5vw,10.6vh),96px)]">
             <MaskLine delay={0.1}>A real interview.</MaskLine>
-            <MaskLine delay={0.22}><Iridescent>Not a practice quiz.</Iridescent></MaskLine>
+            <MaskLine delay={0.22}><Iridescent className="text-balance">Not a practice quiz.</Iridescent></MaskLine>
           </h1>
-          <div style={{ animationDelay: "0.4s" }} className="fade-up mt-8">
-            <p className="max-w-[34ch] text-pretty text-[19px] leading-relaxed text-[#e3dffb] md:text-[21px]">
+          <div style={{ animationDelay: "0.4s" }} className="fade-up mt-6">
+            <p className="max-w-[34ch] text-pretty text-[19px] leading-relaxed text-[#e3dffb]">
               Pick a company and a role. It asks, pushes back on your answers, marks what you said and tells you what to study next. Free.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Magnetic>
-                <button onClick={onGetStarted} className={cn("btn-liquid flex items-center gap-2 rounded-full px-8 py-4 text-[16px] font-semibold", FOCUS)}>
+                <button onClick={onTry} className={cn("btn-liquid flex items-center gap-2 rounded-full px-8 py-4 text-[16px] font-semibold", FOCUS)}>
                   <Play size={15} className="fill-current" /> Try your first question
                 </button>
               </Magnetic>
