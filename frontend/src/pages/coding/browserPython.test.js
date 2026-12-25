@@ -69,6 +69,32 @@ describe("the runner", () => {
     expect(await running).toEqual({ passed_count: 1, total: 2, results: [
       { input: "1", expected: "1", actual: "1", stderr: "", passed: true }, { input: "2", expected: "2", actual: "5", stderr: "", passed: false }] });
   });
+  it("says when Python itself is still starting, and only then", async () => {
+    const python = createBrowserPython(spawn);
+    const said = vi.fn();
+    const first = python.run("code", EXAMPLES.slice(0, 1), said);
+    expect(said.mock.calls).toEqual([[true]]);
+    say(workers[0], { type: "ready" });
+    await soon();
+    expect(said.mock.calls).toEqual([[true], [false]]);
+    say(workers[0], { type: "ran", stdout: "1\n", stderr: "", ok: true });
+    await first;
+
+    said.mockClear();
+    const second = python.run("code", EXAMPLES.slice(0, 1), said);
+    await soon();
+    expect(said).not.toHaveBeenCalledWith(true);
+    say(workers[0], { type: "ran", stdout: "1\n", stderr: "", ok: true });
+    await second;
+  });
+  it("isn't downloaded over a very slow connection, or when data is being saved", () => {
+    for (const connection of [{ effectiveType: "2g" }, { effectiveType: "slow-2g" }, { saveData: true, effectiveType: "4g" }]) {
+      vi.stubGlobal("navigator", { connection });
+      createBrowserPython(spawn).warm();
+    }
+    vi.unstubAllGlobals();
+    expect(workers).toHaveLength(0);
+  });
   it("stops an endless loop and is ready for another try", async () => {
     vi.useFakeTimers();
     const running = createBrowserPython(spawn).run("code", EXAMPLES);

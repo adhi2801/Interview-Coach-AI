@@ -8,6 +8,37 @@ async function chooseLanguage(page, label) {
   await page.getByRole("option", { name: label }).click();
 }
 
+test("Python loads when the room opens, and runs the examples without the server", async ({ page, backend, signedIn: _ }) => {
+  test.slow();
+  await servePython(page);
+  const asked = page.waitForRequest(/pyodide\.mjs$/, { timeout: 30_000 });
+  await page.goto("/coding");
+  await expect(editorText(page)).toContainText("two_sum in Python", { timeout: 20_000 });
+  await asked; // nothing has been typed yet
+
+  const run = async (code) => {
+    await editor(page).click();
+    await page.keyboard.press("Control+A");
+    await page.keyboard.insertText(code);
+    await page.getByRole("button", { name: /^Run/ }).click();
+  };
+  const serverRuns = () => backend.calls.filter((c) => c.path === "/coding/run").length;
+  // On a busy machine the server may answer the first run while Python goes
+  // on loading; from then on every run must stay in the browser.
+  let before;
+  await expect(async () => {
+    before = serverRuns();
+    await run("print(sum(map(int, input().split())))");
+    await expect(page.getByText("1 of 1 examples passed")).toBeVisible({ timeout: 20_000 });
+    expect(serverRuns()).toBe(before);
+  }).toPass({ timeout: 60_000 });
+  await run("print(undefined_name)");
+  await expect(page.getByText(/NameError/)).toBeVisible();
+  await run("while True: pass");
+  await expect(page.getByText("Time limit exceeded")).toBeVisible({ timeout: 15_000 });
+  expect(serverRuns()).toBe(before);
+});
+
 test.describe("coding room", () => {
   test.beforeEach(async ({ page, backend: _, signedIn: __ }) => {
     await page.goto("/coding");
@@ -77,26 +108,16 @@ test.describe("coding room", () => {
     expect(backend.calls.filter((c) => c.path === "/coding/run")).toHaveLength(1);
   });
 
-  test("Python examples run in the browser, without the server", async ({ page, backend }) => {
-    test.slow();
-    await servePython(page);
-    const type = async (code) => {
-      await editor(page).click();
-      await page.keyboard.press("Control+A");
-      await page.keyboard.insertText(code);
-    };
-    await type("print(sum(map(int, input().split())))");
+  test("a run that has to wait for Python says so, and goes to the server if Python can't load", async ({ page, backend }) => {
+    let letGo;
+    const held = new Promise((resolve) => { letGo = resolve; });
+    await page.route("https://cdn.jsdelivr.net/pyodide/**", async (route) => { await held; await route.abort(); });
     await page.getByRole("button", { name: /^Run/ }).click();
-    await expect(page.getByText("1 of 1 examples passed")).toBeVisible({ timeout: 15_000 });
-
-    await type("print(undefined_name)");
-    await page.getByRole("button", { name: /^Run/ }).click();
-    await expect(page.getByText(/NameError/)).toBeVisible();
-
-    await type("while True: pass");
-    await page.getByRole("button", { name: /^Run/ }).click();
-    await expect(page.getByText("Time limit exceeded")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Starting Python in your browser")).toBeVisible();
     expect(backend.calls.filter((c) => c.path === "/coding/run")).toHaveLength(0);
+    letGo();
+    await expect(page.getByText("1 of 1 examples passed")).toBeVisible();
+    expect(backend.calls.filter((c) => c.path === "/coding/run")).toHaveLength(1);
   });
 
   test("a failing example shows what went wrong and links to the line", async ({ page }) => {

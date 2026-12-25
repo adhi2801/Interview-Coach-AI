@@ -4,12 +4,14 @@
 import { needsJudge, sameOutput } from "./pyExamples";
 
 export const LIMIT_MS = 10_000; // for one example, as on the judge
-export const WAIT_MS = 6_000; // for the download, before the judge is asked
+// From Run until the judge is asked instead. Measured 25 Dec 2026 on a laptop:
+// 4 s to start with the files already here, 6 to 14 s on a first visit.
+export const WAIT_MS = 15_000;
 
 const spawnWorker = () => new Worker(new URL("./pyWorker.js", import.meta.url), { type: "module" });
 
 export function createBrowserPython(spawn = spawnWorker) {
-  let worker = null, ready = null, listen = null;
+  let worker = null, ready = null, started = false, listen = null;
 
   function stop() {
     worker?.terminate();
@@ -18,13 +20,15 @@ export function createBrowserPython(spawn = spawnWorker) {
   }
 
   function warm() {
-    if (worker || navigator.connection?.saveData) return;
+    const { saveData, effectiveType = "" } = navigator.connection || {};
+    if (worker || saveData || effectiveType.endsWith("2g")) return;
     const w = spawn();
     worker = w;
+    started = false;
     ready = new Promise((resolve) => {
       const hear = (message) => {
         if (w !== worker) return;
-        if (message.type === "ready") resolve(true);
+        if (message.type === "ready") { started = true; resolve(true); }
         else if (message.type === "failed") { resolve(false); stop(); }
         else listen?.(message);
       };
@@ -33,13 +37,16 @@ export function createBrowserPython(spawn = spawnWorker) {
     });
   }
 
-  async function run(code, examples) {
+  // `onStarting(true)` when the person has to wait for Python itself.
+  async function run(code, examples, onStarting = () => {}) {
     warm();
     if (!worker || !examples.length) return null;
+    if (!started) onStarting(true);
     let timer;
     const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), WAIT_MS); });
     const loaded = await Promise.race([ready, late]);
     clearTimeout(timer);
+    onStarting(false);
     if (!loaded || !worker) return null;
 
     const results = [];

@@ -24,6 +24,7 @@ test("the landing and how-it's-built pages run under the CSP", async ({ page, ba
 });
 
 test("the signed-in app, including the code editor, runs under the CSP", async ({ page, backend: _, signedIn: __ }) => {
+  test.slow();
   const seen = await watchViolations(page);
   for (const path of ["/", "/setup", "/replay", "/study-plan", "/settings"]) {
     await page.goto(path);
@@ -32,8 +33,12 @@ test("the signed-in app, including the code editor, runs under the CSP", async (
   await servePython(page);
   await page.goto("/coding");
   await expect(page.locator(".monaco-editor .view-lines").first()).toContainText("two_sum in Python", { timeout: 20_000 });
-  await page.getByRole("button", { name: /^Run/ }).click();
   // Really run by the browser's Python: the untouched starter prints nothing.
-  await expect(page.getByText("0 of 1 examples passed")).toBeVisible({ timeout: 15_000 });
+  // On a busy machine the first run can go to the (mocked) server, which says
+  // 1 of 1, while Python goes on loading for the next one.
+  await expect(async () => {
+    await page.getByRole("button", { name: /^Run/ }).click();
+    await expect(page.getByText("0 of 1 examples passed")).toBeVisible({ timeout: 17_000 });
+  }).toPass({ timeout: 55_000 });
   expect(seen).toEqual([]);
 });

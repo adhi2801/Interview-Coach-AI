@@ -7,7 +7,7 @@ import { Activity, BookOpenCheck, CheckCircle2, RotateCcw, XCircle } from "lucid
 import api from "../../lib/api";
 import { formatClock, parseErrorLine } from "./constants";
 
-export function OutputTab({ runState, resultsSource, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview }) {
+export function OutputTab({ runState, resultsSource, pythonStarting, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview }) {
   const running = runState === "running";
   return (
     <div className="space-y-5">
@@ -20,7 +20,9 @@ export function OutputTab({ runState, resultsSource, runError, runResults, runHi
         {running && (
           <p className="flex items-center gap-2 text-white">
             <Activity size={14} aria-hidden="true" className="animate-spin text-[#c9bcff]" />
-            {resultsSource === "submit" ? "Running every test and reviewing your code…" : "Running your code on the examples…"}
+            {resultsSource === "submit" ? "Running every test and reviewing your code…"
+              : pythonStarting ? "Starting Python in your browser. Only the first run waits for this…"
+                : "Running your code on the examples…"}
           </p>
         )}
         {runState === "error" && (
