@@ -3,6 +3,7 @@ import api, { postOnce } from "../lib/api";
 import { codeFor, recallProblem, rememberProblem, saveDraft } from "./coding/drafts";
 import { usePreferences } from "../lib/preferences";
 import Editor from "@monaco-editor/react";
+import { createBrowserPython } from "./coding/browserPython";
 import {
   Play, Send, Code2, ArrowLeft, AlertTriangle, Activity,
   Layers, PanelRightClose, PanelRightOpen, RotateCcw,
@@ -60,7 +61,13 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   useEffect(() => { languageRef.current = language; }, [language]);
   const saveTimer = useRef(null);
 
+  // Python examples run in this browser. It is fetched on the first keystroke,
+  // so it is there by the first Run.
+  const [browserPython] = useState(createBrowserPython);
+  useEffect(() => browserPython.stop, [browserPython]);
+
   function handleCodeChange(value) {
+    if (language === "python") browserPython.warm();
     const next = value || "";
     setCode(next);
     if (!problem?.slug) return;
@@ -225,12 +232,13 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
     setRunState("running");
     setFocusMode(false);
     try {
+      const here = language === "python" ? await browserPython.run(code, problem.sample_test_cases || []) : null;
       // Judge0 polling can take a while on a cold sandbox — longer than the
       // client's 30s default is fine here, a hung spinner is not.
-      const res = await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 });
-      setRunResults(res.data);
+      const data = here || (await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 })).data;
+      setRunResults(data);
       setRunState("output");
-      setRunHistory((prev) => [...prev, { type: "run", at: Date.now(), passed: res.data.passed_count, total: res.data.total }].slice(-10));
+      setRunHistory((prev) => [...prev, { type: "run", at: Date.now(), passed: data.passed_count, total: data.total }].slice(-10));
     } catch (err) {
       setRunError(err.message || "The sandbox did not return a result.");
       setRunState("error");

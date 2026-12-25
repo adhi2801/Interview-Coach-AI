@@ -1,10 +1,10 @@
-import { expect, test, REFERENCE_SOLUTION } from "./fixtures";
+import { expect, test, REFERENCE_SOLUTION, servePython } from "./fixtures";
 
 const editor = (page) => page.locator(".monaco-editor").first();
 const editorText = (page) => page.locator(".monaco-editor .view-lines").first();
 
 async function chooseLanguage(page, label) {
-  await page.getByRole("button", { name: /Python 3\.11|JavaScript ES6|C\+\+ 20|Java 17/ }).first().click();
+  await page.getByRole("button", { name: /Python 3\.14|JavaScript \(Node 22\)|C\+\+ 20|Java 17/ }).first().click();
   await page.getByRole("option", { name: label }).click();
 }
 
@@ -24,7 +24,7 @@ test.describe("coding room", () => {
     await expect(page.getByText("Two Sum").first()).toBeVisible();          // not a different problem
     await expect(editorText(page)).toContainText("two_sum in Java");
 
-    await chooseLanguage(page, "Python 3.11");
+    await chooseLanguage(page, "Python 3.14");
     await expect(editorText(page)).toContainText("my python answer");       // draft restored
   });
 
@@ -75,6 +75,28 @@ test.describe("coding room", () => {
     await page.keyboard.press("Control+Enter");
     await expect(page.getByText("1 of 1 examples passed")).toBeVisible();
     expect(backend.calls.filter((c) => c.path === "/coding/run")).toHaveLength(1);
+  });
+
+  test("Python examples run in the browser, without the server", async ({ page, backend }) => {
+    test.slow();
+    await servePython(page);
+    const type = async (code) => {
+      await editor(page).click();
+      await page.keyboard.press("Control+A");
+      await page.keyboard.insertText(code);
+    };
+    await type("print(sum(map(int, input().split())))");
+    await page.getByRole("button", { name: /^Run/ }).click();
+    await expect(page.getByText("1 of 1 examples passed")).toBeVisible({ timeout: 15_000 });
+
+    await type("print(undefined_name)");
+    await page.getByRole("button", { name: /^Run/ }).click();
+    await expect(page.getByText(/NameError/)).toBeVisible();
+
+    await type("while True: pass");
+    await page.getByRole("button", { name: /^Run/ }).click();
+    await expect(page.getByText("Time limit exceeded")).toBeVisible({ timeout: 15_000 });
+    expect(backend.calls.filter((c) => c.path === "/coding/run")).toHaveLength(0);
   });
 
   test("a failing example shows what went wrong and links to the line", async ({ page }) => {

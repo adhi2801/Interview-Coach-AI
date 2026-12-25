@@ -139,3 +139,13 @@ def test_unsupported_language_is_rejected_before_any_call():
         raise AssertionError("no request expected")
     with pytest.raises(ValueError):
         executor_with(handler).run_test_cases("x", "brainfuck", CASES)
+
+
+def test_the_editor_names_the_versions_that_run():
+    from pathlib import Path
+
+    labels = (Path(__file__).resolve().parents[2] / "frontend/src/pages/coding/constants.js").read_text(encoding="utf-8")
+    assert [code_executor.LANGUAGE_IDS[k] for k in ("python", "javascript", "java", "cpp")] == [113, 102, 91, 105]
+    assert all(name in labels for name in ('"Python 3.14"', '"JavaScript (Node 22)"', '"Java 17"', '"C++ 20"'))
+    assert code_executor._submission("x", "cpp", "")["compiler_options"].startswith("-std=c++20")
+    assert "compiler_options" not in code_executor._submission("x", "python", "")

@@ -69,6 +69,8 @@ export const test = base.extend({
     const submitted = new Set(); // problem ids this account has submitted, as the real API tracks
     let account = null; // set by /auth/guest and /auth/claim, as the real API would
 
+    // Without it the examples go to the server, as when the download fails.
+    await page.route("https://cdn.jsdelivr.net/pyodide/**", (route) => route.abort());
     await page.route(`${API}/**`, async (route) => {
       const req = route.request();
       const path = new URL(req.url()).pathname.replace(/^\/api/, "");
@@ -238,3 +240,9 @@ export { expect };
 // colour halfway through a fade. Endless and scroll-driven ones are left out.
 export const settled = (page) => page.waitForFunction(() => document.getAnimations()
   .every((a) => a.playState !== "running" || a.timeline !== document.timeline || a.effect?.getComputedTiming().iterations === Infinity));
+
+// The browser's own Python, from the installed package instead of the CDN.
+export const servePython = (page) => page.route("https://cdn.jsdelivr.net/pyodide/**", (route) => route.fulfill({
+  path: `node_modules/pyodide/${new URL(route.request().url()).pathname.split("/").pop()}`,
+  headers: { "access-control-allow-origin": "*" },
+}));

@@ -15,7 +15,7 @@ const POLICY_SECTIONS = [
   },
   {
     title: "Who else receives it",
-    body: "Interview answers and code, including the parts of your repository we ask about, go to Groq, which runs the AI models, to write questions, scores, hints and reviews. Code also goes to Judge0, which runs it. Password-reset emails are sent through an email provider. When error monitoring is switched on, crash reports go to Sentry with sensitive fields masked.",
+    body: "Interview answers and code, including the parts of your repository we ask about, go to Groq, which runs the AI models, to write questions, scores, hints and reviews. Code you submit also goes to Judge0, which runs it. Python examples run in your own browser when it can, and on Judge0 when it can't. Password-reset emails are sent through an email provider. When error monitoring is switched on, crash reports go to Sentry with sensitive fields masked.",
   },
   {
     title: "Your control",

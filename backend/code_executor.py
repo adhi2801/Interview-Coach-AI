@@ -20,14 +20,28 @@ load_dotenv()
 JUDGE0_URL = "https://judge0-ce.p.rapidapi.com/submissions"
 JUDGE0_API_KEY = os.getenv("JUDGE0_API_KEY")
 
+# Judge0 CE's ids, from https://ce.judge0.com/languages/all on 2026-12-25. The
+# editor names these versions (frontend/src/pages/coding/constants.js), and its
+# browser Python is 3.14 too, so Run and Submit agree.
 LANGUAGE_IDS = {
-    "python": 71,
-    "javascript": 63,
-    "java": 62,
-    "cpp": 54,
-    "c": 50,
-    "go": 60,
+    "python": 113,      # 3.14.0
+    "javascript": 102,  # Node.js 22.08.0
+    "java": 91,         # JDK 17.0.6
+    "cpp": 105,         # GCC 14.1.0
+    "c": 103,           # GCC 14.1.0
+    "go": 107,          # 1.23.5
 }
+COMPILER_OPTIONS = {"cpp": "-std=c++20 -O2"}  # GCC 14 alone would mean C++17
+
+
+def _submission(code: str, language: str, stdin: str) -> dict:
+    return {
+        "source_code": base64.b64encode(code.encode()).decode(),
+        "language_id": LANGUAGE_IDS[language],
+        "stdin": base64.b64encode(stdin.encode()).decode(),
+        "cpu_time_limit": EXECUTION_TIMEOUT_SECONDS,
+        **({"compiler_options": COMPILER_OPTIONS[language]} if language in COMPILER_OPTIONS else {}),
+    }
 
 EXECUTION_TIMEOUT_SECONDS = 10
 MAX_RETRIES = 2
@@ -150,12 +164,7 @@ class CodeExecutor:
         if language not in LANGUAGE_IDS:
             raise ValueError(f"Unsupported language: {language}. Supported: {list(LANGUAGE_IDS.keys())}")
 
-        payload = {
-            "source_code": base64.b64encode(code.encode()).decode(),
-            "language_id": LANGUAGE_IDS[language],
-            "stdin": base64.b64encode(stdin.encode()).decode(),
-            "cpu_time_limit": EXECUTION_TIMEOUT_SECONDS,
-        }
+        payload = _submission(code, language, stdin)
 
         for attempt in range(MAX_RETRIES):
             try:
@@ -203,15 +212,7 @@ class CodeExecutor:
             return []
 
         try:
-            submissions = [
-                {
-                    "source_code": base64.b64encode(code.encode()).decode(),
-                    "language_id": LANGUAGE_IDS[language],
-                    "stdin": base64.b64encode(case["input"].encode()).decode(),
-                    "cpu_time_limit": EXECUTION_TIMEOUT_SECONDS,
-                }
-                for case in test_cases
-            ]
+            submissions = [_submission(code, language, case["input"]) for case in test_cases]
 
             created = self._request("POST", "/batch?base64_encoded=true", json={"submissions": submissions})
             tokens = [item["token"] for item in created]
