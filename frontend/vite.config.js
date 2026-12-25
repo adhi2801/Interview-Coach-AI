@@ -50,7 +50,7 @@ const ROUTE_PAGES = {
   in: {
     "/": "pages/Overview", "/setup": "pages/InterviewSetup", "/preflight": "pages/PreflightCheck",
     "/interview": "pages/InterviewRoom", "/coding": "pages/CodingRoom", "/replay": "pages/Sessions",
-    "/study-plan": "pages/StudyPlanBrowser", "/settings": "pages/Settings", "/about": "pages/About",
+    "/study-plan": "pages/StudyPlanBrowser", "/drill": "pages/Drill", "/settings": "pages/Settings", "/about": "pages/About",
     "/privacy": "pages/PrivacyPolicy", "/terms": "pages/TermsOfService", "/reset-password": "pages/ResetPassword",
   },
   out: {
@@ -119,7 +119,7 @@ const earlyPreload = {
         `(function(){try{var m=${JSON.stringify(preload)};` +
         `var e=Date.parse(localStorage.getItem("session_expires_at")||"");` +
         `var s=!isNaN(e)&&e>Date.now()+3e4?"in":"out";` +
-        `var p=location.pathname.replace(/\\/\\d+$/,"").replace(/\\/$/,"")||"/";` +
+        `var p=location.pathname.replace(/\\/\\d+$/,"").replace(/^\\/drill\\/.*/,"/drill").replace(/\\/$/,"")||"/";` +
         `(m[s][p]||[]).forEach(function(f){var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href="/"+f;document.head.appendChild(l);});` +
         `}catch(_){}})();`;
       earlyPreload.routeChunks = { entry: [...already].filter(Boolean), routes: map };

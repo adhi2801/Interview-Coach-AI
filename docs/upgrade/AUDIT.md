@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 55 of 281 are done and 62 are in progress: 20% done, or 31% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 57 of 281 are done and 63 are in progress: 20% done, or 31% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -15,13 +15,13 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 2. Landing | 1 | 4 | 5 |
 | 3. Auth | 2 | 1 | 5 |
 | 4. Onboarding | 0 | 0 | 4 |
-| 5. Overview | 1 | 1 | 7 |
+| 5. Overview | 2 | 1 | 6 |
 | 6. Interview setup | 1 | 1 | 5 |
 | 7. Preflight | 0 | 2 | 1 |
 | 8. Interview room | 4 | 2 | 11 |
-| 9. Debrief | 6 | 1 | 4 |
+| 9. Debrief | 7 | 1 | 3 |
 | 10. Coding room | 0 | 1 | 11 |
-| 11. Knowledge graph | 1 | 0 | 4 |
+| 11. Knowledge graph | 1 | 1 | 3 |
 | 12. Sessions and replay | 2 | 0 | 2 |
 | 13. Study plan | 1 | 0 | 4 |
 | 14. Settings and account | 3 | 0 | 1 |
@@ -39,7 +39,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 26. New technical features | 2 | 1 | 11 |
 | 27. Coding room, new features | 0 | 0 | 14 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
-| **All** | 55 | 62 | 164 |
+| **All** | 57 | 63 | 161 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -106,7 +106,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 52. [ ] **U** FE · Rating chart: range switch, session markers, hover opens that session
 53. [ ] **N** FE · Progress radar by dimension against the target level band
 54. [ ] **N** FE · 53-week practice heatmap with streak freeze (replaces the 6-row rhythm grid)
-55. [ ] **U** FE · Each gap in "Work on next" opens a 10-minute drill
+55. [x] **U** FE · Each gap in "Work on next" opens a 5-minute drill (from its study plan)
 56. [ ] **U** AI · "Pattern in your results" claims only patterns that pass a sample-size and CI gate
 57. [ ] **N** FE · Readiness per target company, with why
 58. [ ] **N** FE · Daily review cards (spaced repetition from your own mistakes), retention measured
@@ -156,7 +156,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 94. [x] **N** FE · End-of-session summary across all questions
 95. [ ] **N** BE · Shareable debrief link and PDF export
 96. [ ] **U** FE · "Useful feedback?" asks why and feeds the grader-eval set
-97. [ ] **U** FE · "What to study" items open drills
+97. [x] **U** FE · "What to study" items open drills (in a new tab, so the interview stays open)
 
 ## 10. Coding room
 98. [ ] **U** FE · Problem statement: constraints, several examples, follow-up variants
@@ -175,7 +175,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 ## 11. Knowledge graph
 110. [x] **U** FE · Dependency lines drawn on hover and select (today a grid of dots)
 111. [ ] **U** FE · Topic page: what it is, why it matters for your company, your evidence, a drill
-112. [ ] **N** AI · 5-minute topic drills, generated and graded
+112. [~] **N** AI · 5-minute topic drills, generated and graded (built and tested; no live model has written one yet)
 113. [ ] **U** AI · Each gap shows how sure we are (number and recency of answers)
 114. [ ] **U** FE · Phone layout for the graph
 

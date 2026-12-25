@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import api from "../../lib/api";
+import { useTransitionNavigate } from "../../lib/navigation";
 import { descendants, humanize, learningPath, STATUS } from "./graph";
 import { StatusMark } from "./TopicMap";
 
@@ -85,6 +86,7 @@ function StartHere({ graph, readySet, onSelect }) {
 
 export default function Inspector({ graph, selected, readySet, onSelect }) {
   const [descriptions, setDescriptions] = useState({});
+  const navigate = useTransitionNavigate();
 
   useEffect(() => {
     if (!selected) return undefined;
@@ -122,6 +124,10 @@ export default function Inspector({ graph, selected, readySet, onSelect }) {
           urgent={topic.urgency === "critical" || topic.urgency === "high"} />
         <span>{statusSentence(topic, graph, readySet.has(selected))}</span>
       </p>
+      <button type="button" onClick={() => navigate(`/drill/${encodeURIComponent(selected)}`)}
+        className="mt-5 min-h-11 rounded-full bg-[#1b1938] px-5 text-[16px] font-medium text-white hover:bg-[#3a3570]">
+        5-minute drill
+      </button>
 
       {path.length > 1 && (
         <section className="mt-8">

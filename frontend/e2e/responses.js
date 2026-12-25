@@ -43,3 +43,18 @@ export const CODING_SUBMIT = {
   submission_id: 5, tests_passed: 2, tests_total: 2, complexity_estimate: "O(1)", cleanliness_score: 8,
   naming_score: 9, feedback: "Clean and direct.", quality_review_unavailable: false, previous_elo: 1200, new_elo: 1216,
 };
+
+// POST /drills and POST /drills/{id}/answer (backend/api/routes/drills.py).
+export const DRILL = {
+  situation: "A checkout service reads stock from a replica that runs 4 seconds behind the primary.",
+  ask: "How do you stop it selling the last item twice?",
+};
+export const DRILL_RESULT = {
+  checks: [
+    { text: "Says where the deciding write happens", met: "yes", quote: "The primary decides" },
+    { text: "Says what the second buyer sees", met: "partly", quote: "" },
+    { text: "Accepts stale reads somewhere", met: "no", quote: "" },
+  ],
+  wrong: "",
+  strong_answer: "Let the primary decide with a conditional update, and tell the second buyer it has just sold out.",
+};

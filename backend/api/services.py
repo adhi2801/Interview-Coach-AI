@@ -12,6 +12,7 @@ from code_executor import CodeExecutor
 from coding_engine import CodingEngine
 from engines.clarifier import Clarifier
 from engines.adaptive_difficulty import AdaptiveDifficultyEngine
+from engines.drill import DrillCoach
 from engines.company_dna import CompanyDNAEngine
 from engines.knowledge_graph import KnowledgeGapGraph
 from engines.marking import AnswerMarker
@@ -42,6 +43,7 @@ replay_system = ReplaySystem()
 pushback = PushbackInterviewer()
 clarifier = Clarifier()
 own_code = OwnCodeInterviewer()
+drill_coach = DrillCoach(lambda texts: difficulty_engine.vector_store.embedder.encode(texts))
 repo_reader = RepoReader()
 coding_engine = CodingEngine()
 code_executor = CodeExecutor()
