@@ -97,7 +97,8 @@ class PeerComparisonEngine:
                 Answer.score_cultural_fit, Answer.score_confidence,
             ).join(InterviewSession).filter(
                 InterviewSession.difficulty_level >= min_diff,
-                InterviewSession.difficulty_level <= max_diff
+                InterviewSession.difficulty_level <= max_diff,
+                Answer.attempt == 1,
             ).all()
 
             overall_scores = [sum(row) / 5 for row in rows if all(v is not None for v in row)]

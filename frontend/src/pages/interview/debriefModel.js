@@ -44,6 +44,17 @@ export function strongestDimension(scores, { flagged = false } = {}) {
   };
 }
 
+// What changed since the first try at the same question, or null when there is
+// nothing to compare: no first try, or one of the two wasn't graded on its content.
+export function sinceFirstTry(first, now) {
+  const before = overallScore(first), after = overallScore(now);
+  if (before == null || after == null || gradingFlags(first).flagged || gradingFlags(now).flagged) return null;
+  const was = Object.fromEntries(DIMENSIONS.filter((d) => typeof first[d.key] === "number").map((d) => [d.key, first[d.key]]));
+  const missed = new Set((first.checks || []).filter((c) => c.met !== "yes").map((c) => c.text));
+  const added = (now.checks || []).filter((c) => c.met === "yes" && missed.has(c.text)).map((c) => c.text);
+  return { before, after, was, added };
+}
+
 // Where a rating sits against the role's level band ({label, low, high}).
 export function bandPosition(rating, band) {
   if (!band || typeof rating !== "number" || !(band.high > band.low)) return null;

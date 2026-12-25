@@ -13,6 +13,8 @@ import { EmptyState, LoadError } from "../components/app/LoadState";
 import StudyPlan from "./StudyPlan";
 import { humanize } from "./knowledge/graph";
 import Checks from "./interview/Checks";
+import { sinceFirstTry } from "./interview/debriefModel";
+import { sessionSummary } from "./interview/sessionSummary";
 import CodeSheet from "./interview/CodeSheet";
 import MarkedScript from "./interview/MarkedScript";
 import { Dimensions, ScoreRing } from "./interview/ScorePanel";
@@ -148,6 +150,56 @@ function SessionsList({ onSelectSession, onExit }) {
 
 // -------------------------------------------------------------- replay ----
 
+// The session as a whole, above its questions.
+function Summary({ summary, onStudy }) {
+  const { strongest, weakest, points, study } = summary;
+  const facts = [
+    strongest && ["Strongest", strongest.label, `${strongest.average.toFixed(1)} on average`],
+    weakest && ["Work on", weakest.label, `${weakest.average.toFixed(1)} on average`],
+    points && ["Points made", `${points.said} of ${points.of}`, "that strong answers cover"],
+    study && ["Study next", humanize(study.gap), study.times > 1 ? `came up in ${study.times} answers` : "a gap in one answer"],
+  ].filter(Boolean);
+  if (!facts.length) return null;
+  return (
+    <section aria-label="This session as a whole" className="mb-10">
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-6 lg:flex lg:flex-wrap lg:gap-x-14">
+        {facts.map(([name, value, note]) => (
+          <div key={name} className="min-w-0">
+            <dt className="text-[15px] text-[#cdc9ec]">{name}</dt>
+            <dd className="mt-1">
+              <span className="block break-words font-headline text-[19px] font-bold leading-tight tracking-[-0.02em] text-white md:text-[26px]">{value}</span>
+              <span className="mt-0.5 block text-[15px] text-[#cdc9ec]">{note}</span>
+              {name === "Study next" && (
+                <button type="button" onClick={() => onStudy(study.gap)} className="mt-1 min-h-9 text-[15px] font-medium text-white underline underline-offset-4 hover:text-[#ffe14d]">Open study plan</button>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+// Later tries at a question, folded: the first answer is the one that counted.
+function Retries({ first, tries }) {
+  return tries.map((t, i) => {
+    const change = sinceFirstTry(first, t.scores);
+    return (
+      <details key={i} className="group mt-6 rounded-xl bg-white/10 px-5 py-4">
+        <summary className="flex cursor-pointer items-baseline justify-between gap-4 text-[17px] font-medium text-white">
+          Try {i + 2}, for practice
+          <span className="font-headline text-[20px] font-bold tabular-nums">
+            {change && <span className="mr-2 font-sans text-[15px] font-normal text-[#cdc9ec]">was {change.before.toFixed(1)}</span>}
+            {overallScore(t.scores)?.toFixed(1) ?? "–"}
+          </span>
+        </summary>
+        <p className="mt-4 whitespace-pre-wrap text-[18px] leading-relaxed text-white [font-family:var(--script)]">{t.answer}</p>
+        <Checks checks={t.scores?.checks} added={change?.added} className="mt-6" id={`try-${i + 2}`} />
+      </details>
+    );
+  });
+}
+
 function Replay({ sessionId, onBack }) {
   const [replay, setReplay] = useState(null);
   const [error, setError] = useState("");
@@ -178,6 +230,7 @@ function Replay({ sessionId, onBack }) {
   }, [index, last, setIndex]);
 
   const q = questions[index];
+  const summary = sessionSummary(questions);
   const scored = questions.map((x) => overallScore(x.scores)).filter((v) => v != null);
   const average = scored.length ? scored.reduce((a, b) => a + b, 0) / scored.length : null;
 
@@ -210,6 +263,7 @@ function Replay({ sessionId, onBack }) {
       {replay && questions.length > 0 && (
         <Frame className="flex-1">
           <div className="px-5 pb-20 md:px-8">
+            {summary && <Summary summary={summary} onStudy={setStudyTopic} />}
             {/* The session as a row of numbered answers, each with its score. */}
             <nav aria-label="Questions in this session">
               <ol className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:px-0" style={{ gridTemplateColumns: `repeat(${Math.max(3, questions.length)}, minmax(0, 1fr))` }}>
@@ -246,6 +300,7 @@ function Replay({ sessionId, onBack }) {
                   )}
                   {!q.scores && <p className="mt-6 text-[17px] text-[#e3dffb]">This question was asked but not answered.</p>}
 
+                  {q.retries?.length > 0 && <Retries key={`tries-${index}`} first={q.scores} tries={q.retries} />}
                   <Checks checks={q.scores?.checks} className="mt-14" />
                   {q.scores && (
                     <section aria-labelledby="replay-gaps" className="mt-14">

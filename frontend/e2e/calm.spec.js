@@ -43,6 +43,28 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1536, height: 730 
   });
 }
 
+test("pressing Next before the demo has arrived is not undone by its arrival", async ({ page, backend: _ }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.mouse.wheel(0, 300);
+  const demo = page.locator("#demo");
+  await demo.waitFor({ state: "attached" });
+  await demo.getByRole("button", { name: "See an example first" }).click();
+  // Out of view, then pressed: the arrival comes second, every time.
+  const resting = () => page.waitForFunction(() => {
+    const still = window.wasAt === window.scrollY;
+    window.wasAt = window.scrollY;
+    return still;
+  }, null, { polling: 250 });
+  await resting();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await resting();
+  await demo.getByRole("button", { name: "Next", exact: true }).evaluate((button) => button.click());
+  await expect(demo.getByText("Step 2 of 5")).toBeVisible();
+  await expect(demo.locator('[data-part="answer"]')).toBeInViewport({ ratio: 0.95 });
+  await expect(demo.getByText("Step 2 of 5")).toBeVisible();
+});
+
 test("the topic map opens folded and unfolds on request", async ({ page, backend: _ }) => {
   await page.goto("/");
   await page.mouse.wheel(0, 300);

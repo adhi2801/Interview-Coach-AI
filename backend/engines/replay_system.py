@@ -140,6 +140,7 @@ class ReplaySystem:
                         "answer": None,
                         "gaps": [],
                         "coaching_moments": [],
+                        "retries": [],
                     }
                 elif event["type"] == "answer_submitted" and current_q:
                     current_q["answer"] = event["data"]["text"]
@@ -147,6 +148,16 @@ class ReplaySystem:
                     current_q["scores"] = event["data"]
                 elif event["type"] == "gaps_identified" and current_q:
                     current_q["gaps"] = event["data"]
+                elif event["type"] == "answer_retried" and current_q:
+                    data = event["data"]
+                    tried = next((q for q in [current_q, *reversed(questions)] if q["question"] == data["question"]), None)
+                    if tried:
+                        tried["retries"].append({k: data[k] for k in ("answer", "scores", "gaps")})
+                        if tried is not current_q and not current_q["answer"]:
+                            # What the coach said since then was about this try,
+                            # not about the next question, which nobody had opened.
+                            tried["coaching_moments"] += current_q["coaching_moments"]
+                            current_q["coaching_moments"] = []
                 elif event["type"] == "coaching_feedback" and current_q:
                     current_q["coaching_moments"].append(event["data"])
 

@@ -60,6 +60,9 @@ class Answer(Base):
     session_id = Column(Integer, ForeignKey("sessions.id", ondelete="CASCADE"), index=True)
     question_text = Column(Text)
     answer_text = Column(Text)
+    # 2 and up: tried again after seeing the feedback. Practice, so only the
+    # first try counts towards the rating, averages and peer comparison.
+    attempt = Column(Integer, nullable=False, default=1, server_default="1")
     score_technical = Column(Float)
     score_communication = Column(Float)
     score_problem_solving = Column(Float)

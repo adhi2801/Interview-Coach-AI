@@ -28,7 +28,8 @@ export function ScoreRing({ overall }) {
 
 const SHORT = { score_technical: "Technical", score_problem_solving: "Problem solving", score_communication: "Clarity", score_cultural_fit: "Culture", score_confidence: "Confidence" };
 
-export function Dimensions({ scores, flagged, extraNote = () => null }) {
+// `was`: the first try's scores, when this is another go at the same question.
+export function Dimensions({ scores, flagged, extraNote = () => null, was = null }) {
   const scored = DIMENSIONS.filter((d) => typeof scores?.[d.key] === "number");
   return (
     <>
@@ -44,7 +45,10 @@ export function Dimensions({ scores, flagged, extraNote = () => null }) {
             <li key={d.key}>
               <div className="flex items-baseline justify-between gap-4 text-white">
                 <span className="text-[16px] font-medium">{d.label}</span>
-                <span className="font-headline text-[20px] font-bold tabular-nums">{has ? v.toFixed(1) : "–"}<span className="sr-only"> out of 10</span></span>
+                <span className="whitespace-nowrap font-headline text-[20px] font-bold tabular-nums">
+                  {typeof was?.[d.key] === "number" && <span className="mr-2 font-sans text-[15px] font-normal text-[#cdc9ec]">was {was[d.key].toFixed(1)}</span>}
+                  {has ? v.toFixed(1) : "–"}<span className="sr-only"> out of 10</span>
+                </span>
               </div>
               <div className="mt-1.5 h-[5px] overflow-hidden rounded-full bg-white/15" aria-hidden="true">
                 <div className={`debrief-bar h-full rounded-full ${barTone(v, flagged)}`}

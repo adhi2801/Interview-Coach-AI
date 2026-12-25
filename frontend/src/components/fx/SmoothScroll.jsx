@@ -40,10 +40,9 @@ export function scrollToTarget(target) {
 
 // Smoothly scroll by an amount. Goes through Lenis when it is running: a native
 // scroll would fight a wheel movement that hasn't settled yet, and lose.
-// `onArrive` runs only if the visitor didn't scroll away meanwhile.
-export function scrollByAmount(by, onArrive) {
+export function scrollByAmount(by) {
   const top = window.scrollY + by;
-  if (activeLenis) activeLenis.scrollTo(top, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 4), onComplete: onArrive });
+  if (activeLenis) activeLenis.scrollTo(top, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 4) });
   else window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
 }
 
