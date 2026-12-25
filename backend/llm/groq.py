@@ -30,6 +30,8 @@ WRITER = os.getenv("GROQ_WRITER_MODEL", "qwen/qwen3.8-27b")
 SMALL = os.getenv("GROQ_SMALL_MODEL", "openai/gpt-oss-20b")
 
 GRADING = {"scoring", "coding_grade"}
+# Solves a new problem from its statement alone, so not the model that wrote it.
+SECOND_OPINION = {"problem_brute"}
 # The reviewer must not be the model that wrote the question.
 SORTING = {"gap_analysis", "topics_addressed", "question_review"}
 
@@ -42,7 +44,7 @@ LONG_WAIT_S = 15 * 60  # a limit further off than this is the day's, not the min
 
 
 def model_for(feature: str) -> str:
-    return GRADER if feature in GRADING else SMALL if feature in SORTING else WRITER
+    return GRADER if feature in GRADING | SECOND_OPINION else SMALL if feature in SORTING else WRITER
 
 
 def _payload(model: str, request: dict) -> dict:

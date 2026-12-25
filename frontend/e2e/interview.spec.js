@@ -72,6 +72,11 @@ test.describe("interview room", () => {
     await expect(end).toContainText("Where you were strongest");
     await expect(end).toContainText("Communication, 8.0");
     await expect(end).toContainText("Question 2 of 5 follows up on this answer.");
+    // Each point of a strong answer, with the words that show it.
+    const checks = page.getByRole("region", { name: "What a strong answer does" });
+    await expect(checks).toContainText("You said 1 of these 3.");
+    await expect(checks.getByRole("listitem").first()).toContainText("a token bucket per key in Redis");
+    await expect(checks.getByRole("listitem").last()).toContainText("Missing");
     // No percentile today, so no peer line.
     await expect(page.getByText(/of answers at this difficulty/)).toHaveCount(0);
 

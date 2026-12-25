@@ -14,7 +14,7 @@ SCORE_KEYS = ("score_technical", "score_communication", "score_problem_solving",
 
 def give_score(monkeypatch, value):
     monkeypatch.setattr(services.scorer, "score",
-                        lambda question, answer: {**dict.fromkeys(SCORE_KEYS, value), "overall_summary": "ok"})
+                        lambda question, answer, checks=None: {**dict.fromkeys(SCORE_KEYS, value), "overall_summary": "ok"})
 
 
 def submit(client, headers, session):  # noqa: F811

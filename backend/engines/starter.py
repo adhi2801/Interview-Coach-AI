@@ -17,4 +17,11 @@ STARTER_QUESTION = {
     "ask": _ASK,
     "category": "system_design",
     "sub_category": "Idempotency",
+    # What a strong answer does (engines/scoring.py). Never sent to the page.
+    "checks": [
+        "Lets the database refuse the second account, for example with a unique constraint",
+        "Says why checking first and then inserting is not enough on its own",
+        "Says how the server recognises that both requests are the same attempt",
+        "Gives the second request a normal answer, such as the account that was just made",
+    ],
 }

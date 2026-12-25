@@ -155,7 +155,7 @@ def model(monkeypatch):
         sent["requests"].append(request)
         return request["validate"]({"piece": 1, "first_line": 8, "last_line": 12, "scenario": "The limiter holds one lock.",
                                     "ask": "Why does allow hold it throughout?", "category": "concurrency",
-                                    "sub_category": "lock scope", **sent["reply"]})
+                                    "sub_category": "lock scope", "checks": ["Names the shared lock"] * 4, **sent["reply"]})
     monkeypatch.setattr(llm, "complete_json", fake)
     return sent
 
@@ -204,7 +204,7 @@ def test_a_good_answer_is_followed_up_and_a_weak_one_moves_on(model, repo):
 def test_a_whole_interview_on_your_own_code(client, db_factory, model, monkeypatch):  # noqa: F811
     monkeypatch.setattr(services, "repo_reader", github({"src/limiter.py": LIMITER}))
     graded = []
-    monkeypatch.setattr(services.scorer, "score", lambda question, answer: graded.append(question) or dict(FAKE_SCORES))
+    monkeypatch.setattr(services.scorer, "score", lambda question, answer, checks=None: graded.append(question) or dict(FAKE_SCORES))
     headers, _ = signup(client)
     look = client.post("/repo/look", headers=headers, json={"repo": "github.com/ada/limits"})
     assert look.json() == {"owner": "ada", "name": "limits", "commit": COMMIT, "files": ["src/limiter.py"], "languages": ["Python"]}
@@ -221,6 +221,7 @@ def test_a_whole_interview_on_your_own_code(client, db_factory, model, monkeypat
     assert done["status"] == "done", done
     assert done["next_code"]["path"] == "src/limiter.py"
     assert graded == [with_code(session["question"], code)] and code["text"] in graded[0]
+    assert "checks" not in session and "Names the shared lock" not in str(done["next_question"])
     replay = client.get(f"/replay/{session['session_id']}", headers=headers).json()
     assert replay["questions"][0]["code"] == code
     json.dumps(replay)

@@ -73,8 +73,8 @@ def test_a_worker_that_lost_its_job_cannot_score_it_again(db_factory, queued, mo
     _, user_id, job_id = queued
     slow = scoring_queue.claim(job_id)
 
-    def taken_over_meanwhile(question, answer):
-        monkeypatch.setattr(services.scorer, "score", lambda question, answer: dict(FAKE_SCORES))
+    def taken_over_meanwhile(question, answer, checks=None):
+        monkeypatch.setattr(services.scorer, "score", lambda question, answer, checks=None: dict(FAKE_SCORES))
         change(db_factory, job_id, lease_until=utcnow() - timedelta(seconds=1))
         assert picked_up() == [job_id]
         interview.run_scoring_job(job_id)

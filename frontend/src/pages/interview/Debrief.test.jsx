@@ -37,6 +37,11 @@ describe("Debrief", () => {
     expect(screen.getByText("Above the L4 Band this role is set at.")).toBeTruthy();
   });
 
+  it("shows no list of points for an answer graded without one", () => {
+    setup();
+    expect(screen.queryByText("What a strong answer does")).toBeNull();
+  });
+
   it("says an unscored answer wasn't scored, never 0.0", () => {
     setup({ scores: null });
     expect(screen.getByRole("heading", { name: "This answer wasn't scored." })).toBeTruthy();

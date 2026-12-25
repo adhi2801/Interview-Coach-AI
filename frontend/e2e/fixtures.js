@@ -28,7 +28,11 @@ export const RENEWED_EXPIRES_AT = new Date(Date.now() + 24 * 3600_000).toISOStri
 const SCORES = {
   score_technical: 7, score_communication: 8, score_problem_solving: 7, score_cultural_fit: 7,
   score_confidence: 8, technical_feedback: "Solid.", communication_feedback: "Clear.",
-  problem_solving_feedback: "Good.", overall_summary: "A solid answer.", manipulation_attempt: false,
+  problem_solving_feedback: "Good.", checks: [
+    { text: "Names where the counters live", met: "yes", quote: "a token bucket per key in Redis" },
+    { text: "Says what callers see when the counters are unreachable", met: "partly", quote: "" },
+    { text: "Bounds how wrong a limit can be between regions", met: "no", quote: "" },
+  ], overall_summary: "A solid answer.", manipulation_attempt: false,
 };
 
 const FILLER = /\b(um|uh)\b/gi;

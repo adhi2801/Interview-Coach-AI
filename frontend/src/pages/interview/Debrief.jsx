@@ -13,6 +13,7 @@ import { ArrowRight, RefreshCw } from "lucide-react";
 import { MOD_KEY } from "../../lib/utils";
 import { humanize } from "../knowledge/graph";
 import { TOTAL_NODES } from "./constants";
+import Checks from "./Checks";
 import MarkedScript from "./MarkedScript";
 import { Dimensions, ScoreRing } from "./ScorePanel";
 import "../../styles/desk.css";
@@ -166,6 +167,7 @@ export default function Debrief({
             <MarkedScript question={question} answer={answer} annotations={annotations} summary={scores?.overall_summary}
               corner={<ScoreRing overall={overall} />} />
           </Rise>
+            {scores?.checks && <Rise as="div" i={2}><Checks checks={scores.checks} className="mt-14" /></Rise>}
             {/* 3. What to study: one card per gap. */}
             <Rise aria-labelledby="study" i={3} className="mt-14">
               <h3 id="study" className="font-headline text-[30px] font-bold tracking-[-0.025em] text-white">What to study</h3>

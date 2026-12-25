@@ -25,6 +25,7 @@ Write one question:
 - ask: the question itself, one or two sentences, answerable by someone who understands this code without running it. Name a real identifier from the lines.
 - category: the skill being tested.
 - sub_category: the specific topic in 2 to 4 words.
+- checks: what a strong answer at this level does, as 4 to 6 separate statements that are plainly true or false of an answer. Each stands alone, follows from the lines shown, and accepts any approach that works.
 
 Ask about a decision, a failure, a limit or a trade-off. Never ask what a line does, for syntax, or for a definition. Do not say the code is wrong unless the lines prove it. Do not hint at the answer."""
 
@@ -38,8 +39,9 @@ OUTPUT_SCHEMA = {
         "ask": {"type": "string"},
         "category": {"type": "string", "enum": VALID_CATEGORIES},
         "sub_category": {"type": "string"},
+        "checks": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["piece", "first_line", "last_line", "scenario", "ask", "category", "sub_category"],
+    "required": ["piece", "first_line", "last_line", "scenario", "ask", "category", "sub_category", "checks"],
     "additionalProperties": False,
 }
 TAGS = ("code", "question", "candidate_answer")
@@ -101,7 +103,7 @@ class OwnCodeInterviewer:
         data = llm.complete_json(
             self.client,
             feature="question_own_code",
-            max_tokens=450,
+            max_tokens=700,
             system=f"{SYSTEM_PROMPT}\n\nThe candidate is interviewing for {role} at {company}. Pitch it at a {level} engineer. "
                    f"{PERSONA_INSTRUCTIONS.get(persona, '')}".strip(),
             json_schema=OUTPUT_SCHEMA,
@@ -117,6 +119,7 @@ class OwnCodeInterviewer:
             "category": data["category"] if data["category"] in VALID_CATEGORIES else "system_design",
             "sub_category": data["sub_category"].strip()[:60],
             "difficulty": difficulty,
+            "checks": [" ".join(c.split())[:200] for c in data["checks"] if c.strip()][:6],
             "follow_up": follow_up,
             "code": self._shown(repo, offered[data["piece"] - 1], data["first_line"], data["last_line"]),
         }
