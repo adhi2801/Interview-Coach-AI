@@ -13,11 +13,16 @@ const FIVE = [
 export default function TryResult({ result, onContinue, onAgain }) {
   const { answer, scores, overall_score: overall, next_question: next, gaps } = result;
   const ref = useRef(null);
-  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    const el = ref.current;
+    el.focus({ preventScroll: true });
+    // The form this replaces may have been anywhere on the screen, or still on its way.
+    import("../../components/fx/SmoothScroll").then(({ scrollToTarget }) => { if (el.isConnected) scrollToTarget(el); });
+  }, []);
   const gap = gaps?.[0]?.gap;
 
   return (
-    <div ref={ref} tabIndex={-1} aria-label="Your marked answer" role="region" className="outline-none">
+    <div ref={ref} tabIndex={-1} aria-label="Your marked answer" role="region" className="scroll-mt-24 outline-none">
       <div className="on-desk">
         <MarkedScript answer={answer} annotations={scores.marks} summary={scores.overall_summary} corner={<ScoreRing overall={overall} />} />
       </div>

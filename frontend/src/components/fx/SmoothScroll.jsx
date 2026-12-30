@@ -33,6 +33,7 @@ export function scrollToTarget(target) {
   // Fonts or a late section can move the target during the trip: look again on
   // arrival, and correct once if it is no longer where we aimed.
   const settle = () => {
+    if (!el.isConnected) return; // replaced on the way
     if (Math.abs(el.getBoundingClientRect().top - margin) > 4) lenis.scrollTo(el, { duration: 0.4 });
   };
   lenis.scrollTo(el, { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4), onComplete: settle });
