@@ -7,24 +7,18 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# CPU-only torch first (sentence-transformers needs it). The default PyPI
-# wheel on Linux pulls several GB of CUDA libraries this CPU-only service
-# never uses; installing it from the CPU index first means the requirements
-# install below finds torch already satisfied.
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.12.0
-
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Run as an unprivileged user. Its home directory holds the Hugging Face
-# model cache (embeddings + Whisper), downloaded on first use.
+# cache of the local Whisper, downloaded only if Cloudflare can't be used.
 RUN useradd --create-home --uid 10001 app
 COPY --chown=app:app . .
 USER app
 
 # The sandbox that runs candidates' Python (sandbox/). Prepared here so a
 # start is quick; run again at the start in case this machine differs.
-RUN python -m sandbox.fetch
+RUN python -m sandbox.fetch && python -m rag.embedder
 
 # Migrations run before the server starts, so the schema always matches the
 # code being deployed (they are additive and idempotent; a failure stops the

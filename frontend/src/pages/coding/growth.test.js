@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { doubling, goOn, inWords, sizesFor, verdict } from "./growth";
+import { doubling, goOn, inWords, jumped, sizesFor, verdict } from "./growth";
 
 const curve = (f, sizes) => sizes.map((n) => ({ n, ms: f(n) }));
 const linear = { top: 50_000, unit: "values", doubling: 2.1 };
@@ -38,4 +38,11 @@ it("stops at an error or a long run", () => {
 
 it("says times in words", () => {
   expect([0.001, 0.34, 4.21, 42].map(inWords)).toEqual(["under 0.01 s", "0.34 s", "4.2 s", "42 s"]);
+});
+
+it("measures a sudden jump again, not a steady climb", () => {
+  expect(jumped([{ n: 100, ms: 2 }], { ms: 900 })).toBe(true);
+  expect(jumped([{ n: 100, ms: 100 }], { ms: 410 })).toBe(false); // two nested loops
+  expect(jumped([{ n: 100, ms: 1 }], { ms: 60 })).toBe(false); // too short to matter
+  expect(jumped([], { ms: 900 })).toBe(false);
 });

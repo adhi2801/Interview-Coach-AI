@@ -102,7 +102,7 @@ flowchart TB
 - Redis
 - SQLAlchemy
 - Alembic
-- faster-whisper (Whisper on CTranslate2, int8)
+- Whisper large-v3-turbo on Cloudflare, or a local Whisper (faster-whisper) without it
 - Open models on Cloudflare Workers AI (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
 - CPython and QuickJS on wasmtime (Python and backup JavaScript), Judge0 (the other languages)
 

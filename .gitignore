@@ -48,3 +48,4 @@ __pycache__/
 *.zip
 backend/grader_eval/data/mohler.jsonl
 backend/sandbox/files/
+backend/rag/files/

@@ -11,15 +11,30 @@ import { coachingSocketUrl } from "../../lib/api";
 const MAX_RETRIES = 5;
 const PING_MS = 20000;
 const INTERVENTION_MS = 6000;
+const HEARING_MS = 60000;
+const TOO_LONG = "Turning your recording into text took too long. Record it again, or type your answer.";
+const NOT_SENT = "The connection dropped before your recording became text. Record it again, or type your answer.";
 
 export function useCoachingSocket(sessionId, { onTranscription } = {}) {
   const [connected, setConnected] = useState(false);
   const [coaching, setCoaching] = useState(null);
   const [intervention, setIntervention] = useState(null);
+  // A recording on its way to becoming text, and why the last one didn't.
+  const [hearing, setHearing] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const hearingRef = useRef(false);
+  const hearingTimer = useRef(null);
   const wsRef = useRef(null);
   const interventionTimer = useRef(null);
   const onTranscriptionRef = useRef(onTranscription);
   useEffect(() => { onTranscriptionRef.current = onTranscription; });
+
+  const heard = useCallback((error = "") => {
+    clearTimeout(hearingTimer.current);
+    hearingRef.current = false;
+    setHearing(false);
+    setVoiceError(error);
+  }, []);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -67,12 +82,17 @@ export function useCoachingSocket(sessionId, { onTranscription } = {}) {
             interventionTimer.current = setTimeout(() => setIntervention(null), INTERVENTION_MS);
           }
         } else if (data.type === "transcription") {
+          if (!data.text) return heard("We didn't hear any words in that recording. Try again, or type your answer.");
+          heard();
           setCoaching(data);
           onTranscriptionRef.current?.(data.text);
+        } else if (data.type === "error" && hearingRef.current) {
+          heard(data.message);
         }
       };
       ws.onclose = (event) => {
         setConnected(false);
+        if (hearingRef.current) heard(NOT_SENT);
         if (event.code !== 1008) scheduleRetry();
       };
       ws.onerror = (e) => console.error("WebSocket error", e);
@@ -88,9 +108,10 @@ export function useCoachingSocket(sessionId, { onTranscription } = {}) {
       clearInterval(ping);
       clearTimeout(retryTimer);
       clearTimeout(interventionTimer.current);
+      clearTimeout(hearingTimer.current);
       ws?.close();
     };
-  }, [sessionId]);
+  }, [sessionId, heard]);
 
   const send = useCallback((payload) => {
     const ws = wsRef.current;
@@ -105,7 +126,15 @@ export function useCoachingSocket(sessionId, { onTranscription } = {}) {
     [send],
   );
   /** One complete recording (webm/ogg bytes). */
-  const sendAudio = useCallback((buffer) => send(buffer), [send]);
+  const sendAudio = useCallback((buffer) => {
+    const sent = send(buffer);
+    hearingRef.current = sent;
+    setHearing(sent);
+    clearTimeout(hearingTimer.current);
+    if (sent) hearingTimer.current = setTimeout(() => heard(TOO_LONG), HEARING_MS);
+    setVoiceError(sent ? "" : NOT_SENT);
+    return sent;
+  }, [send, heard]);
   /** Start a new answer: pace and fillers are measured per answer. */
   const reset = useCallback(() => {
     setCoaching(null);
@@ -113,5 +142,5 @@ export function useCoachingSocket(sessionId, { onTranscription } = {}) {
     send(JSON.stringify({ type: "reset" }));
   }, [send]);
 
-  return { connected, coaching, intervention, sendTyped, sendAudio, reset };
+  return { connected, coaching, intervention, hearing, voiceError, sendTyped, sendAudio, reset };
 }

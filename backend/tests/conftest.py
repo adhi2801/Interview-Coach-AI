@@ -16,6 +16,7 @@ os.environ["ANTHROPIC_API_KEY"] = "test-key-never-sent"
 # local port, not reach api.anthropic.com.
 os.environ["ANTHROPIC_BASE_URL"] = "http://127.0.0.1:9"
 os.environ["REDIS_URL"] = ""
+os.environ["CLOUDFLARE_ACCOUNT_ID"] = os.environ["CLOUDFLARE_API_TOKEN"] = ""
 os.environ["SENTRY_DSN"] = ""
 os.environ["JUDGE0_API_KEY"] = ""
 # Off unless a test turns it on (test_sandbox.py), as on a machine without it.

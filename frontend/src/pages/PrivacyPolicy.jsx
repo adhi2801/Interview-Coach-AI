@@ -7,7 +7,7 @@ import LegalPage from "../components/app/LegalPage";
 const POLICY_SECTIONS = [
   {
     title: "What's collected",
-    body: "Your name and email when you sign up, your interview and drill answers, your code submissions, and the scores, ratings and coaching notes that come out of them. If you answer by voice, the recording is sent to our server, turned into text in memory, and never saved. The text is kept with your session. If you ask to be interviewed on your own code, we read a few files from the public GitHub repository you name and keep the parts the questions are about with that session.",
+    body: "Your name and email when you sign up, your interview and drill answers, your code submissions, and the scores, ratings and coaching notes that come out of them. If you answer by voice, our server passes the recording to Cloudflare, which turns it into text. We never save the recording. The text is kept with your session. If you ask to be interviewed on your own code, we read a few files from the public GitHub repository you name and keep the parts the questions are about with that session.",
   },
   {
     title: "How it's used",

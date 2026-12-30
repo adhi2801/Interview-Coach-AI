@@ -226,6 +226,12 @@ export const test = base.extend({
     await page.routeWebSocket(`${WS}/ws/coaching/**`, (ws) => {
       socket.urls.push(ws.url());
       ws.onMessage((raw) => {
+        if (typeof raw !== "string") { // a recording: socket.voice says what comes back, and when
+          socket.recordings = (socket.recordings || 0) + 1;
+          const { reply, after = 0 } = socket.voice;
+          setTimeout(() => ws.send(JSON.stringify(reply)), after);
+          return;
+        }
         const msg = JSON.parse(String(raw));
         socket.received.push(msg);
         if (msg.type === "ping") ws.send(JSON.stringify({ type: "pong" }));

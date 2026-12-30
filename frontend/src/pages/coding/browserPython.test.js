@@ -139,9 +139,28 @@ describe("the runner", () => {
     const second = python.grow("code", "make", 16);
     await vi.advanceTimersByTimeAsync(1);
     say(workers[0], { type: "made" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS + 1); // once may be the computer's doing
+    say(workers[1], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[1], { type: "made" });
     await vi.advanceTimersByTimeAsync(LIMIT_MS + 1);
     expect(await second).toEqual({ ms: LIMIT_MS, error: "time" });
-    expect(workers).toHaveLength(2); // a fresh one, for the next try
+    expect(workers).toHaveLength(3); // a fresh one, for the next try
+  });
+  it("doesn't call code slow because the computer stood still", async () => {
+    vi.useFakeTimers();
+    const python = createBrowserPython(spawn);
+    const once = python.grow("code", "make", 8);
+    say(workers[0], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[0], { type: "made" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS + 1);
+    say(workers[1], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[1], { type: "made" });
+    say(workers[1], { type: "timed", ms: 30 });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS + 1); // stuck while running it again, to be surer
+    expect(await once).toEqual({ ms: 30 });
   });
   it("stops an endless loop and is ready for another try", async () => {
     vi.useFakeTimers();

@@ -8,7 +8,7 @@ import AskInterviewer from "./AskInterviewer";
 
 export default function AnswerCanvas({
   personaMeta, answer, onAnswerChange, timeUp, isBehavioral, constraints,
-  isRecording, waveLevels, onStartRecording, onStopRecording, micError,
+  isRecording, waveLevels, onStartRecording, onStopRecording, micError, hearing, sendingSoon,
   scoringError, onDismissError, showHint, onToggleHint, loading, scored, onSubmit,
   exchanges, asksLeft, onAsk,
 }) {
@@ -65,6 +65,7 @@ export default function AnswerCanvas({
         />
 
         <p role="status" className="shrink-0 px-5 text-[15px] font-medium text-[color:var(--ink)] md:px-9 [&:not(:empty)]:pb-3">
+          {hearing && !loading && (sendingSoon ? "Turning your recording into text, then sending your answer…" : "Turning your recording into text…")}
           {loading && !scored && "Reading your answer…"}
           {loading && scored && (
             <>
@@ -80,8 +81,9 @@ export default function AnswerCanvas({
             <button
               onClick={isRecording ? onStopRecording : onStartRecording}
               aria-pressed={isRecording}
+              disabled={hearing}
               aria-label={isRecording ? "Stop recording" : "Answer by voice"}
-              className={`flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors sm:px-5 ${
+              className={`flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors disabled:cursor-wait disabled:opacity-60 sm:px-5 ${
                 isRecording ? "bg-[#5a3fd6] text-white" : "bg-[#1b1938]/8 text-[color:var(--ink)] hover:bg-[#1b1938]/15"
               }`}
             >
@@ -104,9 +106,9 @@ export default function AnswerCanvas({
             <span className="hidden text-[15px] tabular-nums text-[color:var(--ink-soft)] md:block">{words} {words === 1 ? "word" : "words"}</span>
             <button
               onClick={onSubmit}
-              disabled={loading}
+              disabled={loading || sendingSoon}
               className={`flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-[background-color,transform] active:scale-[0.97] sm:px-6 ${
-                loading ? "cursor-wait bg-[#1b1938]/12 text-[color:var(--ink-soft)]" : "bg-[#1b1938] text-white hover:bg-[#3a3570]"
+                loading || sendingSoon ? "cursor-wait bg-[#1b1938]/12 text-[color:var(--ink-soft)]" : "bg-[#1b1938] text-white hover:bg-[#3a3570]"
               }`}
             >
               {loading ? (

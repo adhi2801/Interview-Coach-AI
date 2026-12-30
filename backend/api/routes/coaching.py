@@ -17,6 +17,7 @@ from api.errors import APIError
 from auth import create_ws_ticket, decode_ws_ticket
 from database import db_session
 from engines.confidence_coach import CoachingFeedback, ConfidenceCoach
+from engines.transcriber import SpeechUnavailable
 from models import InterviewSession
 
 logger = structlog.get_logger()
@@ -156,11 +157,17 @@ async def _coach(websocket: WebSocket, session_id: int, user_id: int) -> None:
                     await websocket.send_json({"type": "error", "message": "Too many recordings. Wait a few minutes."})
                     continue
 
-                transcript = await run_in_threadpool(services.transcriber.transcribe, audio_bytes)
+                try:
+                    transcript = await run_in_threadpool(services.transcriber.transcribe, audio_bytes)
+                except SpeechUnavailable as e:
+                    await websocket.send_json({"type": "error", "message": e.user_message})
+                    continue
                 if transcript.text:
                     payload = _payload(coach.analyze_spoken(transcript.text, transcript.audio_seconds))
                     await websocket.send_json({"type": "transcription", "text": transcript.text, **payload})
                     await log_moment("audio", transcript.text, payload)
+                else:
+                    await websocket.send_json({"type": "transcription", "text": ""})  # silence: say so
 
             # Text path: the whole typed answer so far.
             elif message.get("text"):

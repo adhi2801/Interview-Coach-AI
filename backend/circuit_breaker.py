@@ -119,10 +119,14 @@ code_runner = CircuitBreaker(
     user_message=("The code runner isn't responding right now, so your code wasn't graded and your rating "
                   "hasn't changed. Please try again in a minute."),
 )
+speech = CircuitBreaker(
+    "speech",
+    user_message="We can't turn speech into text right now. Please type your answer instead.",
+)
 # Cheaper to test and always has a fallback, so it opens sooner and looks again sooner.
 redis = CircuitBreaker(
     "redis",
     user_message="Something on our side isn't responding. Please try again in a minute.",
     failure_threshold=3, cooldown_s=15,
 )
-ALL = (ai, code_runner, redis)
+ALL = (ai, code_runner, speech, redis)
