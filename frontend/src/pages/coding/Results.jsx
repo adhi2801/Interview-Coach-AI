@@ -6,8 +6,60 @@ import { AnimatePresence, motion } from "motion/react";
 import { Activity, BookOpenCheck, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import api from "../../lib/api";
 import { formatClock, parseErrorLine } from "./constants";
+import { firstDifference } from "./pyExamples";
 
-export function OutputTab({ runState, resultsSource, pythonStarting, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview }) {
+const took = (ms) => (ms < 1 ? "under 1 ms" : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
+
+// Where to look, once there is more than one line to compare.
+function Difference({ actual, expected }) {
+  const found = !!actual && /\n/.test(expected.trim()) && firstDifference(actual, expected);
+  if (!found) return null;
+  return (
+    <p className="mt-1.5 break-words text-[15px] text-white">
+      First difference on line {found.line}: {found.wanted === null ? "nothing more was expected" : <>expected <code className="font-mono text-emerald-300">{found.wanted || "an empty line"}</code></>},{" "}
+      {found.got === null ? "but your output ends there." : <>got <code className="font-mono text-rose-200">{found.got || "an empty line"}</code>.</>}
+    </p>
+  );
+}
+
+// Runs the code on input of their own. Shows what it prints; nothing says
+// whether that is right.
+function OwnInput({ onTry, busy, start }) {
+  const [input, setInput] = useState(start);
+  const [state, setState] = useState({ status: "idle" });
+  async function go() {
+    setState({ status: "running" });
+    try {
+      setState({ status: "done", ran: await onTry(input) });
+    } catch (err) {
+      setState({ status: "error", message: err.message });
+    }
+  }
+  const { status, ran } = state;
+  return (
+    <details className="border-t border-white/[0.08] pt-4">
+      <summary className="min-h-8 cursor-pointer text-[16px] font-medium text-white">Try your own input</summary>
+      <textarea value={input} onChange={(e) => setInput(e.target.value)} maxLength={10000} rows={4} spellCheck={false} aria-label="Your own input"
+        className="mt-3 w-full resize-y rounded-lg border border-white/30 bg-[#120d31] p-3 font-mono text-[14px] text-white" />
+      <button type="button" onClick={go} disabled={busy || status === "running"}
+        className="mt-2 min-h-10 rounded-full border border-white/30 px-4 text-[15px] font-medium text-white hover:bg-white/10 disabled:opacity-60">
+        {status === "running" ? "Running…" : "Run on this input"}
+      </button>
+      <div aria-live="polite" className="mt-3">
+        {status === "error" && <p className="text-rose-200">It didn't run. {state.message}</p>}
+        {status === "done" && ran && (
+          <>
+            <p className="text-[15px] text-[#cdc9ec]">Printed{ran.ms != null && ` in ${took(ran.ms)}`}</p>
+            <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all font-mono text-[14px] text-white">{ran.actual || "(nothing printed)"}</pre>
+            {ran.stderr && <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[14px] text-rose-200">{ran.stderr}</pre>}
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+export function OutputTab({ ownInput, onTry, runState, resultsSource, pythonStarting, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview }) {
   const running = runState === "running";
   return (
     <div className="space-y-5">
@@ -52,6 +104,7 @@ export function OutputTab({ runState, resultsSource, pythonStarting, runError, r
                     {r.passed ? <CheckCircle2 size={13} aria-hidden="true" className="text-emerald-400" /> : <XCircle size={13} aria-hidden="true" className="text-rose-400" />}
                     <span className="text-white">Example {idx + 1}</span>
                     <span className={r.passed ? "text-emerald-300" : "text-rose-300"}>{r.passed ? "passed" : "failed"}</span>
+                    {r.ms != null && <span className="text-[14px] text-[#cdc9ec]">{took(r.ms)}</span>}
                   </span>
                   {line && (
                     <button type="button" onClick={() => onGoToLine(line)} className="text-[15px] text-[#c9bcff] hover:text-white">
@@ -66,6 +119,7 @@ export function OutputTab({ runState, resultsSource, pythonStarting, runError, r
                     <dt className="text-[#cdc9ec]">Your output</dt><dd className="font-mono whitespace-pre-wrap break-all text-rose-200">{r.actual || "(nothing printed)"}</dd>
                   </dl>
                 )}
+                {!r.passed && !r.stderr && <Difference actual={r.actual} expected={r.expected} />}
                 {r.stderr && <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap text-[14px] text-rose-200/90">{r.stderr}</pre>}
               </li>
             );
@@ -77,6 +131,8 @@ export function OutputTab({ runState, resultsSource, pythonStarting, runError, r
           <button type="button" onClick={onOpenReview} className="text-[#c9bcff] hover:text-white underline underline-offset-2">Read the review</button>
         </p>
       ))}
+
+      {onTry && <OwnInput key={ownInput.key} start={ownInput.start} onTry={onTry} busy={running} />}
 
       {runHistory.length > 0 && (
         <section aria-labelledby="coding-attempts" className="pt-4 border-t border-white/[0.08]">

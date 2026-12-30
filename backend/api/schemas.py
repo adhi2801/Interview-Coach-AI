@@ -98,6 +98,13 @@ class RunCodeRequest(BaseModel):
     language: SupportedLanguage = "python"
 
 
+class TryCodeRequest(BaseModel):
+    """The candidate's own input: there is no right answer to compare with."""
+    code: str = Field(min_length=1, max_length=50000)
+    language: SupportedLanguage = "python"
+    input: str = Field(max_length=10000)
+
+
 class SubmitCodeRequest(BaseModel):
     problem_id: int
     code: str = Field(min_length=1, max_length=50000)

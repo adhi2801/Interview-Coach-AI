@@ -57,5 +57,14 @@ function lines(text) {
 
 export const sameOutput = (a, b) => lines(a) === lines(b);
 
+/** The first line that differs, counted from 1, by the same rules; null if none does. */
+export function firstDifference(actual, expected) {
+  const [got, wanted] = [actual, expected].map((t) => (lines(t) ? lines(t).split("\n") : []));
+  for (let i = 0; i < Math.max(got.length, wanted.length); i++) {
+    if (got[i] !== wanted[i]) return { line: i + 1, got: got[i] ?? null, wanted: wanted[i] ?? null };
+  }
+  return null;
+}
+
 // Things a browser can't do but the judge can: its verdict is the one that counts.
 export const needsJudge = (stderr) => /can't start new thread|ModuleNotFoundError|ImportError|\bOSError\b|NotImplementedError|Pyodide/.test(stderr);

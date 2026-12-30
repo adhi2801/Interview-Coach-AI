@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { loadPyodide, version } from "pyodide";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createBrowserPython, LIMIT_MS, WAIT_MS } from "./browserPython";
-import { needsJudge, runExample, sameOutput, SETUP } from "./pyExamples";
+import { firstDifference, needsJudge, runExample, sameOutput, SETUP } from "./pyExamples";
 
 describe("the real engine", () => {
   let python;
@@ -52,6 +52,13 @@ it("compares output as the judge does", () => {
   expect(sameOutput("1\n\n2", "1\n2")).toBe(false);
 });
 
+it("finds the first line that differs", () => {
+  expect(firstDifference("1\n2 \n", "1\n2")).toBeNull();
+  expect(firstDifference("1\n5\n9", "1\n2\n9")).toEqual({ line: 2, got: "5", wanted: "2" });
+  expect(firstDifference("1", "1\n2")).toEqual({ line: 2, got: null, wanted: "2" });
+  expect(firstDifference("", "3")).toEqual({ line: 1, got: null, wanted: "3" });
+});
+
 describe("the runner", () => {
   const EXAMPLES = [{ input: "1", expected_output: "1" }, { input: "2", expected_output: "2" }];
   const workers = [];
@@ -68,6 +75,20 @@ describe("the runner", () => {
     say(workers[0], { type: "ran", stdout: "5\n", stderr: "", ok: true });
     expect(await running).toEqual({ passed_count: 1, total: 2, results: [
       { input: "1", expected: "1", actual: "1", stderr: "", passed: true }, { input: "2", expected: "2", actual: "5", stderr: "", passed: false }] });
+  });
+  it("runs one at a time, so two runs never take each other's results", async () => {
+    const python = createBrowserPython(spawn);
+    const first = python.run("a", EXAMPLES.slice(0, 1));
+    const second = python.run("b", EXAMPLES.slice(1));
+    await soon();
+    say(workers[0], { type: "ready" });
+    await soon();
+    expect(workers[0].postMessage).toHaveBeenCalledTimes(1);
+    say(workers[0], { type: "ran", stdout: "1\n", stderr: "", ok: true });
+    expect((await first).results[0].actual).toBe("1");
+    await vi.waitFor(() => expect(workers[0].postMessage).toHaveBeenCalledTimes(2));
+    say(workers[0], { type: "ran", stdout: "2\n", stderr: "", ok: true });
+    expect((await second).results[0].actual).toBe("2");
   });
   it("says when Python itself is still starting, and only then", async () => {
     const python = createBrowserPython(spawn);
