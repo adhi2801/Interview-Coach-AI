@@ -27,6 +27,7 @@ jobs:
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.12.0
           pip install -r requirements-dev.txt
       - run: ruff check .
+      - run: python -m sandbox.fetch
       - run: pytest -q
       - name: Grader evaluation report matches its data and passes its gate
         run: python -m grader_eval.report --check

@@ -15,7 +15,7 @@ const POLICY_SECTIONS = [
   },
   {
     title: "Who else receives it",
-    body: "Interview and drill answers and code, including the parts of your repository we ask about, go to Cloudflare, which runs the AI models, to write questions, scores, hints and reviews. Cloudflare says it does not train models on them. Code you submit also goes to Judge0, which runs it. Python examples run in your own browser when it can, and on Judge0 when it can't. Password-reset emails are sent through an email provider. When error monitoring is switched on, crash reports go to Sentry with sensitive fields masked.",
+    body: "Interview and drill answers and code, including the parts of your repository we ask about, go to Cloudflare, which runs the AI models, to write questions, scores, hints and reviews. Cloudflare says it does not train models on them. Python examples run in your own browser when it can. Python you submit runs on our own server, in a sandbox. Code in other languages, and Python that needs something the sandbox lacks, such as threads, goes to Judge0, which runs it. Password-reset emails are sent through an email provider. When error monitoring is switched on, crash reports go to Sentry with sensitive fields masked.",
   },
   {
     title: "Your control",
