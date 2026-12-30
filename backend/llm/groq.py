@@ -92,8 +92,9 @@ def _seconds(headers: Any) -> float:
 
 
 class Messages:
-    def __init__(self, http: httpx2.Client, clock=time.monotonic, *, url=URL, key_name="GROQ_API_KEY", payload=_payload, following=NEXT):
+    def __init__(self, http: httpx2.Client, clock=time.monotonic, *, url=URL, key_name="GROQ_API_KEY", payload=_payload, following=NEXT, day_limit=lambda response: None):
         self._url, self._key_name, self._payload, self._following = url, key_name, payload, following
+        self._day_limit = day_limit  # seconds to wait when one allowance for all models is used up, else None
         self._http = http
         self._clock = clock
         self._lock = threading.Lock()
@@ -124,6 +125,10 @@ class Messages:
             if response.status_code == 200:
                 return _reply(name, response.json())
             if response.status_code == 429:
+                if (day := self._day_limit(response)) is not None:
+                    for each in chain:
+                        self._rest(each, max(day, LONG_WAIT_S + 1), "day_used_up")
+                    raise AIBudgetExceeded()
                 self._rest(name, _seconds(response.headers), "limit")
             elif response.status_code == 404:  # a preview model can be withdrawn
                 self._rest(name, 3600, "not_found")
