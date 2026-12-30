@@ -156,7 +156,7 @@ def main() -> None:
                 scores[job].append(score)
     report = {"model": model_for("scoring"), "date": time.strftime("%Y-%m-%d"), "bar": BAR, **summarise(scores, len(jobs)), "errors": errors,
               "median_seconds": round(sorted(took)[len(took) // 2], 1) if took else None}
-    name = re.sub(r"[^a-z0-9.]+", "-", model_for("scoring").lower())
+    name = re.sub(r"[^a-z0-9.]+", "-", model_for("scoring").lower()).strip("-")
     (REPORTS / f"ordering-{name}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
     print(json.dumps(report, indent=2))
 

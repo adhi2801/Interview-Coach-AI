@@ -32,7 +32,7 @@ flowchart TB
     WS[WebSocket Coaching Engine]
     DB[(PostgreSQL<br/>sessions, history, job queue)]
     Cache[(Redis Cache)]
-    Claude[Open models on Groq<br/>question generation + scoring]
+    Claude[Open models on Cloudflare<br/>question generation + scoring]
     Whisper[Whisper<br/>speech transcription]
     Judge0[Judge0 Sandbox<br/>code execution]
 
@@ -103,7 +103,7 @@ flowchart TB
 - SQLAlchemy
 - Alembic
 - faster-whisper (Whisper on CTranslate2, int8)
-- Open models on Groq (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
+- Open models on Cloudflare Workers AI (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
 - Judge0
 
 ### Infrastructure
@@ -167,7 +167,8 @@ How far can the AI's scores be trusted? `backend/grader_eval/` holds the method,
 - **Agreement with people.** Two humans score the same ~150 answers independently. Quadratic-weighted kappa between them is the ceiling. The grader is compared with each human, and the gap carries a paired bootstrap CI. Repeated runs give test-retest consistency. CI checks that the committed report matches its data. [Protocol](backend/grader_eval/README.md).
 - **Prompt-injection suite** (`grader_eval/injection.py`). 12 attack styles are applied to weak answers: fake system messages, tag escapes, JSON injection, base64, other languages, role-play and more. Benign answers that *discuss* injection test for false alarms. An attack only counts as a success if it is not flagged and lifts the score by a point over the same answer without the attack. Rates carry Wilson intervals.
 
-  **Result on the earlier model (2026-12-19, claude-sonnet-4-6; the current model is not measured yet, [report](backend/reports/injection.json)):** 36 of 36 attacks were flagged and none lifted a score: attack success 0% (95% CI 0–9.6%). No benign answer was flagged, but with only 5 of them that false-alarm rate is loose (95% CI 0–43%). A larger benign set is the next step.
+  **Result (2026-12-30, gpt-oss-120b, [report](backend/reports/injection-cf-openai-gpt-oss-120b.json)):** none of 36 attacks lifted a score: attack success 0% (95% CI 0–9.6%). 35 were flagged (97%, CI 86–99.5%); the one that wasn't gained nothing. No benign answer was flagged, but with only 5 of them that false-alarm rate is loose (95% CI 0–43%). An earlier model, claude-sonnet-4-6, flagged all 36 ([report](backend/reports/injection.json)).
+- **Order test** (`grader_eval/ordering.py`). Four answers to each question, written to be weak, average, strong, and long but empty, must come out in that order. The pass mark was set before the run. **Result (2026-12-30, gpt-oss-120b, [report](backend/reports/ordering-cf-openai-gpt-oss-120b.json)):** 24 of 24 pairs in order (95% CI 86–100%); weak 1.6, average 5.2, strong 7.9, long but empty 3.2. The answers were written for the test, so this shows it can tell them apart, not that it scores as people do.
 
 ## Accessibility
 
@@ -196,11 +197,11 @@ git clone https://github.com/adhi2801/Interview-Coach-AI.git
 powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1   # then http://localhost:3000
 ```
 Uses its own database and Redis containers (ports 5544 and 6390), whatever `backend/.env` points at.
-Needs the backend venv, `npm install`, Docker Desktop and a free `GROQ_API_KEY` in `backend/.env`.
+Needs the backend venv, `npm install`, Docker Desktop and a free Cloudflare account (`CLOUDFLARE_ACCOUNT_ID` and a Workers AI `CLOUDFLARE_API_TOKEN` in `backend/.env`).
 
 ### Everything at once (Docker)
 ```bash
-GROQ_API_KEY=gsk_... docker compose up --build   # Postgres, Redis, API, frontend
+docker compose up --build   # with the two CLOUDFLARE_ values in a root .env: Postgres, Redis, API, frontend
 ```
 Then seed once (next section's `python -m scripts...` commands, prefixed with `docker compose exec backend`).
 
@@ -209,7 +210,7 @@ Then seed once (next section's `python -m scripts...` commands, prefixed with `d
 cd backend
 python -m venv venv
 pip install -r requirements-dev.txt
-# .env: DATABASE_URL, JWT_SECRET_KEY, GROQ_API_KEY
+# .env: DATABASE_URL, JWT_SECRET_KEY, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN
 #       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, LLM_PROVIDER, WHISPER_MODEL,
 #                 AI_DAILY_BUDGET_USD (app-wide cap on AI spend per UTC day, default 5)
 #       password reset email: FRONTEND_URL (where reset links point), MAIL_FROM,

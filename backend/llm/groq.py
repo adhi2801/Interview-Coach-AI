@@ -30,8 +30,8 @@ WRITER = os.getenv("GROQ_WRITER_MODEL", "qwen/qwen3.8-27b")
 SMALL = os.getenv("GROQ_SMALL_MODEL", "openai/gpt-oss-20b")
 
 GRADING = {"scoring", "coding_grade", "drill_grade"}
-# Solves a new problem from its statement alone, so not the model that wrote it.
-SECOND_OPINION = {"problem_brute"}
+# Judges what another model wrote (a problem solved from its statement alone, a drill's answer), so not the model that wrote it.
+SECOND_OPINION = {"problem_brute", "drill_review"}
 # The reviewer must not be the model that wrote the question.
 SORTING = {"gap_analysis", "topics_addressed", "question_review"}
 

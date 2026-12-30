@@ -240,12 +240,12 @@ def clarify(payload: ClarifyRequest, request: Request, user_id: int = Depends(re
         return response
 
 
-def _report_stage(db, job_id: int, claim: str, stage: str) -> None:
-    """Tells the waiting page how far the job is. Only while this claim is still working on it."""
+def _report_stage(db, job_id: int, claim: str, stage: str, **so_far) -> None:
+    """Tells the waiting page how far the job is, and what is already known. Only while this claim is still working on it."""
     db.query(ScoringJob).filter(
         ScoringJob.id == job_id, ScoringJob.status == "processing", ScoringJob.claim == claim,
     ).update(
-        {"result": {"stage": stage}}, synchronize_session=False)
+        {"result": {"stage": stage, **so_far}}, synchronize_session=False)
     db.commit()
 
 
@@ -387,7 +387,8 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                 scores["score_confidence"]
             ) / 5, 1)
 
-            _report_stage(db, job_id, claim, "scored")
+            # The next question can take ten seconds more; the score needn't wait for it.
+            _report_stage(db, job_id, claim, "scored", overall_score=overall, summary=scores.get("overall_summary", ""))
 
             # Used only to pick the next question's difficulty; the persisted
             # value is recomputed below from the locked, current ELO.
@@ -581,7 +582,7 @@ def get_scoring_status(job_id: int, user_id: int = Depends(require_user_id)):
 
         response = {"status": job.status}
         if job.status == "processing" and job.result:
-            response["stage"] = job.result.get("stage")
+            response.update({k: job.result.get(k) for k in ("stage", "overall_score", "summary") if k in job.result})
         if job.status == "failed":
             response["error"] = (job.result or {}).get("error", "Scoring failed")
             response["retryable"] = (job.result or {}).get("retryable", True)

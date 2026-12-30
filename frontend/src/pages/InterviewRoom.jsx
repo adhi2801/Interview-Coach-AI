@@ -39,7 +39,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [currentElo, setCurrentElo] = useKept(kept, "currentElo", sessionData?.elo || 1200);
   const [difficulty, setDifficulty] = useKept(kept, "difficulty", sessionData?.difficulty || 4);
   const [loading, setLoading] = useState(Boolean(kept?.pending));
-  const [scored, setScored] = useState(false); // the score is in; the rest is still being worked out
+  const [scored, setScored] = useState(null); // { overall, summary } once the score is in and the rest is still being worked out
   const [phase, setPhase] = useKept(kept, "phase", "answering");
   const [questionNum, setQuestionNum] = useKept(kept, "questionNum", 1);
   // Bumped by "Retry this node": restarts the countdown for the same question.
@@ -178,7 +178,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     if (isRecording) stopRecording();
 
     setLoading(true);
-    setScored(false);
+    setScored(null);
     setScoringError("");
     clearInterval(timerRef.current);
     await sendAnswer({
@@ -290,7 +290,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           return;
         }
 
-        setScored(res.data.stage === "scored");
+        setScored(res.data.stage === "scored" ? { overall: res.data.overall_score, summary: res.data.summary || "" } : null);
         if (Date.now() < deadline) {
           setTimeout(poll, nextDelay);
         } else {

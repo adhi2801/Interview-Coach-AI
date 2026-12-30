@@ -1,0 +1,146 @@
+{
+  "role": "Backend Engineer",
+  "difficulty": 6,
+  "writer": "@cf/google/gemma-4-26b-a4b-it",
+  "reviewer": "@cf/openai/gpt-oss-20b",
+  "date": "2026-12-30",
+  "asked_for": 6,
+  "failed": [],
+  "repeats": 0,
+  "nearest_two": 0.4,
+  "with_faults": 0,
+  "median_seconds": 13.05,
+  "longest_seconds": 18.4,
+  "questions": [
+    {
+      "skill": "security",
+      "trouble": "misuse",
+      "seconds": 18.4,
+      "nearest_earlier": 0.0,
+      "faults": [],
+      "scenario": "A logistics company uses an API to allow third-party delivery partners to update shipment statuses. The API receives a JSON payload, validates the signature, and writes the update to a relational database. A partner’s misconfigured script is now sending 5,000 small update requests per second instead of the expected 50.",
+      "constraints": [
+        "Database write throughput is 1,200 transactions per second.",
+        "Status updates must be visible to customers within 5 seconds.",
+        "The API signature validation is computationally expensive."
+      ],
+      "ask": "Which component do you modify first to prevent a system outage, and what is the specific impact on the 5-second visibility requirement?",
+      "checks": [
+        "Identifies that the database will exhaust its connection pool or IOPS first.",
+        "Proposes a way to decouple ingestion from the database write process.",
+        "Evaluates the risk of introducing a message queue or buffer.",
+        "Calculates how much lag the buffer can tolerate before violating the 5-second rule.",
+        "Recognizes that rate limiting at the gateway protects the expensive signature validation step.",
+        "Explains how the chosen solution affects the consistency of the data seen by customers."
+      ]
+    },
+    {
+      "skill": "system_design",
+      "trouble": "limit",
+      "seconds": 10.8,
+      "nearest_earlier": 0.18,
+      "faults": [],
+      "scenario": "A food bank manages inventory using a central database. They have just integrated a mobile app for volunteer drivers to log food pickups in real-time. The volunteers work in rural areas with extremely unreliable cellular connectivity.",
+      "constraints": [
+        "The app must run on low-end hardware with 512MB RAM.",
+        "Total monthly cloud storage budget is $50.",
+        "Data consistency across all devices is non-negotiable."
+      ],
+      "ask": "Design the data synchronization mechanism between the mobile app and the central database.",
+      "checks": [
+        "Identifies the conflict between offline availability and strict consistency.",
+        "Proposes a local storage strategy that respects the 512MB RAM limit.",
+        "Addresses how to handle versioning or timestamps to resolve concurrent edits.",
+        "Describes a synchronization protocol that minimizes data transfer during brief connectivity windows.",
+        "Defines how the system handles a failed sync attempt without losing local driver data.",
+        "Recognizes that a heavy client-side relational engine might exceed the memory or budget constraints."
+      ]
+    },
+    {
+      "skill": "concurrency",
+      "trouble": "growth",
+      "seconds": 15.7,
+      "nearest_earlier": 0.39,
+      "faults": [],
+      "scenario": "A digital ticketing platform processes seat reservations for a stadium. When a user selects a seat, the system places a temporary hold on that specific seat ID in a Redis instance for ten minutes. A major concert announcement is about to drive concurrent reservation attempts from 500 to 50,000 users per second.",
+      "constraints": [
+        "Seat holds must expire automatically.",
+        "No two users can hold the same seat.",
+        "The database only handles final purchases."
+      ],
+      "ask": "Which component fails first when the surge hits, and how do you restructure the reservation flow to handle the load?",
+      "checks": [
+        "Identifies Redis as the primary bottleneck due to single-threaded command processing or network bandwidth.",
+        "Recognizes that high contention on individual seat keys increases latency.",
+        "Proposes a strategy to decouple the seat selection from the locking mechanism.",
+        "Discusses the implications of using a distributed lock versus a Lua script.",
+        "Accounts for the"
+      ]
+    },
+    {
+      "skill": "behavioral",
+      "trouble": "own_mistake",
+      "seconds": 5.9,
+      "nearest_earlier": 0.23,
+      "faults": [],
+      "scenario": "You pushed a change to the dating app's matching engine that unintentionally increased the database lock duration for user profiles. While the code passed all unit tests, several long-running background jobs are now timing out, preventing thousands of users from seeing new potential matches.",
+      "constraints": [
+        "The matching engine runs on a single primary database.",
+        "Background jobs must complete within a 30-second window.",
+        "Matching accuracy cannot be compromised by skipping profiles."
+      ],
+      "ask": "What is the very first thing you say to your engineering manager and the on-call engineer to manage this incident?",
+      "checks": [
+        "Takes immediate ownership of the error without making excuses.",
+        "Communicates the current impact on users clearly.",
+        "Proposes a specific, immediate action to stop the bleeding.",
+        "Identifies that a rollback is the priority over a code fix.",
+        "Addresses the need to notify stakeholders about the degraded service.",
+        "Asks for help or coordination if the rollback fails."
+      ]
+    },
+    {
+      "skill": "distributed_systems",
+      "trouble": "conflict",
+      "seconds": 15.1,
+      "nearest_earlier": 0.4,
+      "faults": [],
+      "scenario": "A fintech startup uses a distributed task queue to process monthly interest payouts for 5 million savings accounts. A worker service pulls account IDs, calculates interest via a third-party banking API, and updates the local ledger. The banking API allows a maximum of 800 requests per second.",
+      "constraints": [
+        "Interest calculation must complete for every account within a 12-hour window.",
+        "Ledger updates must be strictly ordered by account ID to prevent race conditions."
+      ],
+      "ask": "A sudden surge in transaction volume requires the payout window to be compressed to 4 hours. What breaks first in your current architecture?",
+      "checks": [
+        "Identifies the mismatch between the 4-hour window and the 800 RPS API limit.",
+        "Calculates that 5 million accounts in 4 hours requires ~350 requests per second.",
+        "Recognizes that the strict ordering requirement limits the ability to parallelize workers.",
+        "Notes that increasing workers to meet the deadline will exceed the API rate limit.",
+        "Proposes a specific way to partition the work or negotiate the ordering constraint.",
+        "Discusses how backpressure or queue depth would behave under this new load."
+      ]
+    },
+    {
+      "skill": "databases",
+      "trouble": "failure",
+      "seconds": 11.0,
+      "nearest_earlier": 0.27,
+      "faults": [],
+      "scenario": "A chess server stores game histories in a PostgreSQL database. Players can request an instant replay of any match. Recently, users reporting very high latency for replays are only those who played games longer than 100 moves.",
+      "constraints": [
+        "The database uses a single table for all moves.",
+        "Each move is stored as a new row.",
+        "Game IDs are indexed."
+      ],
+      "ask": "What is the most likely cause of this latency, and what specific change would you make to the schema to fix it?",
+      "checks": [
+        "Identifies that increasing row counts per game increases I/O for sequential reads.",
+        "Recognizes that the index on Game ID helps find the start but not the density.",
+        "Suggests clustering data physically by Game ID to reduce disk seeks.",
+        "Proposes an alternative like a denormalized JSONB column for the move list.",
+        "Compares the write penalty of the JSONB approach against the read benefits.",
+        "Notices that the current schema lacks a composite index on (game_id, move_number)."
+      ]
+    }
+  ]
+}

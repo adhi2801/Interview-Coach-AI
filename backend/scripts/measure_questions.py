@@ -23,7 +23,7 @@ def main():
     ap.add_argument("--count", type=int, default=10)
     ap.add_argument("--role", default="Backend Engineer")
     ap.add_argument("--difficulty", type=int, default=6)
-    ap.add_argument("--save", action="store_true", help="write reports/questions-<model>.json")
+    ap.add_argument("--save", action="store_true", help="write reports/questions-<role>.json")
     args = ap.parse_args()
     model = llm.model_for("question_generate")
     print(f"{args.count} questions by {model}, checked by {llm.model_for('question_review')}")
@@ -52,15 +52,14 @@ def main():
         asked.append(q)
     waits = [r["seconds"] for r in rows]
     report = {
-        "writer": model, "reviewer": llm.model_for("question_review"), "date": time.strftime("%Y-%m-%d"), "asked_for": args.count, "failed": failed,
+        "role": args.role, "difficulty": args.difficulty, "writer": model, "reviewer": llm.model_for("question_review"), "date": time.strftime("%Y-%m-%d"), "asked_for": args.count, "failed": failed,
         "repeats": sum(r["nearest_earlier"] >= question_check.SAME_QUESTION for r in rows), "nearest_two": max((r["nearest_earlier"] for r in rows), default=None),
         "with_faults": sum(bool(r["faults"]) for r in rows), "median_seconds": float(np.median(waits)) if waits else None, "longest_seconds": max(waits, default=None),
         "questions": rows,
     }
     print(json.dumps(report, indent=1, ensure_ascii=False))
     if args.save:
-        name = "".join(c if c.isalnum() or c == "." else "-" for c in model.strip("@").lower())
-        (REPORTS / f"questions-{name}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
+        (REPORTS / f"questions-{args.role.split()[0].lower()}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":

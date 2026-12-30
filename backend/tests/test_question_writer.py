@@ -2,11 +2,15 @@
 # What a question must pass before it is asked, that nobody gets the same one
 # twice, and that nobody waits long for a better one.
 
+import itertools
 import random
+import threading
+import time
 
 import llm
 import numpy as np
 import pytest
+from ai_budget import AIBudgetExceeded
 from api import services
 from engines import question_check, question_plan
 from engines.adaptive_difficulty import AdaptiveDifficultyEngine
@@ -54,8 +58,8 @@ class Model:
         return self.requests[i]["messages"][0]["content"]
 
 
-def write(clock=None, asked=(), encode=words, plan=PLAN):
-    writer = QuestionWriter(lambda: None, encode, **({"clock": clock} if clock else {}))
+def write(clock=None, asked=(), encode=words, plan=PLAN, at_once=1):
+    writer = QuestionWriter(lambda: None, encode, at_once=at_once, **({"clock": clock} if clock else {}))
     return writer.write(plan, feature="question_generate", company="google", role="Backend Engineer", style="", asked=list(asked))
 
 
@@ -81,6 +85,14 @@ def test_the_reviewer_can_send_it_back_for_its_level(monkeypatch):
     assert "it reads as early-career, and it has to be mid-level" in model.said(2)
 
 
+def test_a_check_the_reviewer_will_not_stand_behind_is_dropped(monkeypatch):
+    model = Model(monkeypatch, [GOOD], [{**FINE, "unsound": [2]}])
+    assert write()["checks"] == [c for n, c in enumerate(GOOD["checks"], 1) if n != 2]
+    assert GOOD["checks"][1] in model.said(1)
+    Model(monkeypatch, [GOOD, GOOD], [{**FINE, "unsound": [1, 2]}, FINE])
+    assert write()["checks"] == GOOD["checks"]  # too few left: written again
+
+
 def test_a_repeat_is_refused_even_in_other_clothes(monkeypatch):
     earlier = {"question": f"{GOOD['scenario']} {GOOD['ask']}", "scenario": GOOD["scenario"], "ask": GOOD["ask"]}
     new = {**GOOD, "scenario": "Tram doors log 9 faults an hour after an update.", "ask": "Do you roll back or keep reading logs?"}
@@ -104,6 +116,49 @@ def test_nobody_waits_for_a_second_try_after_a_slow_first(monkeypatch):
     assert len(model.requests) == 1
 
 
+def test_two_are_written_at_once_in_different_places_and_the_better_one_is_asked(monkeypatch):
+    model = Model(monkeypatch, [VAGUE, GOOD])
+    assert write(at_once=2)["ask"] == GOOD["ask"]
+    places = [r["messages"][0]["content"].split("Set it in or around ")[1] for r in model.requests if r["feature"] == "question_generate"]
+    assert len(set(places)) == 2 and len(model.requests) == 3  # one review: the vague one didn't need an opinion
+
+
+def test_a_place_already_used_is_not_offered_again(monkeypatch):
+    model = Model(monkeypatch, [GOOD])
+    monkeypatch.setattr("engines.question_plan.SETTINGS", ("a hotel chain", "a tax office"))
+    write(asked=[{"scenario": "A hotel chain loses bookings.", "ask": "What now?"}])
+    assert "around a tax office" in model.said(0)
+
+
+def test_a_stuck_draft_is_not_waited_for(monkeypatch):
+    free, model = threading.Event(), Model(monkeypatch, [])
+
+    def one_is_stuck(client, **request):
+        if request["feature"] == "question_generate" and next(turn):
+            free.wait(20)
+        return request["validate"](dict(FINE if request["feature"] == "question_review" else GOOD))
+    turn = itertools.count()
+    monkeypatch.setattr(llm, "complete_json", one_is_stuck)
+    started = time.monotonic()
+    assert write(at_once=2)["ask"] == GOOD["ask"] and time.monotonic() - started < 5
+    free.set()
+    assert model.requests == []
+
+
+def test_one_lost_draft_costs_nothing_and_two_are_an_error(monkeypatch):
+    Model(monkeypatch, [RuntimeError("away"), GOOD])
+    assert write(at_once=2)["ask"] == GOOD["ask"]
+    Model(monkeypatch, [RuntimeError("away"), AIBudgetExceeded()])
+    with pytest.raises(AIBudgetExceeded):
+        write(at_once=2)
+
+
+def test_questions_do_not_all_begin_the_same_way():
+    asked = [{"ask": a} for a in ("How do you fix it?", "How would you move it?", "What do you check?")]
+    assert question_check.worn_openings(asked) == ["how do you"]
+    assert question_check.opening("How should you start?") == "how do you"
+
+
 def test_checks_that_cannot_run_do_not_stop_the_interview(monkeypatch):
     def broken(texts):
         raise OSError("no embedding model")
@@ -114,6 +169,8 @@ def test_checks_that_cannot_run_do_not_stop_the_interview(monkeypatch):
 @pytest.mark.parametrize("change, reason", [
     ({"scenario": "A clinic loses some messages every day.", "constraints": ["No downtime", "No new vendor"]}, "number"),
     ({"constraints": ["One"]}, "constraints"), ({"ask": "Why? How? When?"}, "two things"), ({"ask": "word " * 50}, "longer"),
+    ({"ask": "Describe a time you disagreed with a lead."}, "their past"), ({"ask": "Compare dual writes against a script. What do you do?"}, "options"),
+    ({"ask": "Do you choose between a queue or a log?"}, "options"), ({"ask": "What are the main trade-offs here?"}, "options"),
     ({"ask": "What is the difference between a queue and a log?"}, "any question")])
 def test_what_code_can_tell_is_wrong(change, reason):
     assert question_check.faults(GOOD, PLAN) == []
