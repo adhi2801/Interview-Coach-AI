@@ -56,6 +56,7 @@ def db_factory(monkeypatch):
     monkeypatch.setattr(services.gap_engine, "identify_topics_addressed", lambda **kw: (["caching"], False))
     monkeypatch.setattr(services.difficulty_engine, "select_question", lambda **kw: dict(FAKE_QUESTION))
     monkeypatch.setattr(services.difficulty_engine, "select_followup_question", lambda **kw: dict(FAKE_QUESTION))
+    monkeypatch.setattr(services.difficulty_engine, "write_ahead", lambda **kw: None)
 
     yield database.SessionLocal
     database.SessionLocal.configure(bind=database.engine)

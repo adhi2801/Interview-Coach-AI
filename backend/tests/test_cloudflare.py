@@ -68,3 +68,10 @@ def test_the_day_starts_again_at_midnight_utc():
 def test_the_grader_does_not_write_the_questions(monkeypatch):
     monkeypatch.setattr(core, "PROVIDER", "cloudflare")
     assert len({llm.model_for(f) for f in ("scoring", "question_followup", "question_review")}) == 3
+
+
+def test_the_reply_really_sent_when_the_day_is_used_up_is_understood():
+    said = {"errors": [{"message": "AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade", "code": 4006}],
+            "success": False, "result": {}, "messages": []}
+    assert cloudflare._limit(httpx2.Response(429, json=said)) > 0
+    assert cloudflare._limit(httpx2.Response(429, json={"errors": [{"code": 3040}]})) is None

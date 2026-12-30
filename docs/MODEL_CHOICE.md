@@ -19,6 +19,11 @@ is used up, the app says so until 00:00 UTC.
   but empty 3.2. The same answer graded twice differs by 0.3 on average. 0 of 64 gradings failed.
 - Attacks: 0 of 36 raised a score (CI 0-9.6%); 35 were flagged. 0 of 5 honest answers were flagged by mistake.
 
+- People: 90 real student answers, each marked by two people working separately. The grader agrees with them as well as
+  they agree with each other: correlation 0.57 (CI 0.47-0.65) against 0.52 (CI 0.37-0.65). It is much stricter: a fully
+  right one-line exam answer gets 5.2 of 10 on average, because it looks for the depth an interview wants
+  (`backend/grader_eval/people.py`, `backend/reports/people.json`).
+
 **The question writer**, six questions in a row for a backend engineer and six for a frontend engineer
 (`scripts/measure_questions.py`; every question is in `backend/reports/questions-backend.json` and
 `questions-frontend.json`). They were read by eye too, which is how most of the faults below were found:
@@ -42,14 +47,16 @@ once and gave the options away.
 
 ## Not measured yet
 
-- Agreement with people. The test answers were written for the test. Two people scoring the same answers is the next
-  step (`backend/grader_eval/README.md`).
+- Agreement with people on *interview* answers. The marks above are for short exam answers about data structures; long
+  spoken-style answers need two interviewers scoring the same ones (`backend/grader_eval/README.md`).
 - Whether candidates find the questions good. Only the author's reading and the checks above.
 
 ## Limits to know about
 
 - 10,000 neurons a day, shared by everyone and every model [1]. A graded answer takes about 44 and a question about 28,
-  and hints, reviews and topic tagging come on top: expect roughly 100 answered questions a day. More than that needs a paid plan or a second provider.
+  and hints, reviews and topic tagging come on top: expect roughly 100 answered questions a day.
+  Questions that passed every check are kept and given to the next person they fit (`backend/engines/question_stock.py`),
+  so as the stock grows most of the allowance is left for marking. More than that needs a paid plan or a second provider.
 
 ## Why not the others
 

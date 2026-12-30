@@ -32,5 +32,7 @@ a 1-point disagreement costs far less than a 5-point one. CIs resample answers, 
 
 ## Status
 
-Not measured yet: the harness, statistics and CI check are in place and tested; the human labels are still to be
-collected. Until then the README of the app makes no claim about grading accuracy.
+- **Exam answers: measured.** `python -m grader_eval.people` compares the grader with two human markers on 90 published
+  student answers; the result is in `reports/people.json` and the app's README.
+- **Interview answers: not measured yet.** The harness, statistics and CI check above are in place and tested; the human
+  labels are still to be collected.

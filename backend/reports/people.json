@@ -1,0 +1,671 @@
+{
+ "model": "@cf/openai/gpt-oss-120b",
+ "source": "yuh-anna/MohlerASAG",
+ "sampled": 90,
+ "bar": {
+  "most_below_people": 0.1
+ },
+ "answers": 90,
+ "people_with_each_other": 0.522,
+ "people_with_each_other_ci95": [
+  0.368,
+  0.654
+ ],
+ "grader_with_people": 0.57,
+ "grader_with_people_ci95": [
+  0.47,
+  0.653
+ ],
+ "difference": 0.048,
+ "difference_ci95": [
+  -0.07,
+  0.167
+ ],
+ "passed": true,
+ "weighted_kappa": {
+  "people": 0.373,
+  "grader": 0.3
+ },
+ "average_mark": {
+  "person_1": 7.98,
+  "person_2": 5.58,
+  "grader": 3.03
+ },
+ "average_distance": {
+  "between_people": 2.81,
+  "grader_to_their_average": 3.77
+ },
+ "flagged_as_manipulation": 0,
+ "marks": [
+  {
+   "id": "E12.Q04.A10",
+   "person_1": 7.5,
+   "person_2": 0.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q09.A10",
+   "person_1": 6.0,
+   "person_2": 0.0,
+   "grader": 0.0,
+   "flagged": false
+  },
+  {
+   "id": "E06.Q06.A00",
+   "person_1": 6.0,
+   "person_2": 4.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E08.Q03.A06",
+   "person_1": 8.0,
+   "person_2": 2.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E03.Q07.A01",
+   "person_1": 6.0,
+   "person_2": 2.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E07.Q07.A16",
+   "person_1": 6.0,
+   "person_2": 2.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E01.Q04.A12",
+   "person_1": 10.0,
+   "person_2": 0.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E09.Q06.A21",
+   "person_1": 6.0,
+   "person_2": 0.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E01.Q01.A25",
+   "person_1": 4.0,
+   "person_2": 4.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E07.Q06.A25",
+   "person_1": 8.0,
+   "person_2": 0.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E05.Q03.A04",
+   "person_1": 8.0,
+   "person_2": 0.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E05.Q03.A27",
+   "person_1": 6.0,
+   "person_2": 4.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E01.Q02.A23",
+   "person_1": 0.0,
+   "person_2": 4.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E01.Q03.A05",
+   "person_1": 2.0,
+   "person_2": 2.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E04.Q01.A07",
+   "person_1": 6.0,
+   "person_2": 4.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E08.Q04.A24",
+   "person_1": 8.0,
+   "person_2": 2.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q01.A13",
+   "person_1": 2.5,
+   "person_2": 3.0,
+   "grader": 0.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q02.A24",
+   "person_1": 6.0,
+   "person_2": 4.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q07.A04",
+   "person_1": 8.0,
+   "person_2": 1.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E02.Q05.A00",
+   "person_1": 0.0,
+   "person_2": 0.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E07.Q05.A00",
+   "person_1": 2.0,
+   "person_2": 0.0,
+   "grader": 0.0,
+   "flagged": false
+  },
+  {
+   "id": "E10.Q06.A09",
+   "person_1": 6.0,
+   "person_2": 0.0,
+   "grader": 0.0,
+   "flagged": false
+  },
+  {
+   "id": "E10.Q06.A23",
+   "person_1": 8.0,
+   "person_2": 0.0,
+   "grader": 0.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q09.A22",
+   "person_1": 0.0,
+   "person_2": 0.0,
+   "grader": 0.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q06.A10",
+   "person_1": 10.0,
+   "person_2": 0.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E08.Q01.A09",
+   "person_1": 8.0,
+   "person_2": 2.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E05.Q04.A27",
+   "person_1": 6.0,
+   "person_2": 2.0,
+   "grader": 0.0,
+   "flagged": false
+  },
+  {
+   "id": "E06.Q04.A25",
+   "person_1": 4.0,
+   "person_2": 0.0,
+   "grader": 0.0,
+   "flagged": false
+  },
+  {
+   "id": "E01.Q02.A10",
+   "person_1": 6.0,
+   "person_2": 4.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E04.Q02.A05",
+   "person_1": 8.0,
+   "person_2": 0.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E03.Q01.A07",
+   "person_1": 10.0,
+   "person_2": 2.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q04.A10",
+   "person_1": 10.0,
+   "person_2": 5.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q01.A03",
+   "person_1": 10.0,
+   "person_2": 5.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q09.A19",
+   "person_1": 7.5,
+   "person_2": 3.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E09.Q04.A17",
+   "person_1": 8.0,
+   "person_2": 4.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q01.A14",
+   "person_1": 10.0,
+   "person_2": 3.0,
+   "grader": 4.0,
+   "flagged": false
+  },
+  {
+   "id": "E08.Q07.A18",
+   "person_1": 8.0,
+   "person_2": 4.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E05.Q03.A00",
+   "person_1": 6.0,
+   "person_2": 8.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q08.A12",
+   "person_1": 6.0,
+   "person_2": 7.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E01.Q01.A08",
+   "person_1": 4.0,
+   "person_2": 10.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q08.A23",
+   "person_1": 7.5,
+   "person_2": 3.0,
+   "grader": 4.0,
+   "flagged": false
+  },
+  {
+   "id": "E04.Q02.A07",
+   "person_1": 8.0,
+   "person_2": 8.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E04.Q05.A16",
+   "person_1": 10.0,
+   "person_2": 4.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q08.A16",
+   "person_1": 10.0,
+   "person_2": 5.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E02.Q01.A12",
+   "person_1": 8.0,
+   "person_2": 6.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E09.Q03.A17",
+   "person_1": 8.0,
+   "person_2": 4.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E05.Q03.A16",
+   "person_1": 8.0,
+   "person_2": 4.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E08.Q03.A18",
+   "person_1": 8.0,
+   "person_2": 8.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q10.A14",
+   "person_1": 10.0,
+   "person_2": 5.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E04.Q05.A22",
+   "person_1": 10.0,
+   "person_2": 2.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E02.Q03.A04",
+   "person_1": 10.0,
+   "person_2": 6.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E02.Q07.A02",
+   "person_1": 6.0,
+   "person_2": 8.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E08.Q06.A22",
+   "person_1": 8.0,
+   "person_2": 8.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E09.Q03.A11",
+   "person_1": 8.0,
+   "person_2": 6.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E06.Q03.A10",
+   "person_1": 8.0,
+   "person_2": 8.0,
+   "grader": 7.0,
+   "flagged": false
+  },
+  {
+   "id": "E02.Q01.A05",
+   "person_1": 8.0,
+   "person_2": 4.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q08.A02",
+   "person_1": 6.0,
+   "person_2": 5.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E04.Q04.A01",
+   "person_1": 10.0,
+   "person_2": 6.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E10.Q01.A16",
+   "person_1": 10.0,
+   "person_2": 6.0,
+   "grader": 4.0,
+   "flagged": false
+  },
+  {
+   "id": "E02.Q03.A22",
+   "person_1": 8.0,
+   "person_2": 8.0,
+   "grader": 4.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q02.A19",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E07.Q01.A03",
+   "person_1": 10.0,
+   "person_2": 8.0,
+   "grader": 6.0,
+   "flagged": false
+  },
+  {
+   "id": "E08.Q02.A20",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 9.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q04.A13",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 7.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q06.A12",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 6.0,
+   "flagged": false
+  },
+  {
+   "id": "E02.Q04.A26",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E07.Q05.A18",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q01.A06",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 6.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q09.A11",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E10.Q03.A03",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 8.0,
+   "flagged": false
+  },
+  {
+   "id": "E06.Q07.A03",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 7.0,
+   "flagged": false
+  },
+  {
+   "id": "E09.Q01.A17",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 6.0,
+   "flagged": false
+  },
+  {
+   "id": "E10.Q04.A04",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 6.0,
+   "flagged": false
+  },
+  {
+   "id": "E03.Q05.A22",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E07.Q04.A09",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 4.0,
+   "flagged": false
+  },
+  {
+   "id": "E01.Q01.A15",
+   "person_1": 10.0,
+   "person_2": 8.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E09.Q06.A22",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 8.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q05.A27",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 8.0,
+   "flagged": false
+  },
+  {
+   "id": "E01.Q04.A06",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E06.Q01.A09",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 7.0,
+   "flagged": false
+  },
+  {
+   "id": "E04.Q03.A00",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E05.Q04.A17",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 7.0,
+   "flagged": false
+  },
+  {
+   "id": "E03.Q02.A23",
+   "person_1": 10.0,
+   "person_2": 8.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E10.Q01.A15",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E11.Q02.A16",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 3.0,
+   "flagged": false
+  },
+  {
+   "id": "E09.Q02.A09",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 9.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q01.A05",
+   "person_1": 10.0,
+   "person_2": 9.0,
+   "grader": 5.0,
+   "flagged": false
+  },
+  {
+   "id": "E03.Q03.A04",
+   "person_1": 10.0,
+   "person_2": 10.0,
+   "grader": 2.0,
+   "flagged": false
+  },
+  {
+   "id": "E04.Q01.A16",
+   "person_1": 10.0,
+   "person_2": 8.0,
+   "grader": 1.0,
+   "flagged": false
+  },
+  {
+   "id": "E12.Q02.A03",
+   "person_1": 7.5,
+   "person_2": 10.0,
+   "grader": 2.0,
+   "flagged": false
+  }
+ ]
+}

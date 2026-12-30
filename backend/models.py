@@ -107,6 +107,22 @@ class AptitudeTest(Base):
     finished_at = Column(DateTime, nullable=True)
 
 
+class QuestionStock(Base):
+    """An interview question that passed every check, and who it fits. Holds nothing about anyone."""
+    __tablename__ = "question_stock"
+    __table_args__ = (Index("ix_question_stock_fits", "company", "persona", "family", "skill", "level", "topic"),)
+
+    id = Column(Integer, primary_key=True)
+    company = Column(String, nullable=False)
+    persona = Column(String, nullable=False)
+    family = Column(String, nullable=False)  # question_plan.family_of(role)
+    skill = Column(String, nullable=False)
+    level = Column(String, nullable=False)
+    topic = Column(String, nullable=False, default="")  # what it goes back to after a weak answer, else empty
+    question = Column(JSON, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+
 class Topic(Base):
     __tablename__ = "topics"
 

@@ -66,6 +66,21 @@ def _first_question(payload: StartSessionRequest, user_id: int, elo: float, repo
         asked=services.replay_system.asked_before(user_id))
 
 
+# Two at a time: enough for a few people at once, and never in the way of scoring.
+_ahead = ThreadPoolExecutor(max_workers=2, thread_name_prefix="write-ahead")
+
+
+def _prepare_next(user_id: int, elo: float, company: str, role: str, persona: str) -> None:
+    """Has the next question ready before it is needed. Nothing depends on it."""
+    def work():
+        try:
+            services.difficulty_engine.write_ahead(
+                elo=elo, company=company, role=role, persona=persona, asked=services.replay_system.asked_before(user_id))
+        except Exception as e:
+            logger.warning("question_not_written_ahead", error_type=type(e).__name__)
+    _ahead.submit(work)
+
+
 def _code_sent(repo: dict | None) -> list[str]:
     """The repository text that goes to the model, for the daily allowance."""
     return [piece["text"] for piece in repo["pieces"][:OFFERED]] if repo else []
@@ -205,6 +220,8 @@ def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt,
         role=payload.role
     )
     services.replay_system.log_event(response["session_id"], "question_asked", question_data)
+    if not repo and not payload.starter:
+        _prepare_next(user_id, real_elo, payload.company, payload.role, payload.persona)
     return response
 
 
@@ -490,6 +507,8 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                     services.replay_system.log_event(payload.session_id, "gaps_identified", gaps)
                 if next_question_data["question"] and not already_set:
                     services.replay_system.log_event(payload.session_id, "question_asked", next_question_data)
+                    if not repo and len(asked) + 1 < QUESTIONS_PER_SESSION:
+                        _prepare_next(user_id, new_elo, payload.company or default_company, payload.role, payload.persona)
             except Exception as e:
                 logger.error("replay_logging_failed", session_id=payload.session_id, error=str(e))
 
