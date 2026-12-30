@@ -13,6 +13,7 @@ import { LANGUAGES, MOD_KEY, diffTier, formatElapsed } from "./coding/constants"
 import { Logo } from "../components/app/chrome-base";
 import { CustomDropdown, GlassPanel } from "./coding/ui";
 import ProblemPane from "./coding/ProblemPane";
+import ProblemBrowser from "./coding/ProblemBrowser";
 import { OutputTab, Review } from "./coding/Results";
 import { defineEditorTheme } from "./coding/editorTheme";
 
@@ -50,6 +51,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
   const [review, setReview] = useState(null); // the last submit's response
   const [allProblems, setAllProblems] = useState([]);
+  const [browsing, setBrowsing] = useState(false);
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const decorationsRef = useRef([]);
@@ -325,6 +327,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
   return (
     <div className="flex flex-col h-screen w-full bg-transparent text-slate-100 font-sans selection:bg-indigo-500/40 overflow-hidden relative">
+      <ProblemBrowser open={browsing} problems={allProblems} current={problem.slug} onClose={() => setBrowsing(false)}
+        onPick={(slug) => { setBrowsing(false); setMobilePane("problem"); if (slug !== problem.slug) loadProblemBySlug(slug); }} />
 
       <header className="h-16 bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-50 shrink-0 relative gap-4">
         <div className="flex items-center gap-4 min-w-0">
@@ -343,11 +347,10 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
         <div className="flex items-center gap-3 md:gap-4 shrink-0">
           {allProblems.length > 0 && (
-            <div className="w-40 sm:w-56">
-              <CustomDropdown value={problem.slug} onChange={loadProblemBySlug}
-                options={allProblems.map((p) => ({ id: p.slug, title: p.title, difficulty: p.difficulty }))}
-                icon={Layers} placeholder="Choose a problem" label="Problem" />
-            </div>
+            <button type="button" onClick={() => setBrowsing(true)} disabled={running} aria-haspopup="dialog"
+              className="flex min-h-10 items-center gap-2 rounded-lg bg-white/10 px-3.5 text-[15px] font-medium text-white transition-colors hover:bg-white/[0.17] disabled:opacity-60">
+              <Layers size={14} aria-hidden="true" className="shrink-0 text-[#c9bcff]" /> <span>Change<span className="hidden sm:inline"> problem</span></span>
+            </button>
           )}
 
           <button type="button" onClick={() => setFocusMode((p) => !p)} aria-pressed={focusMode}

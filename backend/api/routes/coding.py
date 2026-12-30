@@ -4,7 +4,7 @@
 import random
 
 import structlog
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from api import services
 from api.deps import account_key, get_current_user_id, limiter, require_user_id
@@ -52,6 +52,19 @@ def list_coding_problems():
                 for p in problems
             ]
         }
+
+
+@router.get("/coding/progress")
+def get_coding_progress(user_id: int = Depends(require_user_id)):
+    """The problems this person has submitted, with their best run of each."""
+    with db_session() as db:
+        best: dict[int, tuple[int, int]] = {}
+        for problem_id, passed, total in db.query(
+            CodingSubmission.problem_id, CodingSubmission.tests_passed, CodingSubmission.tests_total,
+        ).filter(CodingSubmission.user_id == user_id):
+            if total and (problem_id not in best or (passed or 0) / total > best[problem_id][0] / best[problem_id][1]):
+                best[problem_id] = (passed or 0, total)
+        return {"problems": [{"id": i, "passed": p, "total": t, "solved": p == t} for i, (p, t) in best.items()]}
 
 
 def _has_submitted(db, user_id: int | None, problem_id: int) -> bool:
@@ -289,12 +302,13 @@ def _grade_and_save(payload: SubmitCodeRequest, user_id: int, attempt: Attempt) 
 
 
 @router.get("/coding/next")
-def get_next_coding_problem(user_id: int = Depends(get_current_user_id)):
+def get_next_coding_problem(besides: str | None = Query(None, max_length=200), user_id: int = Depends(get_current_user_id)):
     """
     Picks the next coding problem for the authenticated user based on their
     current ELO — same difficulty-band logic the interview track uses
     (elo-800)/100 — and skips problems they've already fully passed, so
     the coding track finally adapts instead of always serving 'two_sum'.
+    `besides` is the problem already open; it is only suggested if it is the only one.
     """
     with db_session() as db:
         user = db.query(User).filter(User.id == user_id).first() if user_id else None
@@ -323,7 +337,7 @@ def get_next_coding_problem(user_id: int = Depends(get_current_user_id)):
         if not pool:
             raise APIError(503, "No coding problems available")
 
-        chosen = random.choice(pool)
+        chosen = random.choice([p for p in pool if p.slug != besides] or pool)
 
         return {
             "id": chosen.id,

@@ -46,12 +46,12 @@ export const REFERENCE_SOLUTION = "a, b = map(int, input().split())\nprint(a + b
 export const PROBLEMS = {
   two_sum: {
     id: 1, slug: "two_sum", title: "Two Sum", difficulty: 4, description: "Add two numbers.",
-    starter_code: STARTER("two_sum"), sample_test_cases: [{ input: "1 2", expected_output: "3" }], topics: [],
+    starter_code: STARTER("two_sum"), sample_test_cases: [{ input: "1 2", expected_output: "3" }], topics: ["arrays", "hash_maps"],
     has_reference_solution: true,
   },
   reverse_words: {
     id: 2, slug: "reverse_words", title: "Reverse Words", difficulty: 4, description: "Reverse them.",
-    starter_code: STARTER("reverse_words"), sample_test_cases: [{ input: "a b", expected_output: "b a" }], topics: [],
+    starter_code: STARTER("reverse_words"), sample_test_cases: [{ input: "a b", expected_output: "b a" }], topics: ["strings"],
     has_reference_solution: false,
   },
 };
@@ -138,8 +138,9 @@ export const test = base.extend({
         const slug = nextPicks++ % 2 === 0 ? "two_sum" : "reverse_words";
         return json(200, { id: PROBLEMS[slug].id, slug, title: PROBLEMS[slug].title, difficulty: 4 });
       }
+      if (path === "/coding/progress") return json(200, { problems: [...submitted].map((id) => ({ id, passed: 2, total: 3, solved: false })) });
       if (path === "/coding/problems") {
-        return json(200, { problems: Object.values(PROBLEMS).map(({ id, slug, title, difficulty }) => ({ id, slug, title, difficulty })) });
+        return json(200, { problems: Object.values(PROBLEMS).map(({ id, slug, title, difficulty, topics }) => ({ id, slug, title, difficulty, topics })) });
       }
       if (/^\/coding\/problems\/[^/]+\/solution$/.test(path)) {
         const problem = PROBLEMS[path.split("/")[3]];

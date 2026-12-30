@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, REFERENCE_SOLUTION, servePython } from "./fixtures";
 
 const editor = (page) => page.locator(".monaco-editor").first();
@@ -148,6 +149,24 @@ test.describe("coding room", () => {
       results: [{ passed: false, input: "3", expected: "1\n2\n3", actual: "1\n5\n3", stderr: "" }], passed_count: 0, total: 1 }) }));
     await page.getByRole("button", { name: /^Run Ctrl/ }).click();
     await expect(page.getByText("First difference on line 2: expected 2, got 5.")).toBeVisible();
+  });
+
+  test("the problem browser suggests one, narrows the list, and shows what was tried", async ({ page, backend }) => {
+    await page.getByRole("button", { name: "Change problem" }).click();
+    const browser = page.getByRole("dialog", { name: "Choose a problem" });
+    await expect(browser.getByText("You've solved 0 of 2.")).toBeVisible();
+    await expect(browser.getByRole("button", { name: /^Pick up next: Reverse Words/ })).toBeVisible();
+    await browser.getByRole("combobox", { name: "Topic" }).selectOption("Arrays");
+    await expect(browser.getByText("1 problem", { exact: true })).toBeVisible();
+    await expect(browser.getByRole("listitem").getByText("Two Sum")).toBeVisible();
+    await browser.getByRole("searchbox", { name: "Search titles" }).fill("zebra");
+    await browser.getByRole("button", { name: "Show every problem" }).click();
+    await expect(browser.getByRole("listitem")).toHaveCount(2);
+    expect((await new AxeBuilder({ page }).include("dialog[open]").analyze()).violations).toEqual([]);
+    await browser.getByRole("button", { name: /^Reverse Words/ }).click();
+    await expect(browser).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Reverse Words" })).toBeVisible();
+    expect(backend.calls.some((c) => c.path === "/coding/progress")).toBe(true);
   });
 
   test("a failed run says nothing was scored and can be retried", async ({ page }) => {
