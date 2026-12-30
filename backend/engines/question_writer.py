@@ -88,9 +88,10 @@ class QuestionWriter:
         self._rng = rng or random.Random()
 
     def write(self, plan: Plan, *, feature: str, company: str, role: str, style: str, asked: list[dict],
-              about: str = "", material: str = "") -> dict:
+              about: str = "", material: str = "", keep=None) -> dict:
         """One question for the plan. `about` narrows the subject; `material` is
-        the previous question and answer, for a follow-up."""
+        the previous question and answer, for a follow-up. `keep` is given every
+        question that passed all the checks, also one that came too late to be asked."""
         started = self._clock()
         asked = asked[-REMEMBERED:]
         brief = "\n".join(filter(None, [
@@ -112,7 +113,10 @@ class QuestionWriter:
             data = llm.complete_json(self._client(), feature=feature, max_tokens=700, system=SYSTEM_PROMPT, cache_system=True,
                                      json_schema=OUTPUT_SCHEMA, validate=_validate, messages=messages)
             question = self._finished(data, plan)
-            return question, *self._faults(question, plan, asked, started)
+            faults, likeness, reviewed = self._faults(question, plan, asked, started)
+            if keep and reviewed and not faults:
+                keep(question)
+            return question, faults, likeness
 
         # A follow-up stays in the place the conversation is already in.
         places = [""] * self._at_once if material else [f"Set it in or around {p}, unless the interview's own subject needs another place." for p in
@@ -150,8 +154,9 @@ class QuestionWriter:
             "checks": [tidy(c)[:200] for c in data["checks"] if c.strip()][:6],
         }
 
-    def _faults(self, question: dict, plan: Plan, asked: list[dict], started: float) -> tuple[list[str], float]:
-        """What is wrong with it, and how near it is to an earlier question."""
+    def _faults(self, question: dict, plan: Plan, asked: list[dict], started: float) -> tuple[list[str], float, bool]:
+        """What is wrong with it, how near it is to an earlier question, and
+        whether the second model has seen it."""
         likeness = 0.0
         found = question_check.faults(question, plan)
         if (began := question_check.opening(question["ask"])) in question_check.worn_openings(asked):
@@ -164,11 +169,11 @@ class QuestionWriter:
             logger.warning("question_not_compared", error_type=type(e).__name__)
         # No point paying for an opinion on a question already turned down.
         if found or self._clock() - started > HURRY_S:
-            return found, likeness
+            return found, likeness, False
         try:
-            return question_check.review(self._client(), question, plan), likeness
+            return question_check.review(self._client(), question, plan), likeness, True
         except AIBudgetExceeded:
             raise
         except Exception as e:
             logger.warning("question_not_reviewed", error_type=type(e).__name__)
-            return [], likeness
+            return [], likeness, False

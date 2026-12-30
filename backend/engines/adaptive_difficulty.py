@@ -1,8 +1,10 @@
 from llm import fence, make_client
+import random
+
 from dotenv import load_dotenv
 from rag.vector_store import QuestionVectorStore
 from database import db_session
-from engines import question_plan
+from engines import question_plan, question_stock
 from engines.question_writer import QuestionWriter
 from models import Topic, TopicPrerequisite
 
@@ -85,20 +87,51 @@ class AdaptiveDifficultyEngine:
     def select_question(self, elo: float, company: str, role: str, failed_topic: str = None,
                         persona: str = "standard", asked: list[dict] | None = None) -> dict:
         """A new question at this person's level, on the skill they have met
-        least; or, after a weak answer, on what that answer was missing.
+        least; or, after a weak answer, on what that answer was missing. One
+        that is already written and checked, if there is one that fits.
         `asked` is every question they had before, oldest first."""
         difficulty = difficulty_for(elo)
         asked = asked or []
         if not failed_topic:
-            plan = question_plan.choose(role, difficulty, asked)
-            return self.writer.write(plan, feature="question_generate", company=company, role=role,
-                                     style=self._style(company, persona), asked=asked)
+            plans = self._next_plans(role, difficulty, asked)
+            return self._first_ready(plans, company, persona, role, asked) or self._write(plans[0], company, persona, role, asked)
         target, category = self._foundation_of(failed_topic)
         # One step easier: this is to rebuild the footing, not to test it again.
         plan = question_plan.choose(role, max(1, difficulty - 1), asked, skill=category)
-        return self.writer.write(
-            plan, feature="question_prerequisite", company=company, role=role, style=self._style(company, persona), asked=asked,
+        return self._ready(plan, company, persona, role, asked, topic=target) or self._write(
+            plan, company, persona, role, asked, feature="question_prerequisite", topic=target,
             about=f"Their last answer showed a gap in {failed_topic.replace('_', ' ')}, so make them use {target}, without naming it.")
+
+    @staticmethod
+    def _next_plans(role: str, difficulty: int, asked: list[dict]) -> list[question_plan.Plan]:
+        """A plan for every skill this person has met least, all as good as each
+        other. The same for the same history, so what is written ahead is asked."""
+        rng = random.Random(f"{role} {len(asked)} {asked[-1].get('question') if asked else ''}")  # noqa: S311
+        met = [q.get("category") for q in asked]
+        first = question_plan.choose(role, difficulty, asked, rng=rng)
+        others = [s for s in question_plan.skills_for(role) if s != first.skill and met.count(s) == met.count(first.skill) == 0]
+        return [first, *(question_plan.choose(role, difficulty, asked, skill=s, rng=rng) for s in others)]
+
+    def _first_ready(self, plans, company, persona, role, asked):
+        return next(filter(None, (self._ready(plan, company, persona, role, asked) for plan in plans)), None)
+
+    def _encode(self, texts):
+        return self.vector_store.embedder.encode(texts)
+
+    def _ready(self, plan, company, persona, role, asked, topic=""):
+        return question_stock.take(plan, company=company, persona=persona, role=role, asked=asked, encode=self._encode, topic=topic)
+
+    def _write(self, plan, company, persona, role, asked, feature="question_generate", topic="", about=""):
+        return self.writer.write(
+            plan, feature=feature, company=company, role=role, style=self._style(company, persona), asked=asked, about=about,
+            keep=lambda q: question_stock.keep(q, plan, company=company, persona=persona, role=role, encode=self._encode, topic=topic))
+
+    def write_ahead(self, elo: float, company: str, role: str, persona: str, asked: list[dict]) -> None:
+        """While someone answers, has the question they are likely to get next
+        written, if none is ready. If they turn out to need another, it is kept."""
+        plans = self._next_plans(role, difficulty_for(elo), asked)
+        if not self._first_ready(plans, company, persona, role, asked):
+            self._write(plans[0], company, persona, role, asked)
 
     def select_followup_question(self, previous_question: str, previous_answer: str, elo: float,
                                  company: str, role: str, previous_category: str = None,

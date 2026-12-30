@@ -80,8 +80,13 @@ def level_of(difficulty: int) -> tuple[str, str]:
     return next((name, bar) for top, name, bar in LEVELS if difficulty <= top)
 
 
+def family_of(role: str) -> str:
+    """Roles that are asked the same kind of question."""
+    return next((word for word, _ in ROLE_SKILLS if word in role.lower().split()), "general")
+
+
 def skills_for(role: str) -> tuple[str, ...]:
-    return next((skills for word, skills in ROLE_SKILLS if word in role.lower().split()), _GENERAL)
+    return dict(ROLE_SKILLS).get(family_of(role), _GENERAL)
 
 
 def choose(role: str, difficulty: int, asked: list[dict], *, skill: str | None = None, rng: random.Random | None = None) -> Plan:

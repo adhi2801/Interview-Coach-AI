@@ -40,7 +40,7 @@ if (-not $ready) { throw "The local database did not start." }
 
 Push-Location (Join-Path $root "backend")
 try {
-    foreach ($step in @("alembic", "upgrade", "head"), @("scripts.seed_topics"), @("scripts.seed_verified_problems", "all")) {
+    foreach ($step in @("alembic", "upgrade", "head"), @("scripts.seed_topics"), @("scripts.seed_verified_problems", "all"), @("scripts.question_stock")) {
         & $python -m @step
         if ($LASTEXITCODE -ne 0) { throw "Setup failed at: $step" }
     }

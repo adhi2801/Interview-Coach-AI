@@ -27,7 +27,9 @@ ROOM = {GRADER: ("medium", 2000), SMALL: ("low", 800)}
 # As on Groq, a grade never falls to a smaller model: better none than a poor one.
 NEXT = {GRADER: (), WRITER: (GRADER, SMALL), SMALL: (WRITER, GRADER)}
 
-DAY_USED_UP = 3036  # Cloudflare's own code for "no free neurons left today"
+# "No free neurons left today": 3036 in the documentation, 4006 in the reply
+# actually received on 2026-12-30.
+DAY_USED_UP = {3036, 4006}
 
 
 def model_for(feature: str) -> str:
@@ -55,7 +57,7 @@ def _limit(response: httpx2.Response) -> float | None:
         codes = {e.get("code") for e in body.get("errors") or []} | {body.get("code"), body.get("internalCode")}
     except (ValueError, AttributeError):
         return None
-    return seconds_to_midnight() if DAY_USED_UP in codes else None
+    return seconds_to_midnight() if DAY_USED_UP & codes else None
 
 
 class CloudflareClient:
