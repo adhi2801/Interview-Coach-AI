@@ -47,6 +47,18 @@ class ClarifyRequest(BaseModel):
     asked: str = Field(min_length=3, max_length=300)
 
 
+class AptitudeRequest(BaseModel):
+    mode: Literal["test", "practice"]
+    sections: list[Literal["numerical", "logical", "pseudocode"]] = Field(min_length=1, max_length=3)
+    length: Literal[10, 20, 30] = 10
+
+
+class AptitudeAnswerRequest(BaseModel):
+    number: int = Field(ge=1, le=30)
+    choice: int | None = Field(default=None, ge=0, le=3)  # none: skipped
+    sure: bool = False
+
+
 class DrillRequest(BaseModel):
     topic: str = Field(min_length=1, max_length=100)
 

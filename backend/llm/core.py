@@ -31,7 +31,7 @@ import ai_calls
 import circuit_breaker
 from ai_budget import AIBudgetExceeded, BudgetedClient, SpendLedger, call_cost_usd
 from circuit_breaker import CircuitOpen
-from llm import groq
+from llm import groq, openrouter
 from llm import retry as _retry
 from llm.errors import LLMError, LLMInvalidOutput, LLMRefused, LLMTruncated
 from llm.retry import DEFAULT_RETRY, RetryPolicy, is_retryable
@@ -60,13 +60,16 @@ def make_client(timeout: float = DEFAULT_TIMEOUT_S) -> BudgetedClient:
     is budget-checked, counted and logged, and the two layers never multiply."""
     if PROVIDER == "groq":
         return BudgetedClient(groq.GroqClient(timeout), ai_budget.ledger())
+    if PROVIDER == "openrouter":
+        return BudgetedClient(openrouter.OpenRouterClient(max(timeout, 60.0)), ai_budget.ledger())
     raw = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"), timeout=timeout, max_retries=0)
     return BudgetedClient(raw, ai_budget.ledger())
 
 
 def model_for(feature: str) -> str:
     """The model that does this job with the provider in use."""
-    return groq.model_for(feature) if PROVIDER == "groq" else CLAUDE_MODEL
+    service = {"groq": groq, "openrouter": openrouter}.get(PROVIDER)
+    return service.model_for(feature) if service else CLAUDE_MODEL
 
 
 @dataclass(frozen=True)
@@ -287,7 +290,7 @@ def _complete(client: Any, *, feature: str, messages: list[dict], max_tokens: in
                 tally.retried.append(type(exc).__name__)
                 _retry.sleep(retry.delay_s(tally.attempts, exc))
                 continue
-            if PROVIDER == "groq":  # the next model may have answered instead
+            if PROVIDER != "anthropic":  # the next model may have answered instead
                 tally.model = getattr(response, "model", None) or model
             tally.charge(Usage.of(getattr(response, "usage", None)))
             tally.stop_reason = getattr(response, "stop_reason", None)

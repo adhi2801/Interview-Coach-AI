@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 57 of 295 are done and 64 are in progress: 19% done, or 30% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 57 of 295 are done and 71 are in progress: 19% done, or 31% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -39,9 +39,9 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 26. New technical features | 2 | 1 | 11 |
 | 27. Coding room, new features | 0 | 0 | 14 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
-| 29. Aptitude test | 0 | 0 | 7 |
-| 30. Gaps the list still had | 0 | 0 | 7 |
-| **All** | 57 | 64 | 174 |
+| 29. Aptitude test | 0 | 6 | 1 |
+| 30. Gaps the list still had | 0 | 1 | 6 |
+| **All** | 57 | 71 | 167 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -386,17 +386,17 @@ Bar for every item here and every page: beside the version on `main` before it, 
 
 ## 29. Aptitude test (added 2026-12-30 at the user's request)
 Many companies screen with one before any interview. Research and limits: docs/upgrade/APTITUDE_RESEARCH.md.
-1. [ ] **N** BE · Numerical, logical and pseudocode questions made by code, which also computes every answer and proves only one option is right
-2. [ ] **N** BE · Difficulty moves with each answer
-3. [ ] **N** FE · Timed test: one question at a time, a clock, resumes after a refresh
-4. [ ] **N** FE · Practice mode: the worked steps after every question
-5. [ ] **N** BE · Wrong options come from named mistakes, and the result says which ones you make
-6. [ ] **N** FE · Result page: by topic, accuracy and pace, one next step; no percentile without a comparison group
+1. [~] **N** BE · Numerical, logical and pseudocode questions made by code, which also computes every answer and proves only one option is right
+2. [~] **N** BE · Difficulty moves with each answer
+3. [~] **N** FE · Timed test: one question at a time, a clock, resumes after a refresh
+4. [~] **N** FE · Practice mode: the worked steps after every question
+5. [~] **N** BE · Wrong options come from named mistakes, and the result says which ones you make
+6. [~] **N** FE · Result page: by topic, accuracy and pace, one next step; no percentile without a comparison group
 7. [ ] **N** AI · Verbal section, written and checked by people before it is shown
 
 ## 30. Gaps the list still had (added 2026-12-30 at the user's request)
 1. [ ] **N** FE · Full hiring run: aptitude, pseudocode, coding and interview in one sitting, with one result (phases 2 and 5)
-2. [ ] **N** FE · "How sure are you?" before an aptitude answer; the result shows where sure and right part ways (phase 2)
+2. [~] **N** FE · "How sure are you?" before an aptitude answer; the result shows where sure and right part ways (phase 2)
 3. [ ] **N** AI · CS fundamentals round: operating systems, databases, networks, object-oriented design (phase 5)
 4. [ ] **N** AI · Resume defence: each line of the resume is questioned (phase 3)
 5. [ ] **N** AI · Spoken communication round (phase 4)
@@ -404,6 +404,14 @@ Many companies screen with one before any interview. Research and limits: docs/u
 7. [ ] **N** BE · A friend or mentor scores an answer by private link; with consent those scores also check the grader (phase 6)
 
 Left out on purpose: help during a live interview, reading emotion from a face, public leaderboards.
+
+## The bar for all nine phases (2026-12-30, after the user called the quality too low)
+An item that misses one of these stays [~], whatever has been built.
+1. Compared with the best real alternative, and better in a way that can be pointed at.
+2. Variety is measured. Generated content has a test that fails when it runs dry, and nobody sees the same item twice while new ones are left.
+3. Answers and scores are proven a second, independent way.
+4. Used by hand on desktop and phone, with before and after screenshots.
+5. Fast and accessible, and no page worse than it was.
 
 ## Order of work (fixed 2026-12-30)
 1. Coding room: sections 10 and 27
