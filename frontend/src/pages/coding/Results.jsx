@@ -22,9 +22,13 @@ function Difference({ actual, expected }) {
   );
 }
 
+const StepButton = ({ className = "", ...props }) => (
+  <button type="button" {...props} className={`min-h-8 text-[15px] text-[#c9bcff] underline decoration-[#c9bcff]/40 underline-offset-4 hover:text-white disabled:opacity-60 ${className}`}>Step through it</button>
+);
+
 // Runs the code on input of their own. Shows what it prints; nothing says
 // whether that is right.
-function OwnInput({ onTry, busy, start }) {
+function OwnInput({ onTry, onStep, busy, start }) {
   const [input, setInput] = useState(start);
   const [state, setState] = useState({ status: "idle" });
   async function go() {
@@ -45,6 +49,7 @@ function OwnInput({ onTry, busy, start }) {
         className="mt-2 min-h-10 rounded-full border border-white/30 px-4 text-[15px] font-medium text-white hover:bg-white/10 disabled:opacity-60">
         {status === "running" ? "Running…" : "Run on this input"}
       </button>
+      {onStep && <StepButton onClick={() => onStep(input)} disabled={busy || status === "running"} className="ml-3" />}
       <div aria-live="polite" className="mt-3">
         {status === "error" && <p className="text-rose-200">It didn't run. {state.message}</p>}
         {status === "done" && ran && (
@@ -59,7 +64,7 @@ function OwnInput({ onTry, busy, start }) {
   );
 }
 
-export function OutputTab({ ownInput, onTry, runState, resultsSource, pythonStarting, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview }) {
+export function OutputTab({ ownInput, onTry, onStep, runState, resultsSource, pythonStarting, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview }) {
   const running = runState === "running";
   return (
     <div className="space-y-5">
@@ -121,6 +126,7 @@ export function OutputTab({ ownInput, onTry, runState, resultsSource, pythonStar
                 )}
                 {!r.passed && !r.stderr && <Difference actual={r.actual} expected={r.expected} />}
                 {r.stderr && <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap text-[14px] text-rose-200/90">{r.stderr}</pre>}
+                {onStep && <StepButton onClick={() => onStep(r.input)} aria-label={`Step through example ${idx + 1}`} />}
               </li>
             );
           })}
@@ -132,7 +138,7 @@ export function OutputTab({ ownInput, onTry, runState, resultsSource, pythonStar
         </p>
       ))}
 
-      {onTry && <OwnInput key={ownInput.key} start={ownInput.start} onTry={onTry} busy={running} />}
+      {onTry && <OwnInput key={ownInput.key} start={ownInput.start} onTry={onTry} onStep={onStep} busy={running} />}
 
       {runHistory.length > 0 && (
         <section aria-labelledby="coding-attempts" className="pt-4 border-t border-white/[0.08]">

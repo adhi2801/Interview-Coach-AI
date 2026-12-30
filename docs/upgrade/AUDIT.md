@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 57 of 295 are done and 71 are in progress: 19% done, or 31% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 57 of 295 are done and 72 are in progress: 19% done, or 32% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -37,11 +37,11 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 24. Testing | 0 | 1 | 4 |
 | 25. Signature features | 0 | 2 | 16 |
 | 26. New technical features | 2 | 1 | 11 |
-| 27. Coding room, new features | 0 | 0 | 14 |
+| 27. Coding room, new features | 0 | 1 | 13 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
 | 29. Aptitude test | 0 | 6 | 1 |
 | 30. Gaps the list still had | 0 | 1 | 6 |
-| **All** | 57 | 71 | 167 |
+| **All** | 57 | 72 | 166 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -362,7 +362,7 @@ Build first: 1, 10, the voice interviewer (72) and grader vs human scores (147).
 
 ## 27. Coding room, new features (added 2026-12-24 at the user's request)
 1. [ ] **N** AI · Live coding interviewer: watches the code change, asks why, reacts to the approach
-2. [ ] **N** FE · Step through your code: variables, arrays, trees and pointers drawn at each step
+2. [~] **N** FE · Step through your code: variables, arrays, trees and pointers drawn at each step (Python only; built and proven on all 68 problems 2026-12-30, not yet compared by hand with Python Tutor)
 3. [ ] **N** AI · Finds the smallest input that breaks your code, by testing it against the verified solution
 4. [ ] **N** BE · Measured growth: run at rising input sizes and plot time against size
 5. [ ] **N** FE · Coding replay: scrub through how the solution was written, with pauses and failed runs marked

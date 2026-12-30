@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from "react";
 import api, { postOnce } from "../lib/api";
 import { codeFor, recallProblem, rememberProblem, saveDraft } from "./coding/drafts";
 import { usePreferences } from "../lib/preferences";
@@ -16,6 +16,8 @@ import ProblemPane from "./coding/ProblemPane";
 import ProblemBrowser from "./coding/ProblemBrowser";
 import { OutputTab, Review } from "./coding/Results";
 import { defineEditorTheme } from "./coding/editorTheme";
+
+const Stepper = lazy(() => import("./coding/Stepper"));
 
 const RIGHT_TABS = [{ id: "output", label: "Output" }, { id: "review", label: "Review" }];
 
@@ -52,6 +54,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   const [review, setReview] = useState(null); // the last submit's response
   const [allProblems, setAllProblems] = useState([]);
   const [browsing, setBrowsing] = useState(false);
+  const [stepping, setStepping] = useState(null); // the run being stepped through
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const decorationsRef = useRef([]);
@@ -262,6 +265,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
     return (await postOnce("/coding/try", { code, language, input }, { timeout: 60000 })).data;
   }
 
+  const stepThrough = (input) => setStepping({ code, record: (onStarting) => browserPython.trace(code, input, onStarting) });
+
   async function submitCode() {
     if (!problem || runState === "running") return;
     setActiveRightTab("output");
@@ -329,6 +334,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
     <div className="flex flex-col h-screen w-full bg-transparent text-slate-100 font-sans selection:bg-indigo-500/40 overflow-hidden relative">
       <ProblemBrowser open={browsing} problems={allProblems} current={problem.slug} onClose={() => setBrowsing(false)}
         onPick={(slug) => { setBrowsing(false); setMobilePane("problem"); if (slug !== problem.slug) loadProblemBySlug(slug); }} />
+
+      {stepping && <Suspense fallback={null}><Stepper job={stepping} onClose={() => setStepping(null)} /></Suspense>}
 
       <header className="h-16 bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-50 shrink-0 relative gap-4">
         <div className="flex items-center gap-4 min-w-0">
@@ -449,7 +456,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
           <div id="coding-results" role="tabpanel" tabIndex={0} aria-labelledby={`coding-tab-${activeRightTab}`}
             className="flex-1 p-6 overflow-y-auto text-[16px] text-[#e3dffb] scrollbar-hide outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20">
             {activeRightTab === "output" ? (
-              <OutputTab onTry={tryInput} ownInput={{ key: problem.slug, start: problem.sample_test_cases?.[0]?.input || "" }} pythonStarting={pythonStarting} runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
+              <OutputTab onTry={tryInput} onStep={language === "python" ? stepThrough : null} ownInput={{ key: problem.slug, start: problem.sample_test_cases?.[0]?.input || "" }} pythonStarting={pythonStarting} runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
                 runHistory={runHistory} onRetry={resultsSource === "submit" ? submitCode : runCode}
                 onGoToLine={focusLineInEditor} onOpenReview={() => setActiveRightTab("review")} />
             ) : (
