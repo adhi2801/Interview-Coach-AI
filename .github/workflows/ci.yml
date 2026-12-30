@@ -142,6 +142,10 @@ jobs:
             -e DATABASE_URL=postgresql://postgres:ci@db:5432/ci \
             -e JWT_SECRET_KEY=ci-only-secret-key-for-the-smoke-test \
             -e CLOUDFLARE_API_TOKEN=unused interview-coach-api
-          for i in $(seq 1 45); do curl -fsS localhost:8000/health && exit 0; sleep 2; done
+          for i in $(seq 1 45); do curl -fsS localhost:8000/health && up=1 && break; sleep 2; done
+          if [ -n "$up" ]; then
+            docker exec api python -c "import sandbox; r = [sandbox.run(c, l, ['2 3'])[0] for l, c in (('python', 'print(sum(map(int, input().split())))'), ('javascript', 'console.log(5)'))]; print(r); assert all(x.stdout == '5\\n' for x in r)"
+            docker stats --no-stream api && exit 0
+          fi
           docker logs api
           exit 1
