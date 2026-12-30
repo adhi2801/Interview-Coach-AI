@@ -7,6 +7,8 @@ export const LIMIT_MS = 10_000; // for one example, as on the judge
 // From Run until the judge is asked instead. Measured 25 Dec 2026 on a laptop:
 // 4 s to start with the files already here, 6 to 14 s on a first visit.
 export const WAIT_MS = 15_000;
+// For what only the browser can do, so giving up early would gain nothing.
+export const PATIENT_MS = 90_000;
 
 const spawnWorker = () => new Worker(new URL("./pyWorker.js", import.meta.url), { type: "module" });
 
@@ -38,20 +40,20 @@ export function createBrowserPython(spawn = spawnWorker) {
   }
 
   // `onStarting(true)` when the person has to wait for Python itself.
-  async function begin(onStarting = () => {}) {
+  async function begin(onStarting = () => {}, wait = WAIT_MS) {
     warm();
     if (!worker) return false;
     if (!started) onStarting(true);
     let timer;
-    const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), WAIT_MS); });
+    const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), wait); });
     const loaded = await Promise.race([ready, late]);
     clearTimeout(timer);
     onStarting(false);
     return Boolean(loaded && worker);
   }
 
-  async function runNow(code, examples, onStarting) {
-    if (!examples.length || !(await begin(onStarting))) return null;
+  async function runNow(code, examples, onStarting, wait) {
+    if (!examples.length || !(await begin(onStarting, wait))) return null;
     let timer;
     const results = [];
     const add = (r) => {
@@ -82,7 +84,7 @@ export function createBrowserPython(spawn = spawnWorker) {
 
   // The run line by line (pyTrace.js), or null when this browser can't do it.
   async function traceNow(code, input, onStarting) {
-    if (!(await begin(onStarting))) return null;
+    if (!(await begin(onStarting, PATIENT_MS))) return null;
     const traced = await new Promise((resolve) => {
       const timer = setTimeout(() => resolve(null), LIMIT_MS);
       listen = (message) => { clearTimeout(timer); resolve(message.type === "traced" ? message.trace : null); };
@@ -91,6 +93,26 @@ export function createBrowserPython(spawn = spawnWorker) {
     listen = null;
     if (!traced) { stop(); warm(); }
     return traced && !needsJudge(traced.stderr) ? traced : null;
+  }
+
+  // One run on an input of size n, made by the program `make`: { ms }, with an
+  // `error` when it failed or ran out of time, or null when it can't be done.
+  async function growNow(code, make, n) {
+    if (!(await begin(undefined, PATIENT_MS))) return null;
+    let timer;
+    const point = await new Promise((resolve) => {
+      timer = setTimeout(() => resolve(null), LIMIT_MS);
+      listen = (message) => {
+        clearTimeout(timer);
+        if (message.type === "made") timer = setTimeout(() => resolve({ ms: LIMIT_MS, error: "time" }), LIMIT_MS);
+        else if (message.type !== "grown" || needsJudge(message.stderr)) resolve(null);
+        else resolve({ ms: message.ms, ...(!message.ok && { error: "stopped", stderr: message.stderr }) });
+      };
+      worker.postMessage({ code, grow: { make, n } });
+    });
+    listen = null;
+    if (!point || point.error === "time") { stop(); warm(); }
+    return point;
   }
 
   // One at a time: the examples and the person's own input share the worker.
@@ -102,5 +124,5 @@ export function createBrowserPython(spawn = spawnWorker) {
     return mine;
   };
 
-  return { warm, run: inTurn(runNow), trace: inTurn(traceNow), stop };
+  return { warm, run: inTurn(runNow), trace: inTurn(traceNow), grow: inTurn(growNow), stop };
 }

@@ -12,6 +12,12 @@ class _Out(io.BytesIO):
             raise RuntimeError("Printed more than 1 MB, so it was stopped.")
         return super().write(data)
 
+def make_input(program, size):
+    import random
+    scope = {}
+    exec(program, scope)
+    return scope["make"](random.Random(1), size)
+
 def run_example(code, text, watch=None):
     out, err = _Out(), _Out()
     kept = sys.stdin, sys.stdout, sys.stderr, sys.modules["__main__"]

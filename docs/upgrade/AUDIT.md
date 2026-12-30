@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 57 of 295 are done and 72 are in progress: 19% done, or 32% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 61 of 295 are done and 71 are in progress: 21% done, or 33% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 13. Study plan | 1 | 0 | 4 |
 | 14. Settings and account | 3 | 0 | 1 |
 | 15. Global | 0 | 3 | 9 |
-| 16. AI core | 0 | 7 | 11 |
+| 16. AI core | 1 | 6 | 11 |
 | 17. Backend and API | 2 | 5 | 5 |
 | 18. Infra and ops | 0 | 1 | 8 |
 | 19. Speed, page by page | 0 | 0 | 12 |
@@ -37,11 +37,11 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 24. Testing | 0 | 1 | 4 |
 | 25. Signature features | 0 | 2 | 16 |
 | 26. New technical features | 2 | 1 | 11 |
-| 27. Coding room, new features | 0 | 1 | 13 |
+| 27. Coding room, new features | 3 | 1 | 10 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
 | 29. Aptitude test | 0 | 6 | 1 |
 | 30. Gaps the list still had | 0 | 1 | 6 |
-| **All** | 57 | 72 | 166 |
+| **All** | 61 | 71 | 163 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -169,7 +169,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 103. [ ] **U** AI · Socratic hints point to lines in your code
 104. [ ] **N** FE · Talk-aloud mode: spoken explanation is graded too
 105. [~] **N** FE · Problem browser: topic, company, difficulty, solved status (no company filter: the tags have no source)
-106. [ ] **U** BE · Judge0: queue, timeouts and a fallback runner; outages shown honestly
+106. [ ] **U** BE · Judge0: queue, timeouts and a fallback runner; outages shown honestly (30 Dec: our RapidAPI key answers "not subscribed", so Submit can't run until the free plan is switched on)
 107. [ ] **U** BE · Every problem has verified hidden tests; difficulty calibrated from solve rates
 108. [ ] **U** FE · Phone coding room designed (read and plan; editing on desktop)
 109. [ ] **U** PERF · Editor loads behind a skeleton, never blocks the page
@@ -228,7 +228,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 150. [ ] **N** AI · Every feedback claim must quote the answer (hallucination guard, tested)
 151. [ ] **R** AI · RAG rebuilt: pgvector instead of JSON rows with cosine in Python; hybrid keyword + vector search; reranking
 152. [ ] **N** AI · Retrieval over job description, rubrics and company sources
-153. [~] **U** AI · Question generation: no repeats from your history, topic coverage tracked
+153. [x] **U** AI · Question generation: no repeats from your history, topic coverage tracked
 154. [ ] **R** AI · Adaptive difficulty rebuilt: rating per topic and dimension with uncertainty (Glicko-2), not one global number
 155. [ ] **U** AI · Delivery feedback from the transcript: pace, fillers, pauses, hedging, calibrated on real speech
 156. [ ] **U** SEC · Injection suite: 50 benign answers (today 5, false-alarm CI 0-43%)
@@ -363,9 +363,9 @@ Build first: 1, 10, the voice interviewer (72) and grader vs human scores (147).
 ## 27. Coding room, new features (added 2026-12-24 at the user's request)
 1. [ ] **N** AI · Live coding interviewer: watches the code change, asks why, reacts to the approach
 2. [~] **N** FE · Step through your code: variables, arrays, trees and pointers drawn at each step (Python only; built and proven on all 68 problems 2026-12-30, not yet compared by hand with Python Tutor)
-3. [ ] **N** AI · Finds the smallest input that breaks your code, by testing it against the verified solution
-4. [ ] **N** BE · Measured growth: run at rising input sizes and plot time against size
-5. [ ] **N** FE · Coding replay: scrub through how the solution was written, with pauses and failed runs marked
+3. [x] **N** AI · Finds the smallest input that breaks your code, by testing it against the verified solution (Python, in the browser: 100 small inputs for almost every problem, 8,026 in all, each answer agreed by two different programs)
+4. [x] **N** BE · Measured growth: run at rising input sizes and plot time against size (Python; 78 of the 83 problems have inputs that grow)
+5. [x] **N** FE · Coding replay: scrub through how the solution was written, with pauses and failed runs marked
 6. [ ] **N** AI · Plan first: explain the approach and edge cases before the editor unlocks (optional mode)
 7. [ ] **N** AI · Follow-up twists after a pass: less memory, streaming input, a million times more data
 8. [ ] **N** BE · Debugging round: a small multi-file project with failing tests to fix

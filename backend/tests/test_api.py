@@ -18,6 +18,7 @@ from sqlalchemy.pool import StaticPool
 import database
 import main
 from api import services
+from api.routes import interview
 from auth import create_ws_ticket
 from code_executor import TestCaseResult as ExecResult  # aliased so pytest does not try to collect it
 from login_throttle import LoginThrottle
@@ -57,6 +58,9 @@ def db_factory(monkeypatch):
     monkeypatch.setattr(services.difficulty_engine, "select_question", lambda **kw: dict(FAKE_QUESTION))
     monkeypatch.setattr(services.difficulty_engine, "select_followup_question", lambda **kw: dict(FAKE_QUESTION))
     monkeypatch.setattr(services.difficulty_engine, "write_ahead", lambda **kw: None)
+    # In turn, not beside the test: these threads would share its one SQLite
+    # connection, which can crash the whole process.
+    monkeypatch.setattr(interview._ahead, "submit", lambda work: work())
 
     yield database.SessionLocal
     database.SessionLocal.configure(bind=database.engine)

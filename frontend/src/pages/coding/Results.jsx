@@ -6,25 +6,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { Activity, BookOpenCheck, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import api from "../../lib/api";
 import { formatClock, parseErrorLine } from "./constants";
-import { firstDifference } from "./pyExamples";
+import Harder from "./Harder";
+import { Difference, StepButton } from "./parts";
 
 const took = (ms) => (ms < 1 ? "under 1 ms" : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
-
-// Where to look, once there is more than one line to compare.
-function Difference({ actual, expected }) {
-  const found = !!actual && /\n/.test(expected.trim()) && firstDifference(actual, expected);
-  if (!found) return null;
-  return (
-    <p className="mt-1.5 break-words text-[15px] text-white">
-      First difference on line {found.line}: {found.wanted === null ? "nothing more was expected" : <>expected <code className="font-mono text-emerald-300">{found.wanted || "an empty line"}</code></>},{" "}
-      {found.got === null ? "but your output ends there." : <>got <code className="font-mono text-rose-200">{found.got || "an empty line"}</code>.</>}
-    </p>
-  );
-}
-
-const StepButton = ({ className = "", ...props }) => (
-  <button type="button" {...props} className={`min-h-8 text-[15px] text-[#c9bcff] underline decoration-[#c9bcff]/40 underline-offset-4 hover:text-white disabled:opacity-60 ${className}`}>Step through it</button>
-);
 
 // Runs the code on input of their own. Shows what it prints; nothing says
 // whether that is right.
@@ -64,7 +49,7 @@ function OwnInput({ onTry, onStep, busy, start }) {
   );
 }
 
-export function OutputTab({ ownInput, onTry, onStep, runState, resultsSource, pythonStarting, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview }) {
+export function OutputTab({ ownInput, onTry, onStep, runState, resultsSource, pythonStarting, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview, harder, onReplay }) {
   const running = runState === "running";
   return (
     <div className="space-y-5">
@@ -138,11 +123,16 @@ export function OutputTab({ ownInput, onTry, onStep, runState, resultsSource, py
         </p>
       ))}
 
+      {harder && <Harder key={`harder-${ownInput.key}`} {...harder} busy={running} onStep={onStep} onGoToLine={onGoToLine} />}
+
       {onTry && <OwnInput key={ownInput.key} start={ownInput.start} onTry={onTry} onStep={onStep} busy={running} />}
 
       {runHistory.length > 0 && (
         <section aria-labelledby="coding-attempts" className="pt-4 border-t border-white/[0.08]">
-          <h2 id="coding-attempts" className="text-[15px] text-[#cdc9ec] mb-2">Attempts on this problem</h2>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4">
+            <h2 id="coding-attempts" className="text-[15px] text-[#cdc9ec]">Attempts on this problem</h2>
+            {onReplay && <button type="button" onClick={onReplay} className="min-h-8 text-[15px] text-[#c9bcff] underline decoration-[#c9bcff]/40 underline-offset-4 hover:text-white">Replay how you wrote it</button>}
+          </div>
           <ol className="space-y-1">
             {[...runHistory].reverse().map((h, i) => (
               <li key={runHistory.length - i} className="flex items-center gap-3 tabular-nums">

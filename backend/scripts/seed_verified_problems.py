@@ -12,7 +12,8 @@ HOW TO USE:
    (packs 2 and 3 are built and cross-checked by build_problem_pack.py)
 3. It will print each problem as it's inserted, and skip any that already
    exist (matched by slug) so it's safe to run more than once. An existing
-   problem missing its reference solution gets it filled in.
+   problem whose statement, solution or tests were corrected in the file is
+   brought up to date: a wrong test would go on failing right answers.
 
 This uses your existing database.py / models.py — same DB connection your
 app already uses. It writes real rows to your real Postgres database.
@@ -25,6 +26,31 @@ from models import CodingProblem, CodingTestCase
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+def test_rows(problem_id, cases):
+    # The first 2 are visible (used by "Run"), the rest hidden (used by "Submit")
+    return [CodingTestCase(problem_id=problem_id, input_data=tc.get("input", ""), expected_output=tc.get("expected_output", ""),
+                           is_hidden=0 if i < 2 else 1) for i, tc in enumerate(cases)]
+
+
+def repair(db, row, p) -> bool:
+    """Brings a stored problem in line with the file. True if anything changed."""
+    changed = False
+    for column, field in (("description", "description"), ("input_format", "input_format"), ("output_format", "output_format"),
+                          ("constraints", "constraints"), ("reference_solution", "python_solution")):
+        if p.get(field) and getattr(row, column) != p[field]:
+            setattr(row, column, p[field])
+            changed = True
+    cases = p.get("test_cases", [])
+    stored = db.query(CodingTestCase).filter(CodingTestCase.problem_id == row.id).order_by(CodingTestCase.id).all()
+    if cases and [(t.input_data, t.expected_output) for t in stored] != [(c.get("input", ""), c.get("expected_output", "")) for c in cases]:
+        for t in stored:
+            db.delete(t)
+        db.flush()
+        db.add_all(test_rows(row.id, cases))
+        changed = True
+    return changed
 
 
 def main(path="verified_problems.json"):
@@ -45,7 +71,7 @@ def main(path="verified_problems.json"):
     db = SessionLocal()
     inserted_count = 0
     skipped_count = 0
-    solutions_added = 0
+    updated_count = 0
 
     try:
         for p in problems:
@@ -56,11 +82,10 @@ def main(path="verified_problems.json"):
 
             existing = db.query(CodingProblem).filter(CodingProblem.slug == slug).first()
             if existing:
-                if not existing.reference_solution and p.get("python_solution"):
-                    existing.reference_solution = p["python_solution"]
+                if repair(db, existing, p):
                     db.commit()
-                    print(f"ADDED reference solution: {slug}")
-                    solutions_added += 1
+                    print(f"UPDATED to match the file: {slug}")
+                    updated_count += 1
                 else:
                     print(f"SKIPPED (already exists): {slug}")
                 skipped_count += 1
@@ -98,16 +123,7 @@ def main(path="verified_problems.json"):
             db.flush()  # get problem_row.id without committing yet
 
             test_cases = p.get("test_cases", [])
-            for i, tc in enumerate(test_cases):
-                # First 2 test cases visible (used by "Run"), rest hidden (used by "Submit")
-                is_hidden = 0 if i < 2 else 1
-                tc_row = CodingTestCase(
-                    problem_id=problem_row.id,
-                    input_data=tc.get("input", ""),
-                    expected_output=tc.get("expected_output", ""),
-                    is_hidden=is_hidden,
-                )
-                db.add(tc_row)
+            db.add_all(test_rows(problem_row.id, test_cases))
 
             db.commit()
             print(f"INSERTED: {slug}  ({p.get('title')})  —  {len(test_cases)} test cases")
@@ -122,7 +138,7 @@ def main(path="verified_problems.json"):
 
     print("\n" + "=" * 60)
     print(f"DONE. Inserted {inserted_count} new problems, skipped {skipped_count} duplicates "
-          f"({solutions_added} given their reference solution).")
+          f"({updated_count} of them updated).")
     print("=" * 60)
 
 

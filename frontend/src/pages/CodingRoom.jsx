@@ -17,7 +17,10 @@ import ProblemBrowser from "./coding/ProblemBrowser";
 import { OutputTab, Review } from "./coding/Results";
 import { defineEditorTheme } from "./coding/editorTheme";
 
+import { createWriting } from "./coding/writing";
+
 const Stepper = lazy(() => import("./coding/Stepper"));
+const Replay = lazy(() => import("./coding/Replay"));
 
 const RIGHT_TABS = [{ id: "output", label: "Output" }, { id: "review", label: "Review" }];
 
@@ -55,6 +58,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   const [allProblems, setAllProblems] = useState([]);
   const [browsing, setBrowsing] = useState(false);
   const [stepping, setStepping] = useState(null); // the run being stepped through
+  const [writing] = useState(() => createWriting());
+  const [replaying, setReplaying] = useState(null); // the recording being played back
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const decorationsRef = useRef([]);
@@ -81,17 +86,30 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
     setCode(next);
     if (!problem?.slug) return;
     const { slug } = problem;
+    writing.change(slug, language, next);
     const starter = problem.starter_code?.[language] || "";
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => saveDraft(slug, language, next, starter), 400);
+    saveTimer.current = setTimeout(() => { saveDraft(slug, language, next, starter); writing.save(slug, language); }, 400);
   }
 
   function resetToStarter() {
     const starter = problem?.starter_code?.[language] || "";
     clearTimeout(saveTimer.current);
     saveDraft(problem.slug, language, starter, starter);
+    writing.change(problem.slug, language, starter);
     setCode(starter);
     setEditorVersion((v) => v + 1);
+  }
+
+  // Before the first key, so the time spent reading the problem counts too.
+  useEffect(() => {
+    if (problem?.slug) writing.open(problem.slug, language, codeFor(problem, language));
+  }, [writing, problem, language]);
+
+  function remember(type, passed, total) {
+    setRunHistory((prev) => [...prev, { type, at: Date.now(), passed, total }].slice(-10));
+    writing.mark(problem.slug, language, { kind: type, passed, total });
+    writing.save(problem.slug, language);
   }
 
   const currentLangObj = LANGUAGES.find((l) => l.id === language) || LANGUAGES[0];
@@ -250,7 +268,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
       const data = ran || (await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 })).data;
       setRunResults(data);
       setRunState("output");
-      setRunHistory((prev) => [...prev, { type: "run", at: Date.now(), passed: data.passed_count, total: data.total }].slice(-10));
+      remember("run", data.passed_count, data.total);
     } catch (err) {
       setRunError(err.message || "The sandbox did not return a result.");
       setRunState("error");
@@ -283,7 +301,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
       if (typeof res.data.new_elo === "number" && onEloUpdate) {
         onEloUpdate(res.data.new_elo);
       }
-      setRunHistory((prev) => [...prev, { type: "submit", at: Date.now(), passed: res.data.tests_passed, total: res.data.tests_total }].slice(-10));
+      remember("submit", res.data.tests_passed, res.data.tests_total);
       // Submit's response is the review; show it straight away.
       setReview(res.data);
       setActiveRightTab("review");
@@ -336,6 +354,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
         onPick={(slug) => { setBrowsing(false); setMobilePane("problem"); if (slug !== problem.slug) loadProblemBySlug(slug); }} />
 
       {stepping && <Suspense fallback={null}><Stepper job={stepping} onClose={() => setStepping(null)} /></Suspense>}
+
+      {replaying && <Suspense fallback={null}><Replay rec={replaying} onClose={() => setReplaying(null)} /></Suspense>}
 
       <header className="h-16 bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-50 shrink-0 relative gap-4">
         <div className="flex items-center gap-4 min-w-0">
@@ -456,7 +476,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
           <div id="coding-results" role="tabpanel" tabIndex={0} aria-labelledby={`coding-tab-${activeRightTab}`}
             className="flex-1 p-6 overflow-y-auto text-[16px] text-[#e3dffb] scrollbar-hide outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20">
             {activeRightTab === "output" ? (
-              <OutputTab onTry={tryInput} onStep={language === "python" ? stepThrough : null} ownInput={{ key: problem.slug, start: problem.sample_test_cases?.[0]?.input || "" }} pythonStarting={pythonStarting} runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
+              <OutputTab onTry={tryInput} onStep={language === "python" ? stepThrough : null} harder={language === "python" ? { slug: problem.slug, code, python: browserPython } : null}
+                onReplay={writing.get(problem.slug, language)?.changes.length ? () => setReplaying(structuredClone(writing.get(problem.slug, language))) : null} ownInput={{ key: problem.slug, start: problem.sample_test_cases?.[0]?.input || "" }} pythonStarting={pythonStarting} runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
                 runHistory={runHistory} onRetry={resultsSource === "submit" ? submitCode : runCode}
                 onGoToLine={focusLineInEditor} onOpenReview={() => setActiveRightTab("review")} />
             ) : (

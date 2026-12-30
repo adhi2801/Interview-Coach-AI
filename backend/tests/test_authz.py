@@ -41,6 +41,7 @@ ROUTE_POLICY = {
     ("GET", "/coding/problems"): "public",
     ("GET", "/coding/problems/{slug}"): "self",
     ("GET", "/coding/problems/{slug}/solution"): "self",
+    ("GET", "/coding/problems/{slug}/checks"): "self",
     ("GET", "/coding/next"): "self",
     ("GET", "/coding/progress"): "self",
     ("GET", "/topics/status"): "self",

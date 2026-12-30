@@ -14,13 +14,22 @@ engine.then(() => postMessage({ type: "ready" }), () => postMessage({ type: "fai
 
 let canTrace = false;
 
-onmessage = async ({ data: { code, inputs, trace } }) => {
+onmessage = async ({ data: { code, inputs, trace, grow } }) => {
   const python = await engine;
   try {
     if (trace) {
       if (!canTrace) python.runPython(TRACE_SETUP);
       canTrace = true;
       postMessage({ type: "traced", trace: traceExample(python, code, inputs[0]) });
+      return;
+    }
+    if (grow) {
+      const input = python.globals.get("make_input")(grow.make, grow.n);
+      postMessage({ type: "made" }); // the clock starts here, not while the input is being built
+      const once = () => { const from = performance.now(); return { ...runExample(python, code, input), ms: performance.now() - from }; };
+      let best = once();
+      if (best.ok && best.ms < 800) { const again = once(); if (again.ok && again.ms < best.ms) best = again; }
+      postMessage({ type: "grown", ok: best.ok, ms: best.ms, stderr: best.stderr });
       return;
     }
     for (const input of inputs) {
