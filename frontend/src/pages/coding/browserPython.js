@@ -38,7 +38,7 @@ export function createBrowserPython(spawn = spawnWorker) {
   }
 
   // `onStarting(true)` when the person has to wait for Python itself.
-  async function run(code, examples, onStarting = () => {}) {
+  async function runNow(code, examples, onStarting = () => {}) {
     warm();
     if (!worker || !examples.length) return null;
     if (!started) onStarting(true);
@@ -52,7 +52,7 @@ export function createBrowserPython(spawn = spawnWorker) {
     const results = [];
     const add = (r) => {
       const { input, expected_output: expected } = examples[results.length];
-      results.push({ input, expected: expected.trim(), actual: r.stdout.trim(), stderr: r.stderr, passed: r.ok && sameOutput(r.stdout, expected) });
+      results.push({ input, expected: expected.trim(), actual: r.stdout.trim(), stderr: r.stderr, passed: r.ok && sameOutput(r.stdout, expected), ...(r.ms != null && { ms: r.ms }) });
     };
     const finished = await new Promise((resolve) => {
       const tooSlow = () => {
@@ -74,6 +74,15 @@ export function createBrowserPython(spawn = spawnWorker) {
     });
     if (!finished) { stop(); return null; } // it may still be busy with the rest
     return { results, passed_count: results.filter((r) => r.passed).length, total: results.length };
+  }
+
+  // One at a time: the examples and the person's own input share the worker.
+  let last = null; // null when nothing is running
+  function run(...args) {
+    const mine = last ? last.then(() => runNow(...args)) : runNow(...args);
+    const settled = mine.catch(() => {}).then(() => { if (last === settled) last = null; });
+    last = settled;
+    return mine;
   }
 
   return { warm, run, stop };

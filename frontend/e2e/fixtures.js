@@ -154,6 +154,7 @@ export const test = base.extend({
       if (path === "/coding/run") {
         return json(200, CODING_RUN);
       }
+      if (path === "/coding/try") return json(200, { input: req.postDataJSON().input, actual: "42", stderr: "" });
       if (path === "/coding/submit") {
         submitted.add(req.postDataJSON().problem_id);
         return json(200, CODING_SUBMIT);

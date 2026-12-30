@@ -135,6 +135,21 @@ test.describe("coding room", () => {
     await page.getByRole("button", { name: "Go to line 1" }).click();
   });
 
+  test("runs on an input of their own, and shows where a longer output first differs", async ({ page, backend }) => {
+    await page.getByText("Try your own input").click();
+    const input = page.getByRole("textbox", { name: "Your own input" });
+    await expect(input).toHaveValue("1 2");
+    await input.fill("40 2");
+    await page.getByRole("button", { name: "Run on this input" }).click();
+    await expect(page.getByText("42", { exact: true })).toBeVisible();
+    expect(backend.calls.find((c) => c.path === "/coding/try").body.input).toBe("40 2");
+
+    await page.route("**/api/coding/run", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      results: [{ passed: false, input: "3", expected: "1\n2\n3", actual: "1\n5\n3", stderr: "" }], passed_count: 0, total: 1 }) }));
+    await page.getByRole("button", { name: /^Run Ctrl/ }).click();
+    await expect(page.getByText("First difference on line 2: expected 2, got 5.")).toBeVisible();
+  });
+
   test("a failed run says nothing was scored and can be retried", async ({ page }) => {
     await page.route("**/api/coding/run", (route) => route.fulfill({
       status: 503, contentType: "application/json", body: JSON.stringify({ error: "The code sandbox is busy." }),

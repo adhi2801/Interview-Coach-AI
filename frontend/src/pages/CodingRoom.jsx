@@ -253,6 +253,13 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   }
   runRef.current = runCode;
 
+  async function tryInput(input) {
+    const ran = language === "python" ? await browserPython.run(code, [{ input, expected_output: "" }]) : null;
+    if (ran) return ran.results[0];
+    if (!here.current) return null;
+    return (await postOnce("/coding/try", { code, language, input }, { timeout: 60000 })).data;
+  }
+
   async function submitCode() {
     if (!problem || runState === "running") return;
     setActiveRightTab("output");
@@ -439,7 +446,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
           <div id="coding-results" role="tabpanel" tabIndex={0} aria-labelledby={`coding-tab-${activeRightTab}`}
             className="flex-1 p-6 overflow-y-auto text-[16px] text-[#e3dffb] scrollbar-hide outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20">
             {activeRightTab === "output" ? (
-              <OutputTab pythonStarting={pythonStarting} runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
+              <OutputTab onTry={tryInput} ownInput={{ key: problem.slug, start: problem.sample_test_cases?.[0]?.input || "" }} pythonStarting={pythonStarting} runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
                 runHistory={runHistory} onRetry={resultsSource === "submit" ? submitCode : runCode}
                 onGoToLine={focusLineInEditor} onOpenReview={() => setActiveRightTab("review")} />
             ) : (

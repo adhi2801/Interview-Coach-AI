@@ -71,6 +71,7 @@ ROUTE_POLICY = {
     ("WS", "/ws/coaching/{session_id}"): "owner",
     ("POST", "/coding/hint"): "self",
     ("POST", "/coding/run"): "self",
+    ("POST", "/coding/try"): "self",
     ("POST", "/coding/submit"): "owner",
     ("GET", "/coding/submissions"): "self",
     ("GET", "/user/sessions"): "self",

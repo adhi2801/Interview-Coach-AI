@@ -11,7 +11,7 @@ from api.deps import account_key, get_current_user_id, limiter, require_user_id
 from api.errors import APIError
 from api.idempotency import Attempt, once
 from api.quota import charged_ai_call
-from api.schemas import HintRequest, RunCodeRequest, SubmitCodeRequest
+from api.schemas import HintRequest, RunCodeRequest, SubmitCodeRequest, TryCodeRequest
 from database import db_session
 from models import CodingProblem, CodingSubmission, CodingTestCase, InterviewSession, User
 
@@ -150,6 +150,20 @@ def _run_samples(payload: RunCodeRequest) -> dict:
         "passed_count": sum(1 for r in results if r.passed),
         "total": len(results),
     }
+
+
+@router.post("/coding/try")
+@limiter.limit("20/minute")
+@limiter.limit("120/hour", key_func=account_key)
+def try_code(request: Request, payload: TryCodeRequest, user_id: int = Depends(require_user_id)):
+    """Runs the code once on input the candidate typed. Nothing is graded or stored."""
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        ran = services.code_executor.run_code(payload.code, payload.language, payload.input)
+        response = {"input": payload.input, "actual": ran.stdout.strip(), "stderr": ran.stderr}
+        attempt.save_alone(response)
+        return response
 
 
 @router.post("/coding/submit")

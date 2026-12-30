@@ -14,7 +14,11 @@ engine.then(() => postMessage({ type: "ready" }), () => postMessage({ type: "fai
 onmessage = async ({ data: { code, inputs } }) => {
   const python = await engine;
   try {
-    for (const input of inputs) postMessage({ type: "ran", ...runExample(python, code, input) });
+    for (const input of inputs) {
+      const from = performance.now();
+      const ran = runExample(python, code, input);
+      postMessage({ type: "ran", ...ran, ms: performance.now() - from });
+    }
   } catch {
     postMessage({ type: "failed" }); // the engine itself gave up, for example on very deep recursion
   }
