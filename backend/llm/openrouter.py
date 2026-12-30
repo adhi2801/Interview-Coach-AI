@@ -17,8 +17,11 @@ from llm import groq
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 
-# Free models that take a strict reply schema. The one that grades is not the
-# one that writes, and none of them has been measured on our answers yet.
+# Free models that take a strict reply schema. Tried on 2026-12-30: with
+# data_collection "deny" only GLM is offered at all, and it answered "rate-limited
+# upstream" every time. So the free models can't serve visitors. Any other
+# model goes in by its name below, once it passes grader_eval/ordering.py
+# and grader_eval/injection.py.
 GRADER = os.getenv("OPENROUTER_GRADER_MODEL", "z-ai/glm-5.3:free")
 WRITER = os.getenv("OPENROUTER_WRITER_MODEL", "prime-intellect/intellect-4:free")
 SMALL = os.getenv("OPENROUTER_SMALL_MODEL", "nvidia/nemotron-3.5-super-vl:free")
