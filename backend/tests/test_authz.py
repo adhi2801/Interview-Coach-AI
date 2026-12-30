@@ -55,6 +55,11 @@ ROUTE_POLICY = {
     ("POST", "/auth/change-password"): "self",
     ("POST", "/auth/logout-all"): "self",
     ("POST", "/drills"): "self",
+    ("POST", "/aptitude"): "self",
+    ("GET", "/aptitude"): "self",
+    ("GET", "/aptitude/{test_id}"): "owner",  # tests/test_aptitude_api.py
+    ("POST", "/aptitude/{test_id}/answer"): "owner",
+    ("POST", "/aptitude/{test_id}/finish"): "owner",
     ("POST", "/drills/{drill_id}/answer"): "owner",  # tests/test_drills.py
     ("POST", "/repo/look"): "self",  # a public repository; reads no user data
     ("POST", "/session/preview"): "self",

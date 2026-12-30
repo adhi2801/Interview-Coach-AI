@@ -19,9 +19,10 @@ export const APP_NAV = [
   { to: "/", label: "Overview", match: (p) => p === "/" },
   { to: "/setup", label: "Interview", match: (p) => p.startsWith("/setup") },
   { to: "/coding", label: "Coding", match: (p) => p.startsWith("/coding") },
+  { to: "/aptitude", label: "Aptitude", match: (p) => p.startsWith("/aptitude") },
   { to: "/study-plan", label: "Knowledge graph", match: (p) => p.startsWith("/study-plan") },
   { to: "/replay", label: "Sessions", match: (p) => p.startsWith("/replay") },
-  { to: "/settings", label: "Settings", match: (p) => p.startsWith("/settings") },
+  { to: "/settings", label: "Settings", inMenu: true, match: (p) => p.startsWith("/settings") },
 ];
 
 export { Logo } from "./LogoMark";

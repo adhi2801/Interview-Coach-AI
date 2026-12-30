@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { Search, LayoutGrid, Code2, LogOut, Settings as SettingsIcon, Play, Database, History } from "lucide-react";
+import { Search, LayoutGrid, Code2, LogOut, Settings as SettingsIcon, Play, Database, History, Timer } from "lucide-react";
 
 function CommandPalette({ isOpen, onClose, navigate, onLogout }) {
   const [search, setSearch] = useState("");
@@ -24,6 +24,7 @@ function CommandPalette({ isOpen, onClose, navigate, onLogout }) {
   const actions = [
     { icon: Play, label: "Start an interview", action: () => navigate("/setup") },
     { icon: Code2, label: "Solve a coding problem", action: () => navigate("/coding") },
+    { icon: Timer, label: "Take an aptitude test", action: () => navigate("/aptitude") },
     { icon: LayoutGrid, label: "Overview", action: () => navigate("/") },
     { icon: Database, label: "Knowledge graph", action: () => navigate("/study-plan") },
     { icon: History, label: "Sessions", action: () => navigate("/replay") },

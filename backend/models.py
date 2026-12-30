@@ -91,6 +91,22 @@ class Drill(Base):
     answered_at = Column(DateTime, nullable=True)
 
 
+class AptitudeTest(Base):
+    """One aptitude test or practice set. Separate from the interview rating."""
+    __tablename__ = "aptitude_tests"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    mode = Column(String, nullable=False)  # "test" (timed) or "practice"
+    sections = Column(JSON, nullable=False)
+    length = Column(Integer, nullable=False)
+    asked = Column(JSON, nullable=False)  # each question as shown, its key, the choice, how sure, seconds
+    current = Column(JSON(none_as_null=True), nullable=True)
+    shown_at = Column(DateTime, nullable=False, default=utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    finished_at = Column(DateTime, nullable=True)
+
+
 class Topic(Base):
     __tablename__ = "topics"
 

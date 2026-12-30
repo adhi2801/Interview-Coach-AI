@@ -122,3 +122,16 @@
 }
 @keyframes lay-down { from { opacity: 0; transform: translateY(26px) rotate(-1.2deg); } }
 @keyframes dim { from { opacity: 0; } }
+
+/* The aptitude test. */
+.apt-option { display: flex; align-items: center; gap: 0.85rem; min-height: 3.5rem; padding: 0.7rem 1.1rem; border-radius: 8px; border: 1.5px solid rgb(27 25 56 / 0.28); font-size: 1.125rem; }
+label.apt-option { cursor: pointer; }
+label.apt-option:hover { background: rgb(27 25 56 / 0.05); }
+.apt-option:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fff; }
+.apt-option:has(input:focus-visible) { outline: 3px solid #5a3fd6; outline-offset: 2px; }
+.apt-option input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--ink); outline: none; }
+.apt-option[data-state="right"] { border-color: var(--tick); background: rgb(10 117 71 / 0.09); }
+.apt-option[data-state="wrong"] { border-color: var(--red); background: rgb(207 31 60 / 0.07); }
+.apt-mark { background: var(--hilite); color: var(--ink); padding: 0.08em 0.3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.apt-review { border-radius: 8px; background: var(--paper); color: var(--ink); }
+.apt-review summary { display: flex; align-items: baseline; gap: 1rem; min-height: 3.5rem; padding: 1rem 1.25rem; font-size: 1.0625rem; cursor: pointer; }

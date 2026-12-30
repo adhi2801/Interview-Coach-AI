@@ -47,23 +47,27 @@ def model_for(feature: str) -> str:
     return GRADER if feature in GRADING | SECOND_OPINION else SMALL if feature in SORTING else WRITER
 
 
-def _payload(model: str, request: dict) -> dict:
+def base_payload(model: str, request: dict) -> dict:
+    """The part of a request every service of this kind takes."""
     system = request.get("system")
     if isinstance(system, list):  # cache markers mean nothing here
         system = "\n\n".join(block["text"] for block in system)
+    payload = {"model": model, "messages": ([{"role": "system", "content": system}] if system else []) + request["messages"]}
+    schema = ((request.get("output_config") or {}).get("format") or {}).get("schema")
+    if schema:
+        payload["response_format"] = {"type": "json_schema", "json_schema": {"name": "reply", "strict": True, "schema": schema}}
+    return payload
+
+
+def _payload(model: str, request: dict) -> dict:
     effort, room = EFFORT.get(model, ("low", 1200))
-    payload = {
-        "model": model,
-        "messages": ([{"role": "system", "content": system}] if system else []) + request["messages"],
+    return {
+        **base_payload(model, request),
         "max_completion_tokens": request["max_tokens"] + room,
         "reasoning_effort": effort,
         # Only the reply, never the model's thinking.
         **({"include_reasoning": False} if "gpt-oss" in model else {"reasoning_format": "hidden"}),
     }
-    schema = ((request.get("output_config") or {}).get("format") or {}).get("schema")
-    if schema:
-        payload["response_format"] = {"type": "json_schema", "json_schema": {"name": "reply", "strict": True, "schema": schema}}
-    return payload
 
 
 def _reply(model: str, body: dict) -> SimpleNamespace:
@@ -87,8 +91,9 @@ def _seconds(headers: Any) -> float:
         return 60.0
 
 
-class _Messages:
-    def __init__(self, http: httpx2.Client, clock=time.monotonic):
+class Messages:
+    def __init__(self, http: httpx2.Client, clock=time.monotonic, *, url=URL, key_name="GROQ_API_KEY", payload=_payload, following=NEXT):
+        self._url, self._key_name, self._payload, self._following = url, key_name, payload, following
         self._http = http
         self._clock = clock
         self._lock = threading.Lock()
@@ -104,18 +109,18 @@ class _Messages:
         logger.warning("ai_model_resting", model=model, seconds=round(seconds), reason=why)
 
     def create(self, *, model: str, timeout: float = 30.0, **request) -> SimpleNamespace:
-        key = os.getenv("GROQ_API_KEY", "").strip()
-        chain = (model, *NEXT.get(model, ()))
+        key = os.getenv(self._key_name, "").strip()
+        chain = (model, *self._following.get(model, ()))
         for name in chain:
             if self._wait_s(name) > 0:
                 continue
             try:
-                response = self._http.post(URL, json=_payload(name, request), timeout=timeout,
+                response = self._http.post(self._url, json=self._payload(name, request), timeout=timeout,
                                            headers={"Authorization": f"Bearer {key}"})
             except httpx2.TimeoutException as exc:
-                raise anthropic.APITimeoutError(request=httpx2.Request("POST", URL)) from exc
+                raise anthropic.APITimeoutError(request=httpx2.Request("POST", self._url)) from exc
             except httpx2.HTTPError as exc:
-                raise anthropic.APIConnectionError(request=httpx2.Request("POST", URL)) from exc
+                raise anthropic.APIConnectionError(request=httpx2.Request("POST", self._url)) from exc
             if response.status_code == 200:
                 return _reply(name, response.json())
             if response.status_code == 429:
@@ -129,7 +134,7 @@ class _Messages:
         if wait > LONG_WAIT_S:
             raise AIBudgetExceeded()
         raise anthropic.RateLimitError("every model for this job is at its limit", body=None, response=httpx2.Response(
-            429, headers={"retry-after": str(round(wait))}, request=httpx2.Request("POST", URL)))
+            429, headers={"retry-after": str(round(wait))}, request=httpx2.Request("POST", self._url)))
 
     @staticmethod
     def _fail(model: str, response: httpx2.Response) -> None:
@@ -148,4 +153,4 @@ class _Messages:
 
 class GroqClient:
     def __init__(self, timeout: float = 30.0, http: httpx2.Client | None = None, clock=time.monotonic):
-        self.messages = _Messages(http or httpx2.Client(timeout=timeout), clock)
+        self.messages = Messages(http or httpx2.Client(timeout=timeout), clock)

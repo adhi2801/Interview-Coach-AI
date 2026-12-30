@@ -17,7 +17,7 @@ from database import db_session
 from engines.adaptive_difficulty import ROLE_ELO_BANDS
 from timeutil import utcnow
 from models import (
-    Answer, CodingProblem, CodingSubmission, Drill, InterviewSession, ReplayManifest, Topic,
+    Answer, AptitudeTest, CodingProblem, CodingSubmission, Drill, InterviewSession, ReplayManifest, Topic,
     User,
 )
 
@@ -338,6 +338,7 @@ def export_my_data(request: Request, user_id: int = Depends(require_user_id)):
         replays = db.query(ReplayManifest).filter(ReplayManifest.session_id.in_(ids)).all() if ids else []
         coding = db.query(CodingSubmission).filter(CodingSubmission.user_id == user_id).order_by(CodingSubmission.id).all()
         drills = db.query(Drill).filter(Drill.user_id == user_id).order_by(Drill.id).all()
+        aptitude = db.query(AptitudeTest).filter(AptitudeTest.user_id == user_id).order_by(AptitudeTest.id).all()
         logger.info("user_data_exported", user_id=user_id)
         return JSONResponse(
             {
@@ -349,6 +350,7 @@ def export_my_data(request: Request, user_id: int = Depends(require_user_id)):
                 "replays": [_row(r) for r in replays],
                 "coding_submissions": [_row(c) for c in coding],
                 "drills": [_row(d) for d in drills],
+                "aptitude_tests": [_row(t) for t in aptitude],
             },
             headers={"Content-Disposition": 'attachment; filename="interview-coach-data.json"'},
         )
