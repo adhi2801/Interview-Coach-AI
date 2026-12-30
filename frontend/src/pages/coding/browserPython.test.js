@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { loadPyodide, version } from "pyodide";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createBrowserPython, LIMIT_MS, WAIT_MS } from "./browserPython";
-import { needsJudge, runExample, sameOutput, SETUP } from "./pyExamples";
+import { createBrowserPython, LIMIT_MS, PATIENT_MS, WAIT_MS } from "./browserPython";
+import { firstDifference, needsJudge, runExample, sameOutput, SETUP } from "./pyExamples";
 
 describe("the real engine", () => {
   let python;
@@ -52,13 +52,20 @@ it("compares output as the judge does", () => {
   expect(sameOutput("1\n\n2", "1\n2")).toBe(false);
 });
 
+it("finds the first line that differs", () => {
+  expect(firstDifference("1\n2 \n", "1\n2")).toBeNull();
+  expect(firstDifference("1\n5\n9", "1\n2\n9")).toEqual({ line: 2, got: "5", wanted: "2" });
+  expect(firstDifference("1", "1\n2")).toEqual({ line: 2, got: null, wanted: "2" });
+  expect(firstDifference("", "3")).toEqual({ line: 1, got: null, wanted: "3" });
+});
+
 describe("the runner", () => {
   const EXAMPLES = [{ input: "1", expected_output: "1" }, { input: "2", expected_output: "2" }];
   const workers = [];
   const spawn = () => { const w = { postMessage: vi.fn(), terminate: vi.fn() }; workers.push(w); return w; };
   const say = (w, data) => w.onmessage({ data });
   afterEach(() => { vi.useRealTimers(); workers.length = 0; });
-  const soon = () => Promise.resolve().then(() => {}).then(() => {}).then(() => {});
+  const soon = async () => { for (let i = 0; i < 12; i++) await null; };
 
   it("gives the same answer as the server's route", async () => {
     const running = createBrowserPython(spawn).run("code", EXAMPLES);
@@ -68,6 +75,92 @@ describe("the runner", () => {
     say(workers[0], { type: "ran", stdout: "5\n", stderr: "", ok: true });
     expect(await running).toEqual({ passed_count: 1, total: 2, results: [
       { input: "1", expected: "1", actual: "1", stderr: "", passed: true }, { input: "2", expected: "2", actual: "5", stderr: "", passed: false }] });
+  });
+  it("runs one at a time, so two runs never take each other's results", async () => {
+    const python = createBrowserPython(spawn);
+    const first = python.run("a", EXAMPLES.slice(0, 1));
+    const second = python.run("b", EXAMPLES.slice(1));
+    await soon();
+    say(workers[0], { type: "ready" });
+    await soon();
+    expect(workers[0].postMessage).toHaveBeenCalledTimes(1);
+    say(workers[0], { type: "ran", stdout: "1\n", stderr: "", ok: true });
+    expect((await first).results[0].actual).toBe("1");
+    await vi.waitFor(() => expect(workers[0].postMessage).toHaveBeenCalledTimes(2));
+    say(workers[0], { type: "ran", stdout: "2\n", stderr: "", ok: true });
+    expect((await second).results[0].actual).toBe("2");
+  });
+  it("says when Python itself is still starting, and only then", async () => {
+    const python = createBrowserPython(spawn);
+    const said = vi.fn();
+    const first = python.run("code", EXAMPLES.slice(0, 1), said);
+    expect(said.mock.calls).toEqual([[true]]);
+    say(workers[0], { type: "ready" });
+    await soon();
+    expect(said.mock.calls).toEqual([[true], [false]]);
+    say(workers[0], { type: "ran", stdout: "1\n", stderr: "", ok: true });
+    await first;
+
+    said.mockClear();
+    const second = python.run("code", EXAMPLES.slice(0, 1), said);
+    await soon();
+    expect(said).not.toHaveBeenCalledWith(true);
+    say(workers[0], { type: "ran", stdout: "1\n", stderr: "", ok: true });
+    await second;
+  });
+  it("isn't downloaded over a very slow connection, or when data is being saved", () => {
+    for (const connection of [{ effectiveType: "2g" }, { effectiveType: "slow-2g" }, { saveData: true, effectiveType: "4g" }]) {
+      vi.stubGlobal("navigator", { connection });
+      createBrowserPython(spawn).warm();
+    }
+    vi.unstubAllGlobals();
+    expect(workers).toHaveLength(0);
+  });
+  it("waits longer when there is no judge to ask instead", async () => {
+    vi.useFakeTimers();
+    const running = createBrowserPython(spawn).run("code", EXAMPLES.slice(0, 1), undefined, PATIENT_MS);
+    await vi.advanceTimersByTimeAsync(WAIT_MS + 1);
+    say(workers[0], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[0], { type: "ran", stdout: "1\n", stderr: "", ok: true });
+    expect((await running).passed_count).toBe(1);
+  });
+  it("times one size, without counting the making of the input", async () => {
+    vi.useFakeTimers();
+    const python = createBrowserPython(spawn);
+    const first = python.grow("code", "make", 8);
+    say(workers[0], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS - 1);
+    say(workers[0], { type: "made" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS - 1);
+    say(workers[0], { type: "grown", ok: true, ms: 12, stderr: "" });
+    expect(await first).toEqual({ ms: 12 });
+
+    const second = python.grow("code", "make", 16);
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[0], { type: "made" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS + 1); // once may be the computer's doing
+    say(workers[1], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[1], { type: "made" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS + 1);
+    expect(await second).toEqual({ ms: LIMIT_MS, error: "time" });
+    expect(workers).toHaveLength(3); // a fresh one, for the next try
+  });
+  it("doesn't call code slow because the computer stood still", async () => {
+    vi.useFakeTimers();
+    const python = createBrowserPython(spawn);
+    const once = python.grow("code", "make", 8);
+    say(workers[0], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[0], { type: "made" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS + 1);
+    say(workers[1], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[1], { type: "made" });
+    say(workers[1], { type: "timed", ms: 30 });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS + 1); // stuck while running it again, to be surer
+    expect(await once).toEqual({ ms: 30 });
   });
   it("stops an endless loop and is ready for another try", async () => {
     vi.useFakeTimers();

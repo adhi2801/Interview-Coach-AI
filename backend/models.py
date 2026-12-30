@@ -60,6 +60,9 @@ class Answer(Base):
     session_id = Column(Integer, ForeignKey("sessions.id", ondelete="CASCADE"), index=True)
     question_text = Column(Text)
     answer_text = Column(Text)
+    # 2 and up: tried again after seeing the feedback. Practice, so only the
+    # first try counts towards the rating, averages and peer comparison.
+    attempt = Column(Integer, nullable=False, default=1, server_default="1")
     score_technical = Column(Float)
     score_communication = Column(Float)
     score_problem_solving = Column(Float)
@@ -71,6 +74,53 @@ class Answer(Base):
     timestamp = Column(DateTime, default=utcnow)
 
     session = relationship("InterviewSession", back_populates="answers")
+
+
+class Drill(Base):
+    """A five-minute drill on one topic (engines/drill.py). Practice: never counted in the rating."""
+    __tablename__ = "drills"
+    __table_args__ = (Index("ix_drills_user_id_topic", "user_id", "topic"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    topic = Column(String, nullable=False)
+    content = Column(JSON, nullable=False)  # situation, ask, checks, strong_answer
+    answer = Column(Text, nullable=True)
+    result = Column(JSON(none_as_null=True), nullable=True)  # checks with quotes, and what was wrong
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    answered_at = Column(DateTime, nullable=True)
+
+
+class AptitudeTest(Base):
+    """One aptitude test or practice set. Separate from the interview rating."""
+    __tablename__ = "aptitude_tests"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    mode = Column(String, nullable=False)  # "test" (timed) or "practice"
+    sections = Column(JSON, nullable=False)
+    length = Column(Integer, nullable=False)
+    asked = Column(JSON, nullable=False)  # each question as shown, its key, the choice, how sure, seconds
+    current = Column(JSON(none_as_null=True), nullable=True)
+    shown_at = Column(DateTime, nullable=False, default=utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    finished_at = Column(DateTime, nullable=True)
+
+
+class QuestionStock(Base):
+    """An interview question that passed every check, and who it fits. Holds nothing about anyone."""
+    __tablename__ = "question_stock"
+    __table_args__ = (Index("ix_question_stock_fits", "company", "persona", "family", "skill", "level", "topic"),)
+
+    id = Column(Integer, primary_key=True)
+    company = Column(String, nullable=False)
+    persona = Column(String, nullable=False)
+    family = Column(String, nullable=False)  # question_plan.family_of(role)
+    skill = Column(String, nullable=False)
+    level = Column(String, nullable=False)
+    topic = Column(String, nullable=False, default="")  # what it goes back to after a weak answer, else empty
+    question = Column(JSON, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
 
 
 class Topic(Base):

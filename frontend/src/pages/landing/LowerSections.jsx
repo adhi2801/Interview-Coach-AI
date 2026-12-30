@@ -163,7 +163,7 @@ const NODES = {
   api: { label: "FastAPI", sub: "sessions · scoring", wide: [390, 170], tall: [110, 250] },
   claude: { label: "AI models", sub: "questions · grading", wide: [780, 30], tall: [5, 500] },
   pg: { label: "PostgreSQL", sub: "answers · graph · history", wide: [780, 170], tall: [125, 500] },
-  judge: { label: "Judge0", sub: "sandboxed runs", wide: [780, 310], tall: [245, 500] },
+  judge: { label: "Sandbox", sub: "runs your code", wide: [780, 310], tall: [245, 500] },
 };
 const NW = { wide: [190, 80], tall: [140, 76] };
 const NW_SMALL = [110, 76];
@@ -178,7 +178,7 @@ const EDGES = [
 // order, and back where the reply returns.
 const TRIPS = [
   { name: "Submit an answer", legs: [[0], [2], [2, "back"], [3], [0, "back"]], says: "FastAPI sends the answer to the AI grader to be scored, saves the result in PostgreSQL, and the browser picks it up." },
-  { name: "Run code", legs: [[0], [4], [4, "back"], [0, "back"]], says: "Judge0 runs the code against the tests in a sandbox, and the results come back." },
+  { name: "Run code", legs: [[0], [4], [4, "back"], [0, "back"]], says: "A sandbox runs the code against the tests, and the results come back." },
   { name: "Speak", legs: [[1], [1, "back"]], says: "The recording goes over the WebSocket. The server turns it into text and sends the text back; the audio isn't kept." },
 ];
 const LEG_MS = 850;
@@ -231,7 +231,7 @@ function edgePath(e, mode) {
 function Diagram({ mode, progress, className }) {
   const vb = mode === "wide" ? "0 0 1000 420" : "0 0 360 600";
   return (
-    <svg data-diagram={mode} viewBox={vb} className={className} role="img" aria-label="Architecture: the browser talks to a FastAPI backend over HTTPS and a voice WebSocket; the backend calls the AI models, PostgreSQL and Judge0.">
+    <svg data-diagram={mode} viewBox={vb} className={className} role="img" aria-label="Architecture: the browser talks to a FastAPI backend over HTTPS and a voice WebSocket; the backend calls the AI models, PostgreSQL and the code sandbox.">
       <defs>
         <linearGradient id={`wire-${mode}`} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#a78bff" />
@@ -331,7 +331,7 @@ export function Stack() {
 const BUILD_NOTES = [
   { title: "The same questions kept coming back", body: "Questions were picked from a bank of 60 by best match, so the same role and level always started from the same one.", fix: "The app picks the skill and situation you have met least, and refuses repeats" },
   { title: "A silent WPM inflation bug", body: "The coach compounded word counts on every debounced chunk instead of replacing them, so reported pace climbed past 560 WPM the longer you typed.", fix: "Replace per-chunk counts, never accumulate" },
-  { title: "A sandbox API disappeared", body: "The original execution sandbox (Piston) closed public access mid-build.", fix: "Whole coding track rebuilt on Judge0" },
+  { title: "A sandbox API disappeared", body: "The original execution sandbox (Piston) closed public access mid-build.", fix: "Moved to another service, then Python to a sandbox of our own" },
   { title: "One rating, two tracks", body: "Design interviews and coding submissions are graded differently.", fix: "Both use one Elo formula and move one rating" },
 ];
 

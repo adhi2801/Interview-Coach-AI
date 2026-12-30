@@ -43,6 +43,28 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1536, height: 730 
   });
 }
 
+test("pressing Next before the demo has arrived is not undone by its arrival", async ({ page, backend: _ }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.mouse.wheel(0, 300);
+  const demo = page.locator("#demo");
+  await demo.waitFor({ state: "attached" });
+  await demo.getByRole("button", { name: "See an example first" }).click();
+  // Out of view, then pressed: the arrival comes second, every time.
+  const resting = () => page.waitForFunction(() => {
+    const still = window.wasAt === window.scrollY;
+    window.wasAt = window.scrollY;
+    return still;
+  }, null, { polling: 250 });
+  await resting();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await resting();
+  await demo.getByRole("button", { name: "Next", exact: true }).evaluate((button) => button.click());
+  await expect(demo.getByText("Step 2 of 5")).toBeVisible();
+  await expect(demo.locator('[data-part="answer"]')).toBeInViewport({ ratio: 0.95 });
+  await expect(demo.getByText("Step 2 of 5")).toBeVisible();
+});
+
 test("the topic map opens folded and unfolds on request", async ({ page, backend: _ }) => {
   await page.goto("/");
   await page.mouse.wheel(0, 300);
@@ -83,7 +105,7 @@ test("the knowledge graph lines up with the menu above it", async ({ page, backe
 
 test("while an answer is scored, the room says how far it is", async ({ page, backend: _, signedIn: __ }) => {
   await page.setViewportSize({ width: 1536, height: 730 });
-  const waiting = [{ status: "processing" }, { status: "processing", stage: "scored" }];
+  const waiting = [{ status: "processing" }, { status: "processing", stage: "scored", overall_score: 5.2, summary: "Right index, but nothing about the retry." }];
   await page.route("**/answer/status/7", (route) => (route.request().method() !== "OPTIONS" && waiting.length ? route.fulfill({ json: waiting.shift() }) : route.fallback()));
   await page.goto("/setup");
   await page.getByRole("button", { name: "Start interview" }).click();
@@ -91,7 +113,7 @@ test("while an answer is scored, the room says how far it is", async ({ page, ba
   await page.getByRole("textbox", { name: "Your answer" }).fill("A unique index on the email settles it, and the second request gets the first account back.");
   await page.getByRole("button", { name: /Submit answer/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Reading your answer" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Your answer is scored" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "You scored 5.2 out of 10. Right index, but nothing about the retry." })).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/room-scoring.png` });
   await expect(page.getByRole("button", { name: /Submit answer/ })).toHaveCount(0, { timeout: 10000 });
 });
@@ -108,7 +130,7 @@ test("the architecture diagram is still until the visitor sends something throug
   await expect(page.locator("svg[data-diagram=wide]")).toBeInViewport({ ratio: 0.99 });
   await expect(page.getByRole("button", { name: "Run code" })).toBeInViewport();
   await expect(dot).toHaveAttribute("opacity", "1");
-  await expect(page.getByRole("status").filter({ hasText: "Judge0 runs the code" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "A sandbox runs the code" })).toBeVisible();
   if (process.env.SHOTS) { await page.waitForTimeout(1300); await page.screenshot({ path: `${process.env.SHOTS}/about.png` }); }
   await expect(dot).toHaveAttribute("opacity", "0", { timeout: 8000 }); // it stops by itself
 });

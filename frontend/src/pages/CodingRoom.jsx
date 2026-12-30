@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from "react";
 import api, { postOnce } from "../lib/api";
 import { codeFor, recallProblem, rememberProblem, saveDraft } from "./coding/drafts";
 import { usePreferences } from "../lib/preferences";
@@ -14,7 +14,14 @@ import { Logo } from "../components/app/chrome-base";
 import { CustomDropdown, GlassPanel } from "./coding/ui";
 import ProblemPane from "./coding/ProblemPane";
 import { OutputTab, Review } from "./coding/Results";
+import EditorSettings, { readEditorSettings } from "./coding/EditorSettings";
 import { defineEditorTheme } from "./coding/editorTheme";
+
+import { createWriting } from "./coding/writing";
+
+const Stepper = lazy(() => import("./coding/Stepper"));
+const ProblemBrowser = lazy(() => import("./coding/ProblemBrowser"));
+const Replay = lazy(() => import("./coding/Replay"));
 
 const RIGHT_TABS = [{ id: "output", label: "Output" }, { id: "review", label: "Review" }];
 
@@ -31,6 +38,17 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   // remounts, keyed on this, only when code changes from outside the editor.
   const [editorVersion, setEditorVersion] = useState(0);
   const { high_contrast_editor: highContrast } = usePreferences();
+
+  const [settings, setSettings] = useState(readEditorSettings);
+  const [mounted, setMounted] = useState(null); // the editor on the page now
+  const vimStatus = useRef(null);
+  useEffect(() => {
+    if (!settings.vim || !mounted) return undefined;
+    let vim = null, gone = false;
+    import("monaco-vim").then(({ initVimMode }) => { if (!gone) vim = initVimMode(mounted, vimStatus.current); })
+      .catch((err) => console.warn("Vim keys didn't load:", err));
+    return () => { gone = true; vim?.dispose(); };
+  }, [settings.vim, mounted]);
 
   const [activeRightTab, setActiveRightTab] = useState("output");
   // Below the md breakpoint the three panes don't fit side by side; one
@@ -50,6 +68,10 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
   const [review, setReview] = useState(null); // the last submit's response
   const [allProblems, setAllProblems] = useState([]);
+  const [browsing, setBrowsing] = useState(null); // null until it is first opened
+  const [stepping, setStepping] = useState(null); // the run being stepped through
+  const [writing] = useState(() => createWriting());
+  const [replaying, setReplaying] = useState(null); // the recording being played back
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const decorationsRef = useRef([]);
@@ -61,28 +83,45 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   useEffect(() => { languageRef.current = language; }, [language]);
   const saveTimer = useRef(null);
 
-  // Python examples run in this browser. It is fetched on the first keystroke,
-  // so it is there by the first Run.
+  // Python examples run in this browser. It takes seconds to start, so that
+  // begins once the editor is up, not at the first Run.
   const [browserPython] = useState(createBrowserPython);
-  useEffect(() => browserPython.stop, [browserPython]);
+  const [pythonStarting, setPythonStarting] = useState(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; browserPython.stop(); };
+  }, [browserPython]);
 
   function handleCodeChange(value) {
-    if (language === "python") browserPython.warm();
     const next = value || "";
     setCode(next);
     if (!problem?.slug) return;
     const { slug } = problem;
+    writing.change(slug, language, next);
     const starter = problem.starter_code?.[language] || "";
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => saveDraft(slug, language, next, starter), 400);
+    saveTimer.current = setTimeout(() => { saveDraft(slug, language, next, starter); writing.save(slug, language); }, 400);
   }
 
   function resetToStarter() {
     const starter = problem?.starter_code?.[language] || "";
     clearTimeout(saveTimer.current);
     saveDraft(problem.slug, language, starter, starter);
+    writing.change(problem.slug, language, starter);
     setCode(starter);
     setEditorVersion((v) => v + 1);
+  }
+
+  // Before the first key, so the time spent reading the problem counts too.
+  useEffect(() => {
+    if (problem?.slug) writing.open(problem.slug, language, codeFor(problem, language));
+  }, [writing, problem, language]);
+
+  function remember(type, passed, total) {
+    setRunHistory((prev) => [...prev, { type, at: Date.now(), passed, total }].slice(-10));
+    writing.mark(problem.slug, language, { kind: type, passed, total });
+    writing.save(problem.slug, language);
   }
 
   const currentLangObj = LANGUAGES.find((l) => l.id === language) || LANGUAGES[0];
@@ -102,6 +141,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   const handleEditorDidMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+    setMounted(editor);
+    if (languageRef.current === "python") browserPython.warm();
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current?.());
   };
 
@@ -180,6 +221,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
       saveDraft(problem.slug, language, code, problem.starter_code?.[language] || "");
     }
     setLanguage(newLang);
+    if (newLang === "python") browserPython.warm();
     setCode(codeFor(problem, newLang));
     setRunState("idle"); setRunResults(null);
     setReview(null);
@@ -232,19 +274,29 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
     setRunState("running");
     setFocusMode(false);
     try {
-      const here = language === "python" ? await browserPython.run(code, problem.sample_test_cases || []) : null;
+      const ran = language === "python" ? await browserPython.run(code, problem.sample_test_cases || [], setPythonStarting) : null;
+      if (!here.current) return; // they left: don't spend a judge run on it
       // Judge0 polling can take a while on a cold sandbox — longer than the
       // client's 30s default is fine here, a hung spinner is not.
-      const data = here || (await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 })).data;
+      const data = ran || (await postOnce(`/coding/run`, { problem_id: problem.id, code, language }, { timeout: 60000 })).data;
       setRunResults(data);
       setRunState("output");
-      setRunHistory((prev) => [...prev, { type: "run", at: Date.now(), passed: data.passed_count, total: data.total }].slice(-10));
+      remember("run", data.passed_count, data.total);
     } catch (err) {
       setRunError(err.message || "The sandbox did not return a result.");
       setRunState("error");
     }
   }
   runRef.current = runCode;
+
+  async function tryInput(input) {
+    const ran = language === "python" ? await browserPython.run(code, [{ input, expected_output: "" }]) : null;
+    if (ran) return ran.results[0];
+    if (!here.current) return null;
+    return (await postOnce("/coding/try", { code, language, input }, { timeout: 60000 })).data;
+  }
+
+  const stepThrough = (input) => setStepping({ code, record: (onStarting) => browserPython.trace(code, input, onStarting) });
 
   async function submitCode() {
     if (!problem || runState === "running") return;
@@ -262,7 +314,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
       if (typeof res.data.new_elo === "number" && onEloUpdate) {
         onEloUpdate(res.data.new_elo);
       }
-      setRunHistory((prev) => [...prev, { type: "submit", at: Date.now(), passed: res.data.tests_passed, total: res.data.tests_total }].slice(-10));
+      remember("submit", res.data.tests_passed, res.data.tests_total);
       // Submit's response is the review; show it straight away.
       setReview(res.data);
       setActiveRightTab("review");
@@ -311,6 +363,12 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
   return (
     <div className="flex flex-col h-screen w-full bg-transparent text-slate-100 font-sans selection:bg-indigo-500/40 overflow-hidden relative">
+      {browsing !== null && <Suspense fallback={null}><ProblemBrowser open={browsing} problems={allProblems} current={problem.slug} onClose={() => setBrowsing(false)}
+        onPick={(slug) => { setBrowsing(false); setMobilePane("problem"); if (slug !== problem.slug) loadProblemBySlug(slug); }} /></Suspense>}
+
+      {stepping && <Suspense fallback={null}><Stepper job={stepping} onClose={() => setStepping(null)} /></Suspense>}
+
+      {replaying && <Suspense fallback={null}><Replay rec={replaying} onClose={() => setReplaying(null)} /></Suspense>}
 
       <header className="h-16 bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-50 shrink-0 relative gap-4">
         <div className="flex items-center gap-4 min-w-0">
@@ -329,11 +387,10 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
         <div className="flex items-center gap-3 md:gap-4 shrink-0">
           {allProblems.length > 0 && (
-            <div className="w-40 sm:w-56">
-              <CustomDropdown value={problem.slug} onChange={loadProblemBySlug}
-                options={allProblems.map((p) => ({ id: p.slug, title: p.title, difficulty: p.difficulty }))}
-                icon={Layers} placeholder="Choose a problem" label="Problem" />
-            </div>
+            <button type="button" onClick={() => setBrowsing(true)} disabled={running} aria-haspopup="dialog"
+              className="flex min-h-10 items-center gap-2 rounded-lg bg-white/10 px-3.5 text-[15px] font-medium text-white transition-colors hover:bg-white/[0.17] disabled:opacity-60">
+              <Layers size={14} aria-hidden="true" className="shrink-0 text-[#c9bcff]" /> <span>Change<span className="hidden sm:inline"> problem</span></span>
+            </button>
           )}
 
           <button type="button" onClick={() => setFocusMode((p) => !p)} aria-pressed={focusMode}
@@ -372,10 +429,10 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
         {/* CENTER: EDITOR */}
         <div className={`${mobilePane === "code" ? "flex" : "hidden"} md:flex h-full w-full flex-col relative bg-[#120d31] transition-all duration-300 ease-in-out border-r border-white/[0.08] ${focusMode ? "md:w-[71%]" : "md:w-[46%]"}`}>
           <div className="h-14 bg-[#17103d] flex items-center justify-between px-4 border-b border-white/[0.08] shrink-0 relative z-30">
-            <div className="h-full flex items-center gap-2 px-3 text-[15px] font-mono text-white ">
+            <div className="hidden h-full items-center gap-2 px-3 font-mono text-[15px] text-white sm:flex">
               <Code2 size={13} aria-hidden="true" className="text-[#c9bcff]" /> solution.{currentLangObj.ext}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2">
               {code !== (problem?.starter_code?.[language] || "") && (
                 <button type="button" onClick={resetToStarter} title="Discard your changes in this language"
                   className="flex items-center gap-1.5 text-[15px] text-[#e3dffb] hover:text-white px-2 py-1 glass-control rounded-lg bg-white/[0.03]">
@@ -386,6 +443,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
                 <CustomDropdown label="Language" value={language} onChange={handleLanguageChange}
                   options={LANGUAGES} icon={Code2} placeholder="Language" />
               </div>
+              <EditorSettings settings={settings} onChange={setSettings} highContrast={highContrast} />
             </div>
           </div>
 
@@ -393,10 +451,11 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
             <Editor key={`${problem.slug}:${language}:${editorVersion}`} height="100%" language={currentLangObj.monaco}
               beforeMount={handleEditorBeforeMount} onMount={handleEditorDidMount}
               theme={highContrast ? "hc-black" : "oled-dark"} defaultValue={code} onChange={handleCodeChange}
-              options={{ fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", fontSize: 15, minimap: { enabled: false }, scrollBeyondLastLine: false, lineHeight: 24, padding: { top: 16, bottom: 90 }, overviewRulerBorder: false, hideCursorInOverviewRuler: true, renderLineHighlight: "all", cursorBlinking: "smooth", automaticLayout: true, ariaLabel: `Your ${currentLangObj.label} solution` }} />
+              options={{ fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", fontSize: settings.size, wordWrap: settings.wrap ? "on" : "off", minimap: { enabled: false }, scrollBeyondLastLine: false, lineHeight: Math.round(settings.size * 1.6), padding: { top: 16, bottom: 90 }, overviewRulerBorder: false, hideCursorInOverviewRuler: true, renderLineHighlight: "all", cursorBlinking: "smooth", automaticLayout: true, ariaLabel: `Your ${currentLangObj.label} solution` }} />
           </div>
 
           <div className="absolute bottom-0 left-0 right-0 h-[4.5rem] bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-20 gap-3">
+            {settings.vim && <div ref={vimStatus} aria-label="Vim mode" className="min-w-0 flex-1 overflow-hidden whitespace-nowrap font-mono text-[14px] text-[#e3dffb] [&:has(input)>span:not(:nth-child(2))]:hidden [&_input]:w-full [&_input]:bg-transparent [&_input]:text-white [&_input]:outline-none" />}
             <div className="flex items-center gap-3 ml-auto">
               <button type="button" onClick={runCode} disabled={running}
                 className="px-5 py-2.5 rounded-full border border-white/30 text-[16px] font-semibold hover:bg-white/10 text-white flex items-center gap-2 transition-colors disabled:opacity-50">
@@ -432,7 +491,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
           <div id="coding-results" role="tabpanel" tabIndex={0} aria-labelledby={`coding-tab-${activeRightTab}`}
             className="flex-1 p-6 overflow-y-auto text-[16px] text-[#e3dffb] scrollbar-hide outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/20">
             {activeRightTab === "output" ? (
-              <OutputTab runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
+              <OutputTab onTry={tryInput} onStep={language === "python" ? stepThrough : null} harder={language === "python" ? { slug: problem.slug, code, python: browserPython } : null}
+                onReplay={writing.get(problem.slug, language)?.changes.length ? () => setReplaying(structuredClone(writing.get(problem.slug, language))) : null} ownInput={{ key: problem.slug, start: problem.sample_test_cases?.[0]?.input || "" }} pythonStarting={pythonStarting} runState={runState} resultsSource={resultsSource} runError={runError} runResults={runResults}
                 runHistory={runHistory} onRetry={resultsSource === "submit" ? submitCode : runCode}
                 onGoToLine={focusLineInEditor} onOpenReview={() => setActiveRightTab("review")} />
             ) : (

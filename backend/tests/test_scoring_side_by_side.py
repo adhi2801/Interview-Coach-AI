@@ -76,11 +76,12 @@ def test_the_page_can_see_that_the_score_is_in(client, db_factory, monkeypatch):
         return [], False
     monkeypatch.setattr(services.gap_engine, "extract_gaps", look)
     assert "stage" not in submit(client, headers, session)
-    assert seen == [("processing", {"stage": "scored"})]
+    assert [(status, r["stage"], r["overall_score"]) for status, r in seen] == [("processing", "scored", 8.0)]
 
     with db_factory() as db:
-        job = ScoringJob(session_id=session["session_id"], status="processing", result={"stage": "scored"})
+        job = ScoringJob(session_id=session["session_id"], status="processing", result={"stage": "scored", "overall_score": 5.2, "summary": "Clear, but thin."})
         db.add(job)
         db.commit()
         job_id = job.id
-    assert client.get(f"/answer/status/{job_id}", headers=headers).json() == {"status": "processing", "stage": "scored"}
+    assert client.get(f"/answer/status/{job_id}", headers=headers).json() == {
+        "status": "processing", "stage": "scored", "overall_score": 5.2, "summary": "Clear, but thin."}

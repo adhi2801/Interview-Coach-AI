@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandPosition, gradingFlags, nextStep, segmentAnswer, strongestDimension, verdictFor } from "./debriefModel";
+import { bandPosition, gradingFlags, nextStep, segmentAnswer, strongestDimension, verdictFor, sinceFirstTry } from "./debriefModel";
 
 const SCORES = {
   score_technical: 7, score_communication: 8, score_problem_solving: 7, score_cultural_fit: 7, score_confidence: 8,
@@ -110,5 +110,18 @@ describe("segmentAnswer (future span annotations)", () => {
     ]);
     expect(marks).toHaveLength(1);
     expect(segments.map((s) => s.text).join("")).toBe(answer);
+  });
+});
+
+describe("sinceFirstTry", () => {
+  const all = (n, extra) => ({ score_technical: n, score_problem_solving: n, score_communication: n, score_cultural_fit: n, score_confidence: n, ...extra });
+  const checks = (...met) => ({ checks: met.map((m, i) => ({ text: `point ${i}`, met: m })) });
+  it("gives the change and the points made only this time", () => {
+    expect(sinceFirstTry(all(4, checks("yes", "partly", "no")), all(6, checks("yes", "yes", "no"))))
+      .toMatchObject({ before: 4, after: 6, was: { score_technical: 4 }, added: ["point 1"] });
+  });
+  it("compares nothing that wasn't graded on its content", () => {
+    expect(sinceFirstTry(null, all(6))).toBeNull();
+    expect(sinceFirstTry(all(0, { manipulation_attempt: true }), all(6))).toBeNull();
   });
 });

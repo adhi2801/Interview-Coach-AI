@@ -20,10 +20,18 @@ from api.deps import account_key, limiter, require_user_id
 from api.errors import APIError
 from api.idempotency import Attempt, once
 from api.quota import charge_ai_call, charged_ai_call
-from api.schemas import FeedbackRatingRequest, PushbackRequest, RepoRequest, StartSessionRequest, SubmitAnswerRequest
+from api.schemas import (
+    ClarifyRequest,
+    FeedbackRatingRequest,
+    PushbackRequest,
+    RepoRequest,
+    StartSessionRequest,
+    SubmitAnswerRequest,
+)
 from content_filter import contains_profanity, sanitize_for_storage
 from database import db_session
 from engines.adaptive_difficulty import difficulty_for
+from engines.clarifier import MAX_ASKED, with_agreed
 from engines.own_code import OFFERED, with_code
 from engines.question_writer import for_candidate
 from engines.scoring import ScoringRefused
@@ -56,6 +64,21 @@ def _first_question(payload: StartSessionRequest, user_id: int, elo: float, repo
     return services.difficulty_engine.select_question(
         elo=elo, company=payload.company, role=payload.role, persona=payload.persona,
         asked=services.replay_system.asked_before(user_id))
+
+
+# Two at a time: enough for a few people at once, and never in the way of scoring.
+_ahead = ThreadPoolExecutor(max_workers=2, thread_name_prefix="write-ahead")
+
+
+def _prepare_next(user_id: int, elo: float, company: str, role: str, persona: str) -> None:
+    """Has the next question ready before it is needed. Nothing depends on it."""
+    def work():
+        try:
+            services.difficulty_engine.write_ahead(
+                elo=elo, company=company, role=role, persona=persona, asked=services.replay_system.asked_before(user_id))
+        except Exception as e:
+            logger.warning("question_not_written_ahead", error_type=type(e).__name__)
+    _ahead.submit(work)
 
 
 def _code_sent(repo: dict | None) -> list[str]:
@@ -197,20 +220,73 @@ def _start_session(payload: StartSessionRequest, user_id: int, attempt: Attempt,
         role=payload.role
     )
     services.replay_system.log_event(response["session_id"], "question_asked", question_data)
+    if not repo and not payload.starter:
+        _prepare_next(user_id, real_elo, payload.company, payload.role, payload.persona)
     return response
 
 
-def _report_stage(db, job_id: int, claim: str, stage: str) -> None:
-    """Tells the waiting page how far the job is. Only while this claim is still working on it."""
+@router.post("/question/clarify")
+@limiter.limit("20/minute")
+@limiter.limit("60/hour", key_func=account_key)
+def clarify(payload: ClarifyRequest, request: Request, user_id: int = Depends(require_user_id)):
+    """Ask the interviewer something before answering. What they say holds: the
+    grader is told too."""
+    with db_session() as db:
+        session = db.query(InterviewSession).filter(
+            InterviewSession.id == payload.session_id, InterviewSession.user_id == user_id).first()
+        if not session:
+            raise APIError(404, "Session not found")
+        if session.ended_at:
+            raise APIError(409, "This session has already ended")
+        persona = session.persona
+    question = next((q for q in services.replay_system.asked(payload.session_id) if q["question"] == payload.question), None)
+    if not question:
+        raise APIError(404, "That question wasn't asked in this session")
+    with once(request, user_id, payload) as attempt:
+        if attempt.replay:
+            return attempt.replay
+        earlier = services.replay_system.clarified(payload.session_id, payload.question)
+        if len(earlier) >= MAX_ASKED:
+            raise APIError(409, "The interviewer has answered enough. Work with what you have.")
+        asked = sanitize_for_storage(payload.asked)
+        with charged_ai_call(user_id, asked, payload.question):
+            reply = services.clarifier.reply(question, asked, earlier, persona or "standard")
+        services.replay_system.log_event(payload.session_id, "clarified", {"question": payload.question, "asked": asked, "reply": reply})
+        response = {"reply": reply, "left": MAX_ASKED - len(earlier) - 1}
+        attempt.save_alone(response)
+        return response
+
+
+def _report_stage(db, job_id: int, claim: str, stage: str, **so_far) -> None:
+    """Tells the waiting page how far the job is, and what is already known. Only while this claim is still working on it."""
     db.query(ScoringJob).filter(
         ScoringJob.id == job_id, ScoringJob.status == "processing", ScoringJob.claim == claim,
     ).update(
-        {"result": {"stage": stage}}, synchronize_session=False)
+        {"result": {"stage": stage, **so_far}}, synchronize_session=False)
     db.commit()
 
 
 # Below this score the next question goes back to what the answer was missing.
 FOLLOW_GAP_BELOW = 5
+
+
+QUESTIONS_PER_SESSION = 5  # TOTAL_NODES in frontend/src/pages/interview/constants.js
+
+
+def _tries(db, session_id: int, question: str) -> int:
+    return db.query(Answer).filter(Answer.session_id == session_id, Answer.question_text == question).count()
+
+
+def _already_set(asked: list[dict], question: str) -> dict | None:
+    """What comes next without asking the AI: nothing after the last question,
+    and on another try the question that was set the first time."""
+    order = list(dict.fromkeys(q["question"] for q in asked))
+    place = order.index(question) + 1 if question in order else 0
+    if place >= QUESTIONS_PER_SESSION:
+        return {"question": ""}
+    if place and place < len(order):
+        return next(q for q in asked if q["question"] == order[place])
+    return None
 
 
 def _next_question(payload: SubmitAnswerRequest, question: str, answer: str, overall: float, company: str,
@@ -293,6 +369,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             real_difficulty = session_record.difficulty_level or payload.difficulty
             default_company = session_record.company_target or "google"
             repo = session_record.repo
+            answered = [text for (text,) in db.query(Answer.question_text).filter(Answer.session_id == payload.session_id)]
             db.rollback()  # release the read snapshot before the slow phase
 
             # Grade against a question the server actually asked in this session,
@@ -305,7 +382,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             found = matching[-1] if matching else {"question": payload.question}
             question, code = found["question"], found.get("code")
             # Whoever judges the answer sees the code it is about.
-            full_question = with_code(question, code)
+            full_question = with_agreed(with_code(question, code), services.replay_system.clarified(payload.session_id, question))
 
             # ---- Phase 1: slow external calls, no transaction held ----
             has_profanity = contains_profanity(payload.answer)
@@ -327,11 +404,13 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                 scores["score_confidence"]
             ) / 5, 1)
 
-            _report_stage(db, job_id, claim, "scored")
+            # The next question can take ten seconds more; the score needn't wait for it.
+            _report_stage(db, job_id, claim, "scored", overall_score=overall, summary=scores.get("overall_summary", ""))
 
             # Used only to pick the next question's difficulty; the persisted
             # value is recomputed below from the locked, current ELO.
-            next_question = partial(
+            already_set = _already_set(asked, question) if question in answered or len(asked) >= QUESTIONS_PER_SESSION else None
+            next_question = (lambda **_: already_set) if already_set else partial(
                 _next_question, payload, question, clean_answer, overall, payload.company or default_company,
                 services.difficulty_engine.update_elo(
                     current_elo=start_elo, question_difficulty=real_difficulty, score=overall),
@@ -347,7 +426,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                     return pool.submit(copy_context().run, partial(call, **kwargs))
 
                 topics_job = beside(services.gap_engine.identify_topics_addressed, question=full_question, answer=clean_answer)
-                next_job = beside(next_question) if repo or overall >= FOLLOW_GAP_BELOW else None
+                next_job = beside(next_question) if repo or already_set or overall >= FOLLOW_GAP_BELOW else None
                 gaps, gap_analysis_failed = services.gap_engine.extract_gaps(
                     question=full_question, answer=clean_answer,
                     technical_score=scores["score_technical"], company=payload.company
@@ -374,15 +453,20 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                 logger.warning("scoring_job_finished_too_late", job_id=job_id)
                 return
 
-            new_elo = services.difficulty_engine.update_elo(
-                current_elo=user.elo_rating, question_difficulty=real_difficulty, score=overall
-            )
-            user.elo_rating = new_elo
-            # Per-session snapshot powers the Rating History chart.
-            session_record.elo_after = new_elo
+            # Another try comes after the feedback has said what was missing, so
+            # it is practice. Counted here, under the lock on the user.
+            attempt = _tries(db, payload.session_id, question) + 1
+            new_elo = user.elo_rating
+            if attempt == 1:
+                new_elo = services.difficulty_engine.update_elo(
+                    current_elo=user.elo_rating, question_difficulty=real_difficulty, score=overall
+                )
+                user.elo_rating = new_elo
+                # Per-session snapshot powers the Rating History chart.
+                session_record.elo_after = new_elo
 
             answer_record = Answer(
-                session_id=payload.session_id, question_text=question, answer_text=clean_answer,
+                session_id=payload.session_id, question_text=question, answer_text=clean_answer, attempt=attempt,
                 score_technical=scores["score_technical"], score_communication=scores["score_communication"],
                 score_problem_solving=scores["score_problem_solving"], score_cultural_fit=scores["score_cultural_fit"],
                 score_confidence=scores["score_confidence"], gaps_identified=gaps,
@@ -395,7 +479,7 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             job.payload = job.lease_until = None
             job.result = {
                 "scores": scores, "overall_score": overall, "gaps": gaps,
-                "peer_comparison": peer, "new_elo": new_elo,
+                "peer_comparison": peer, "new_elo": new_elo, "attempt": attempt,
                 "gap_analysis_unavailable": gap_analysis_failed,
                 "next_question": next_question_data["question"],
                 "next_scenario": next_question_data.get("scenario", ""),
@@ -414,10 +498,17 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
             # Replay logging after the commit: the replay is a derived view, and
             # a failure writing it must not roll back the user's real result.
             try:
-                services.replay_system.log_event(payload.session_id, "answer_submitted", {"text": clean_answer})
-                services.replay_system.log_event(payload.session_id, "scores_calculated", scores)
-                services.replay_system.log_event(payload.session_id, "gaps_identified", gaps)
-                services.replay_system.log_event(payload.session_id, "question_asked", next_question_data)
+                if attempt > 1:
+                    services.replay_system.log_event(payload.session_id, "answer_retried", {
+                        "question": question, "answer": clean_answer, "scores": scores, "gaps": gaps})
+                else:
+                    services.replay_system.log_event(payload.session_id, "answer_submitted", {"text": clean_answer})
+                    services.replay_system.log_event(payload.session_id, "scores_calculated", scores)
+                    services.replay_system.log_event(payload.session_id, "gaps_identified", gaps)
+                if next_question_data["question"] and not already_set:
+                    services.replay_system.log_event(payload.session_id, "question_asked", next_question_data)
+                    if not repo and len(asked) + 1 < QUESTIONS_PER_SESSION:
+                        _prepare_next(user_id, new_elo, payload.company or default_company, payload.role, payload.persona)
             except Exception as e:
                 logger.error("replay_logging_failed", session_id=payload.session_id, error=str(e))
 
@@ -510,7 +601,7 @@ def get_scoring_status(job_id: int, user_id: int = Depends(require_user_id)):
 
         response = {"status": job.status}
         if job.status == "processing" and job.result:
-            response["stage"] = job.result.get("stage")
+            response.update({k: job.result.get(k) for k in ("stage", "overall_score", "summary") if k in job.result})
         if job.status == "failed":
             response["error"] = (job.result or {}).get("error", "Scoring failed")
             response["retryable"] = (job.result or {}).get("retryable", True)

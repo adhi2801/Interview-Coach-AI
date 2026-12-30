@@ -64,7 +64,8 @@ export function AppHeader({ children, back, frameClassName }) {
         </div>
 
         <ul className="hidden items-center gap-4 lg:flex xl:gap-6">
-          {APP_NAV.map((n) => {
+          {/* What the account menu already has stays out of the bar. */}
+          {APP_NAV.filter((n) => !n.inMenu).map((n) => {
             const on = n.match(pathname);
             return (
               <li key={n.to} className="relative">

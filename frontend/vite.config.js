@@ -50,7 +50,7 @@ const ROUTE_PAGES = {
   in: {
     "/": "pages/Overview", "/setup": "pages/InterviewSetup", "/preflight": "pages/PreflightCheck",
     "/interview": "pages/InterviewRoom", "/coding": "pages/CodingRoom", "/replay": "pages/Sessions",
-    "/study-plan": "pages/StudyPlanBrowser", "/settings": "pages/Settings", "/about": "pages/About",
+    "/study-plan": "pages/StudyPlanBrowser", "/drill": "pages/Drill", "/settings": "pages/Settings", "/about": "pages/About",
     "/privacy": "pages/PrivacyPolicy", "/terms": "pages/TermsOfService", "/reset-password": "pages/ResetPassword",
   },
   out: {
@@ -119,7 +119,7 @@ const earlyPreload = {
         `(function(){try{var m=${JSON.stringify(preload)};` +
         `var e=Date.parse(localStorage.getItem("session_expires_at")||"");` +
         `var s=!isNaN(e)&&e>Date.now()+3e4?"in":"out";` +
-        `var p=location.pathname.replace(/\\/\\d+$/,"").replace(/\\/$/,"")||"/";` +
+        `var p=location.pathname.replace(/\\/\\d+$/,"").replace(/^\\/drill\\/.*/,"/drill").replace(/\\/$/,"")||"/";` +
         `(m[s][p]||[]).forEach(function(f){var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href="/"+f;document.head.appendChild(l);});` +
         `}catch(_){}})();`;
       earlyPreload.routeChunks = { entry: [...already].filter(Boolean), routes: map };
@@ -144,7 +144,12 @@ const earlyPreload = {
 export default defineConfig({
   plugins: [react(), tailwindcss(), contentSecurityPolicy, fontPreload, ...(process.env.NO_EARLY_PRELOAD ? [] : [earlyPreload])],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: [
+      { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
+      // Vim keys on the editor already in the page: see monacoShim.js.
+      { find: /^monaco-vim$/, replacement: fileURLToPath(new URL("./node_modules/monaco-vim/dist/index.mjs", import.meta.url)) },
+      { find: /^monaco-editor\/esm\/vs\/editor\/(editor\.api|common\/commands\/shiftCommand)$/, replacement: fileURLToPath(new URL("./src/pages/coding/monacoShim.js", import.meta.url)) },
+    ],
   },
   // Keep the REACT_APP_* names so the existing Vercel environment variables
   // (REACT_APP_API_URL, REACT_APP_WS_URL, REACT_APP_SENTRY_DSN) keep working

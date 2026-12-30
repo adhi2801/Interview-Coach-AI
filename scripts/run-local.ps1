@@ -4,8 +4,8 @@
 #
 # backend\.env may point at the live database, so every address is set here
 # and wins over that file. The data lives in two Docker containers of its own
-# (ports 5544 and 6390). Only GROQ_API_KEY is read from backend\.env
-# (free: console.groq.com/keys). Claude is never called from here.
+# (ports 5544 and 6390). Only CLOUDFLARE_ACCOUNT_ID and
+# CLOUDFLARE_API_TOKEN (free, Workers AI) are read from backend\.env. Claude is never called from here.
 param([switch]$ApiOnly)
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -24,7 +24,7 @@ $env:DATABASE_URL = "postgresql://admin:localdevpassword@127.0.0.1:5544/intervie
 $env:REDIS_URL = "redis://127.0.0.1:6390/0"
 $env:JWT_SECRET_KEY = "local-dev-only-secret-never-use-in-production"
 $env:FRONTEND_URL = "http://localhost:3000"
-$env:LLM_PROVIDER = "groq"
+$env:LLM_PROVIDER = "cloudflare"
 $env:AI_DAILY_BUDGET_USD = "1"
 # A space, not empty: PowerShell drops empty variables, and .env would fill it
 # in. main.py reads a blank one as "no error reporting".
@@ -40,7 +40,7 @@ if (-not $ready) { throw "The local database did not start." }
 
 Push-Location (Join-Path $root "backend")
 try {
-    foreach ($step in @("alembic", "upgrade", "head"), @("scripts.seed_topics"), @("scripts.seed_verified_problems", "all")) {
+    foreach ($step in @("alembic", "upgrade", "head"), @("scripts.seed_topics"), @("scripts.seed_verified_problems", "all"), @("scripts.question_stock")) {
         & $python -m @step
         if ($LASTEXITCODE -ne 0) { throw "Setup failed at: $step" }
     }

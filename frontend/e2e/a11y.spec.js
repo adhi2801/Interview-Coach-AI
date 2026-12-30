@@ -67,6 +67,18 @@ test("knowledge graph, idle and with a topic selected", async ({ page, backend: 
   expect(await violations(page)).toEqual([]);
 });
 
+test("a drill, before and after the answer", async ({ page, backend: _, signedIn: __ }) => {
+  await page.goto("/drill/read_replicas");
+  const answer = page.getByRole("textbox", { name: "Your answer" });
+  await answer.fill("The primary decides with a conditional update.");
+  expect(await violations(page)).toEqual([]);
+  await answer.press("Control+Enter");
+  await expect(page.getByRole("heading", { name: "One strong answer" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await violations(page), "at 390 px").toEqual([]);
+});
+
 test("coding room, with results and the review", async ({ page, backend: _, signedIn: __ }) => {
   await page.goto("/coding");
   await expect(page.getByRole("heading", { name: "Two Sum" })).toBeVisible();

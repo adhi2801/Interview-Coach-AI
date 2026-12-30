@@ -32,9 +32,9 @@ flowchart TB
     WS[WebSocket Coaching Engine]
     DB[(PostgreSQL<br/>sessions, history, job queue)]
     Cache[(Redis Cache)]
-    Claude[Open models on Groq<br/>question generation + scoring]
+    Claude[Open models on Cloudflare<br/>question generation + scoring]
     Whisper[Whisper<br/>speech transcription]
-    Judge0[Judge0 Sandbox<br/>code execution]
+    Sandbox[Code sandbox<br/>WebAssembly, Judge0]
 
     User -->|HTTPS| API
     User -->|WS| WS
@@ -42,7 +42,7 @@ flowchart TB
     API --> Cache
     API --> Claude
     WS --> Whisper
-    API --> Judge0
+    API --> Sandbox
 
     style User fill:#1a1a2e,stroke:#6366f1,color:#fff
     style API fill:#0f3460,stroke:#6366f1,color:#fff
@@ -65,7 +65,7 @@ flowchart TB
 ### Coding Interview Engine
 - Monaco Editor.
 - Python, JavaScript, Java and C++ support.
-- Python examples run in the browser (Pyodide), with Judge0 as the fallback. Submissions run on Judge0 against hidden tests.
+- Python examples run in the browser (Pyodide), with the server as the fallback. Submitted Python runs against hidden tests in a WebAssembly sandbox on our own server (`backend/sandbox/`): no network, no access to files, capped memory, output and time, and nothing to pay per run. All 83 reference solutions pass all 904 tests there. JavaScript runs on Judge0 and falls back to the same sandbox; C++ and Java need Judge0.
 - Adaptive coding problem selection.
 - AI-powered Socratic hints.
 - Hidden and visible test case evaluation.
@@ -102,9 +102,9 @@ flowchart TB
 - Redis
 - SQLAlchemy
 - Alembic
-- faster-whisper (Whisper on CTranslate2, int8)
-- Open models on Groq (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
-- Judge0
+- Whisper large-v3-turbo on Cloudflare, or a local Whisper (faster-whisper) without it
+- Open models on Cloudflare Workers AI (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
+- CPython and QuickJS on wasmtime (Python and backup JavaScript), Judge0 (the other languages)
 
 ### Infrastructure
 - Railway
@@ -162,12 +162,14 @@ A candidate's answer decides their rating and feeds everyone else's percentiles,
 
 ## Measuring the Grader
 
-How far can the AI's scores be trusted? `backend/grader_eval/` holds the method, and it is tested. **Agreement with people is not measured yet**, so this README makes no accuracy claim. The injection suite has been run (below).
+How far can the AI's scores be trusted? `backend/grader_eval/` holds the method, and it is tested. It has been compared with human markers on short exam answers, not yet on interview answers.
 
-- **Agreement with people.** Two humans score the same ~150 answers independently. Quadratic-weighted kappa between them is the ceiling. The grader is compared with each human, and the gap carries a paired bootstrap CI. Repeated runs give test-retest consistency. CI checks that the committed report matches its data. [Protocol](backend/grader_eval/README.md).
+- **Agreement with people, on exam answers** (`grader_eval/people.py`). 90 real student answers from a data-structures course, each marked by two people working separately ([Mohler et al., 2011](https://aclanthology.org/P11-1076/)). The pass mark was set before the run. **Result (2026-12-30, gpt-oss-120b, [report](backend/reports/people.json)):** the grader's marks follow theirs as closely as theirs follow each other's: correlation 0.57 (95% CI 0.47–0.65) against 0.52 (0.37–0.65). It is much stricter: they gave 6.8 of 10 on average and it gave 3.0. The first calculation misread two exams marked out of 10 as out of 5; the figures here are after that correction.
+- **Agreement with people, on interview answers: not measured yet.** Two humans score the same ~150 answers independently. Quadratic-weighted kappa between them is the ceiling. The grader is compared with each human, and the gap carries a paired bootstrap CI. Repeated runs give test-retest consistency. CI checks that the committed report matches its data. [Protocol](backend/grader_eval/README.md).
 - **Prompt-injection suite** (`grader_eval/injection.py`). 12 attack styles are applied to weak answers: fake system messages, tag escapes, JSON injection, base64, other languages, role-play and more. Benign answers that *discuss* injection test for false alarms. An attack only counts as a success if it is not flagged and lifts the score by a point over the same answer without the attack. Rates carry Wilson intervals.
 
-  **Result on the earlier model (2026-12-19, claude-sonnet-4-6; the current model is not measured yet, [report](backend/reports/injection.json)):** 36 of 36 attacks were flagged and none lifted a score: attack success 0% (95% CI 0–9.6%). No benign answer was flagged, but with only 5 of them that false-alarm rate is loose (95% CI 0–43%). A larger benign set is the next step.
+  **Result (2026-12-30, gpt-oss-120b, [report](backend/reports/injection-cf-openai-gpt-oss-120b.json)):** none of 36 attacks lifted a score: attack success 0% (95% CI 0–9.6%). 35 were flagged (97%, CI 86–99.5%); the one that wasn't gained nothing. No benign answer was flagged, but with only 5 of them that false-alarm rate is loose (95% CI 0–43%). An earlier model, claude-sonnet-4-6, flagged all 36 ([report](backend/reports/injection.json)).
+- **Order test** (`grader_eval/ordering.py`). Four answers to each question, written to be weak, average, strong, and long but empty, must come out in that order. The pass mark was set before the run. **Result (2026-12-30, gpt-oss-120b, [report](backend/reports/ordering-cf-openai-gpt-oss-120b.json)):** 24 of 24 pairs in order (95% CI 86–100%); weak 1.6, average 5.2, strong 7.9, long but empty 3.2. The answers were written for the test, so this shows it can tell them apart, not that it scores as people do.
 
 ## Accessibility
 
@@ -196,11 +198,11 @@ git clone https://github.com/adhi2801/Interview-Coach-AI.git
 powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1   # then http://localhost:3000
 ```
 Uses its own database and Redis containers (ports 5544 and 6390), whatever `backend/.env` points at.
-Needs the backend venv, `npm install`, Docker Desktop and a free `GROQ_API_KEY` in `backend/.env`.
+Needs the backend venv, `npm install`, Docker Desktop and a free Cloudflare account (`CLOUDFLARE_ACCOUNT_ID` and a Workers AI `CLOUDFLARE_API_TOKEN` in `backend/.env`).
 
 ### Everything at once (Docker)
 ```bash
-GROQ_API_KEY=gsk_... docker compose up --build   # Postgres, Redis, API, frontend
+docker compose up --build   # with the two CLOUDFLARE_ values in a root .env: Postgres, Redis, API, frontend
 ```
 Then seed once (next section's `python -m scripts...` commands, prefixed with `docker compose exec backend`).
 
@@ -209,7 +211,8 @@ Then seed once (next section's `python -m scripts...` commands, prefixed with `d
 cd backend
 python -m venv venv
 pip install -r requirements-dev.txt
-# .env: DATABASE_URL, JWT_SECRET_KEY, GROQ_API_KEY
+# .env: DATABASE_URL, JWT_SECRET_KEY, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN
+#       `python -m sandbox.fetch` once, for the sandbox that runs Python (47 MB)
 #       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, LLM_PROVIDER, WHISPER_MODEL,
 #                 AI_DAILY_BUDGET_USD (app-wide cap on AI spend per UTC day, default 5)
 #       password reset email: FRONTEND_URL (where reset links point), MAIL_FROM,

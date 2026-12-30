@@ -6,8 +6,50 @@ import { AnimatePresence, motion } from "motion/react";
 import { Activity, BookOpenCheck, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import api from "../../lib/api";
 import { formatClock, parseErrorLine } from "./constants";
+import Harder from "./Harder";
+import { Difference, StepButton } from "./parts";
 
-export function OutputTab({ runState, resultsSource, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview }) {
+const took = (ms) => (ms < 1 ? "under 1 ms" : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
+
+// Runs the code on input of their own. Shows what it prints; nothing says
+// whether that is right.
+function OwnInput({ onTry, onStep, busy, start }) {
+  const [input, setInput] = useState(start);
+  const [state, setState] = useState({ status: "idle" });
+  async function go() {
+    setState({ status: "running" });
+    try {
+      setState({ status: "done", ran: await onTry(input) });
+    } catch (err) {
+      setState({ status: "error", message: err.message });
+    }
+  }
+  const { status, ran } = state;
+  return (
+    <details className="border-t border-white/[0.08] pt-4">
+      <summary className="min-h-8 cursor-pointer text-[16px] font-medium text-white">Try your own input</summary>
+      <textarea value={input} onChange={(e) => setInput(e.target.value)} maxLength={10000} rows={4} spellCheck={false} aria-label="Your own input"
+        className="mt-3 w-full resize-y rounded-lg border border-white/30 bg-[#120d31] p-3 font-mono text-[14px] text-white" />
+      <button type="button" onClick={go} disabled={busy || status === "running"}
+        className="mt-2 min-h-10 rounded-full border border-white/30 px-4 text-[15px] font-medium text-white hover:bg-white/10 disabled:opacity-60">
+        {status === "running" ? "Running…" : "Run on this input"}
+      </button>
+      {onStep && <StepButton onClick={() => onStep(input)} disabled={busy || status === "running"} className="ml-3" />}
+      <div aria-live="polite" className="mt-3">
+        {status === "error" && <p className="text-rose-200">It didn't run. {state.message}</p>}
+        {status === "done" && ran && (
+          <>
+            <p className="text-[15px] text-[#cdc9ec]">Printed{ran.ms != null && ` in ${took(ran.ms)}`}</p>
+            <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all font-mono text-[14px] text-white">{ran.actual || "(nothing printed)"}</pre>
+            {ran.stderr && <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[14px] text-rose-200">{ran.stderr}</pre>}
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+export function OutputTab({ ownInput, onTry, onStep, runState, resultsSource, pythonStarting, runError, runResults, runHistory, onRetry, onGoToLine, onOpenReview, harder, onReplay }) {
   const running = runState === "running";
   return (
     <div className="space-y-5">
@@ -20,7 +62,9 @@ export function OutputTab({ runState, resultsSource, runError, runResults, runHi
         {running && (
           <p className="flex items-center gap-2 text-white">
             <Activity size={14} aria-hidden="true" className="animate-spin text-[#c9bcff]" />
-            {resultsSource === "submit" ? "Running every test and reviewing your code…" : "Running your code on the examples…"}
+            {resultsSource === "submit" ? "Running every test and reviewing your code…"
+              : pythonStarting ? "Starting Python in your browser. Only the first run waits for this…"
+                : "Running your code on the examples…"}
           </p>
         )}
         {runState === "error" && (
@@ -50,6 +94,7 @@ export function OutputTab({ runState, resultsSource, runError, runResults, runHi
                     {r.passed ? <CheckCircle2 size={13} aria-hidden="true" className="text-emerald-400" /> : <XCircle size={13} aria-hidden="true" className="text-rose-400" />}
                     <span className="text-white">Example {idx + 1}</span>
                     <span className={r.passed ? "text-emerald-300" : "text-rose-300"}>{r.passed ? "passed" : "failed"}</span>
+                    {r.ms != null && <span className="text-[14px] text-[#cdc9ec]">{took(r.ms)}</span>}
                   </span>
                   {line && (
                     <button type="button" onClick={() => onGoToLine(line)} className="text-[15px] text-[#c9bcff] hover:text-white">
@@ -64,7 +109,9 @@ export function OutputTab({ runState, resultsSource, runError, runResults, runHi
                     <dt className="text-[#cdc9ec]">Your output</dt><dd className="font-mono whitespace-pre-wrap break-all text-rose-200">{r.actual || "(nothing printed)"}</dd>
                   </dl>
                 )}
+                {!r.passed && !r.stderr && <Difference actual={r.actual} expected={r.expected} />}
                 {r.stderr && <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap text-[14px] text-rose-200/90">{r.stderr}</pre>}
+                {onStep && <StepButton onClick={() => onStep(r.input)} aria-label={`Step through example ${idx + 1}`} />}
               </li>
             );
           })}
@@ -76,9 +123,16 @@ export function OutputTab({ runState, resultsSource, runError, runResults, runHi
         </p>
       ))}
 
+      {harder && <Harder key={`harder-${ownInput.key}`} {...harder} busy={running} onStep={onStep} onGoToLine={onGoToLine} />}
+
+      {onTry && <OwnInput key={ownInput.key} start={ownInput.start} onTry={onTry} onStep={onStep} busy={running} />}
+
       {runHistory.length > 0 && (
         <section aria-labelledby="coding-attempts" className="pt-4 border-t border-white/[0.08]">
-          <h2 id="coding-attempts" className="text-[15px] text-[#cdc9ec] mb-2">Attempts on this problem</h2>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4">
+            <h2 id="coding-attempts" className="text-[15px] text-[#cdc9ec]">Attempts on this problem</h2>
+            {onReplay && <button type="button" onClick={onReplay} className="min-h-8 text-[15px] text-[#c9bcff] underline decoration-[#c9bcff]/40 underline-offset-4 hover:text-white">Replay how you wrote it</button>}
+          </div>
           <ol className="space-y-1">
             {[...runHistory].reverse().map((h, i) => (
               <li key={runHistory.length - i} className="flex items-center gap-3 tabular-nums">

@@ -17,7 +17,7 @@ from database import db_session
 from engines.adaptive_difficulty import ROLE_ELO_BANDS
 from timeutil import utcnow
 from models import (
-    Answer, CodingProblem, CodingSubmission, InterviewSession, ReplayManifest, Topic,
+    Answer, AptitudeTest, CodingProblem, CodingSubmission, Drill, InterviewSession, ReplayManifest, Topic,
     User,
 )
 
@@ -37,7 +37,7 @@ def get_user_sessions(user_id: int = Depends(require_user_id)):
         session_ids = [s.id for s in sessions]
         answers_by_session = {}
         if session_ids:
-            all_answers = db.query(Answer).filter(Answer.session_id.in_(session_ids)).all()
+            all_answers = db.query(Answer).filter(Answer.session_id.in_(session_ids), Answer.attempt == 1).all()
             for a in all_answers:
                 answers_by_session.setdefault(a.session_id, []).append(a)
 
@@ -109,7 +109,7 @@ def get_user_activity(user_id: int = Depends(require_user_id)):
         session_ids = [s.id for s in sessions]
         answers_by_session = {}
         if session_ids:
-            all_answers = db.query(Answer).filter(Answer.session_id.in_(session_ids)).all()
+            all_answers = db.query(Answer).filter(Answer.session_id.in_(session_ids), Answer.attempt == 1).all()
             for a in all_answers:
                 answers_by_session.setdefault(a.session_id, []).append(a)
 
@@ -193,7 +193,7 @@ def get_skill_radar(session_id: Optional[int] = None, company: Optional[str] = N
     """
     with db_session() as db:
         query = db.query(Answer).join(InterviewSession, Answer.session_id == InterviewSession.id).filter(
-            InterviewSession.user_id == user_id
+            InterviewSession.user_id == user_id, Answer.attempt == 1
         )
         if session_id is not None:
             query = query.filter(Answer.session_id == session_id)
@@ -337,6 +337,8 @@ def export_my_data(request: Request, user_id: int = Depends(require_user_id)):
         answers = db.query(Answer).filter(Answer.session_id.in_(ids)).order_by(Answer.id).all() if ids else []
         replays = db.query(ReplayManifest).filter(ReplayManifest.session_id.in_(ids)).all() if ids else []
         coding = db.query(CodingSubmission).filter(CodingSubmission.user_id == user_id).order_by(CodingSubmission.id).all()
+        drills = db.query(Drill).filter(Drill.user_id == user_id).order_by(Drill.id).all()
+        aptitude = db.query(AptitudeTest).filter(AptitudeTest.user_id == user_id).order_by(AptitudeTest.id).all()
         logger.info("user_data_exported", user_id=user_id)
         return JSONResponse(
             {
@@ -347,6 +349,8 @@ def export_my_data(request: Request, user_id: int = Depends(require_user_id)):
                 "answers": [_row(a) for a in answers],
                 "replays": [_row(r) for r in replays],
                 "coding_submissions": [_row(c) for c in coding],
+                "drills": [_row(d) for d in drills],
+                "aptitude_tests": [_row(t) for t in aptitude],
             },
             headers={"Content-Disposition": 'attachment; filename="interview-coach-data.json"'},
         )

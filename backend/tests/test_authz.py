@@ -41,7 +41,9 @@ ROUTE_POLICY = {
     ("GET", "/coding/problems"): "public",
     ("GET", "/coding/problems/{slug}"): "self",
     ("GET", "/coding/problems/{slug}/solution"): "self",
+    ("GET", "/coding/problems/{slug}/checks"): "self",
     ("GET", "/coding/next"): "self",
+    ("GET", "/coding/progress"): "self",
     ("GET", "/topics/status"): "self",
     ("POST", "/auth/signup"): "public",
     ("POST", "/auth/login"): "public",
@@ -53,11 +55,19 @@ ROUTE_POLICY = {
     ("POST", "/auth/refresh"): "self",
     ("POST", "/auth/change-password"): "self",
     ("POST", "/auth/logout-all"): "self",
+    ("POST", "/drills"): "self",
+    ("POST", "/aptitude"): "self",
+    ("GET", "/aptitude"): "self",
+    ("GET", "/aptitude/{test_id}"): "owner",  # tests/test_aptitude_api.py
+    ("POST", "/aptitude/{test_id}/answer"): "owner",
+    ("POST", "/aptitude/{test_id}/finish"): "owner",
+    ("POST", "/drills/{drill_id}/answer"): "owner",  # tests/test_drills.py
     ("POST", "/repo/look"): "self",  # a public repository; reads no user data
     ("POST", "/session/preview"): "self",
     ("POST", "/landing/pushback"): "self",
     ("POST", "/session/start"): "self",
     ("POST", "/answer/submit"): "owner",
+    ("POST", "/question/clarify"): "owner",
     ("GET", "/answer/status/{job_id}"): "owner",
     ("POST", "/feedback/rate"): "owner",
     ("GET", "/replay/{session_id}"): "owner",
@@ -68,6 +78,7 @@ ROUTE_POLICY = {
     ("WS", "/ws/coaching/{session_id}"): "owner",
     ("POST", "/coding/hint"): "self",
     ("POST", "/coding/run"): "self",
+    ("POST", "/coding/try"): "self",
     ("POST", "/coding/submit"): "owner",
     ("GET", "/coding/submissions"): "self",
     ("GET", "/user/sessions"): "self",
@@ -122,7 +133,7 @@ def test_every_non_public_route_rejects_anonymous_callers(client, problem):
     """self/owner routes either need a login or, where anonymous use is
     allowed, return nothing personal."""
     anonymous_ok = {("GET", "/coding/problems/{slug}"), ("GET", "/coding/next"), ("GET", "/topics/status")}
-    fill = {"{session_id}": "1", "{job_id}": "1", "{slug}": "two_sum"}
+    fill = {"{session_id}": "1", "{job_id}": "1", "{slug}": "two_sum", "{drill_id}": "1"}
     for (method, path), policy in ROUTE_POLICY.items():
         if policy == "public" or method == "WS" or (method, path) in anonymous_ok:
             continue

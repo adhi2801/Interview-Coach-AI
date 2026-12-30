@@ -41,6 +41,32 @@ class PushbackRequest(BaseModel):
     earlier: list[PushbackTurn] = Field(default=[], max_length=2)
 
 
+class ClarifyRequest(BaseModel):
+    session_id: int
+    question: str = Field(min_length=1, max_length=5000)
+    asked: str = Field(min_length=3, max_length=300)
+
+
+class AptitudeRequest(BaseModel):
+    mode: Literal["test", "practice"]
+    sections: list[Literal["numerical", "logical", "pseudocode"]] = Field(min_length=1, max_length=3)
+    length: Literal[10, 20, 30] = 10
+
+
+class AptitudeAnswerRequest(BaseModel):
+    number: int = Field(ge=1, le=30)
+    choice: int | None = Field(default=None, ge=0, le=3)  # none: skipped
+    sure: bool = False
+
+
+class DrillRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=100)
+
+
+class DrillAnswerRequest(BaseModel):
+    answer: str = Field(min_length=1, max_length=3000)
+
+
 class SubmitAnswerRequest(BaseModel):
     session_id: int
     question: str = Field(min_length=1, max_length=5000)
@@ -82,6 +108,13 @@ class RunCodeRequest(BaseModel):
     problem_id: int
     code: str = Field(min_length=1, max_length=50000)
     language: SupportedLanguage = "python"
+
+
+class TryCodeRequest(BaseModel):
+    """The candidate's own input: there is no right answer to compare with."""
+    code: str = Field(min_length=1, max_length=50000)
+    language: SupportedLanguage = "python"
+    input: str = Field(max_length=10000)
 
 
 class SubmitCodeRequest(BaseModel):

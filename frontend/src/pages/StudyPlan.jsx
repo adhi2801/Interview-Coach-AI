@@ -21,7 +21,9 @@ function relevance(weight, company) {
   return null;
 }
 
-export default function StudyPlan({ topicName, company, onClose }) {
+// `inRoom`: opened during an interview, so a drill gets its own tab and the
+// interview stays where it is.
+export default function StudyPlan({ topicName, company, onClose, inRoom = false }) {
   const navigate = useTransitionNavigate();
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState("");
@@ -138,9 +140,11 @@ export default function StudyPlan({ topicName, company, onClose }) {
             className="flex items-center gap-1.5 text-[16px] text-[#5a3fd6] hover:text-[#1b1938]">
             See it on the knowledge graph <ArrowUpRight size={14} aria-hidden="true" />
           </button>
-          <button type="button" onClick={onClose} className="rounded-full border border-[#1b1938]/35 px-4 py-2 text-[16px] font-medium text-[#1b1938] hover:bg-[#1b1938]/[0.07]">
-            Done
-          </button>
+          <a href={`/drill/${encodeURIComponent(topicName)}${inRoom ? "?from=interview" : ""}`}
+            {...(inRoom ? { target: "_blank", rel: "noopener" } : { onClick: (e) => { e.preventDefault(); onClose(); navigate(`/drill/${encodeURIComponent(topicName)}`); } })}
+            className="shrink-0 rounded-full bg-[#1b1938] px-5 py-2.5 text-[16px] font-medium text-white hover:bg-[#3a3570]">
+            5-minute drill{inRoom && <span className="sr-only"> (opens in a new tab)</span>}
+          </a>
         </footer>
       </motion.section>
     </div>

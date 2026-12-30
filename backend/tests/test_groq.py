@@ -2,6 +2,9 @@
 # Groq behind the app's own client: the request it is sent, one model stepping
 # in for another at a limit, and errors the rest of the app already handles.
 
+import os
+import subprocess
+import sys
 import json
 
 import anthropic
@@ -122,6 +125,10 @@ def test_the_providers_error_text_is_not_repeated():
 
 def test_claude_is_only_used_when_named(monkeypatch):
     assert isinstance(llm.make_client().raw, groq.GroqClient)
+    # What an environment that says nothing gets, read in a process of its own.
+    unset = {**os.environ, "LLM_PROVIDER": ""}
+    said_nothing = subprocess.run([sys.executable, "-c", "from llm import core; print(core.PROVIDER)"], env=unset, capture_output=True, text=True, timeout=60)
+    assert said_nothing.stdout.strip().endswith("cloudflare"), said_nothing.stderr
     monkeypatch.setattr(core, "PROVIDER", "anthropic")
     assert isinstance(llm.make_client().raw, anthropic.Anthropic)
     assert llm.model_for("scoring") == llm.CLAUDE_MODEL

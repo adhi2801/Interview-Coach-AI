@@ -40,6 +40,10 @@ PRICES: dict[str, tuple[float, float]] = {
     "openai/gpt-oss-120b": (0.33, 0.71),
     "openai/gpt-oss-20b": (0.33, 0.71),  # not looked up: its bigger sibling's price
     "qwen/qwen3.8-27b": (0.80, 4.0),
+    # Cloudflare's list prices, read 2026-12-30. Its free plan charges nothing either.
+    "@cf/openai/gpt-oss-120b": (0.35, 0.75),
+    "@cf/openai/gpt-oss-20b": (0.20, 0.30),
+    "@cf/google/gemma-4-26b-a4b-it": (0.10, 0.30),
 }
 # A model missing from the table is priced as the most expensive one listed,
 # so a new model can never make the cap too generous.

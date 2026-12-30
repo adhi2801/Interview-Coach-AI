@@ -33,6 +33,7 @@ export function scrollToTarget(target) {
   // Fonts or a late section can move the target during the trip: look again on
   // arrival, and correct once if it is no longer where we aimed.
   const settle = () => {
+    if (!el.isConnected) return; // replaced on the way
     if (Math.abs(el.getBoundingClientRect().top - margin) > 4) lenis.scrollTo(el, { duration: 0.4 });
   };
   lenis.scrollTo(el, { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4), onComplete: settle });
@@ -40,10 +41,9 @@ export function scrollToTarget(target) {
 
 // Smoothly scroll by an amount. Goes through Lenis when it is running: a native
 // scroll would fight a wheel movement that hasn't settled yet, and lose.
-// `onArrive` runs only if the visitor didn't scroll away meanwhile.
-export function scrollByAmount(by, onArrive) {
+export function scrollByAmount(by) {
   const top = window.scrollY + by;
-  if (activeLenis) activeLenis.scrollTo(top, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 4), onComplete: onArrive });
+  if (activeLenis) activeLenis.scrollTo(top, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 4) });
   else window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
 }
 

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, SESSION } from "./fixtures";
 
 test.describe("login", () => {
@@ -53,6 +54,112 @@ test.describe("interview room", () => {
     await expect(answerBox).toHaveValue("");
     await expect(page.getByText("Filler words0")).toBeVisible();
     await expect.poll(() => backend.socket.received.some((m) => m.type === "reset")).toBe(true);
+
+    // The second try is compared with the first and doesn't move the rating.
+    await answerBox.fill("A token bucket per user in Redis, and callers get a 429 when it is down.");
+    await answerBox.press("Control+Enter");
+    await expect(page.getByText("Since your first try")).toBeVisible();
+    await expect(page.getByText("(+0.4)")).toBeVisible();
+    await expect(page.getByText("Only your first answer to a question moves your rating.")).toBeVisible();
+    await expect(page.getByText("was 7.0")).toHaveCount(3);
+    await expect(page.getByText("New this time")).toHaveCount(2);
+  });
+
+  test("a refresh carries on: the draft and clock, the answer being scored, the results", async ({ page, backend, signedIn: _ }) => {
+    let scoring = true;
+    const keys = [];
+    await page.route("**/answer/submit", (route) => { keys.push(route.request().headers()["idempotency-key"]); return route.fallback(); });
+    await page.route("**/answer/status/7", (route) => scoring ? route.fulfill({ status: 200, json: { status: "processing", stage: null } }) : route.fallback());
+    await page.goto("/setup");
+    await page.getByRole("button", { name: "Start interview" }).click();
+    await page.getByRole("button", { name: /Skip/ }).click();
+    const box = page.getByRole("textbox", { name: "Your answer" });
+    await box.fill("A token bucket per key");
+    await page.getByRole("button", { name: "Ask the interviewer" }).click();
+    const strip = page.getByRole("region", { name: "Questions to the interviewer" });
+    await strip.getByRole("textbox").fill("How much traffic is there?");
+    await strip.getByRole("textbox").press("Enter");
+    await expect(strip.getByRole("definition")).toHaveCount(1);
+    const seconds = async () => {
+      const [, m, s] = (await page.locator("header").first().innerText()).match(/(\d+):(\d\d)/);
+      return Number(m) * 60 + Number(s);
+    };
+    const full = await seconds();
+    await expect.poll(seconds).toBeLessThan(full - 1);
+    const before = await seconds();
+    await page.reload();
+    await expect(box).toHaveValue("A token bucket per key");
+    await expect(strip.getByRole("definition")).toHaveCount(1);
+    expect(await seconds()).toBeLessThanOrEqual(before);
+
+    // Refreshed while it is scored: the same submission, not a second one.
+    await box.press("Control+Enter");
+    await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("ic_room")).room.pending?.jobId)).toBe(7);
+    await page.reload();
+    await expect(page.getByText("Reading your answer…")).toBeVisible();
+    scoring = false;
+    const next = page.getByRole("button", { name: /Next question/ });
+    await expect(next).toBeVisible();
+    expect(backend.calls.filter((c) => c.path === "/answer/submit")).toHaveLength(1);
+
+    await page.reload();
+    await expect(next).toBeVisible();
+    await next.click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Now make it multi-region.");
+    await expect(box).toHaveValue("");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Now make it multi-region.");
+
+    // Refreshed before the server's reply arrived: sent again under the same key.
+    await page.route("**/answer/submit", (route) => { keys.push(route.request().headers()["idempotency-key"]); }, { times: 1 });
+    await box.fill("Replicate the counters.");
+    await box.press("Control+Enter");
+    await expect.poll(() => keys.length).toBe(2);
+    await page.reload();
+    await expect(next).toBeVisible();
+    expect(keys).toHaveLength(3);
+    expect(keys[2]).toBe(keys[1]);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  test("asking the interviewer first: the replies stay on the sheet, up to a limit", async ({ page, backend, signedIn: _ }) => {
+    await page.goto("/setup");
+    await page.getByRole("button", { name: "Start interview" }).click();
+    await page.getByRole("button", { name: /Skip/ }).click();
+    const strip = page.getByRole("region", { name: "Questions to the interviewer" });
+    await expect(strip).toHaveCount(0);
+    await page.getByRole("button", { name: "Ask the interviewer" }).click();
+    const box = strip.getByRole("textbox");
+    await expect(box).toBeFocused();
+    await box.fill("How much traffic does each customer send?");
+    await box.press("Enter");
+    await expect(strip.getByRole("definition")).toHaveText("About 100 requests a second per customer.");
+    expect(backend.calls.filter((c) => c.path === "/answer/submit")).toHaveLength(0); // Enter asked, it didn't submit
+    const [sent] = backend.calls.filter((c) => c.path === "/question/clarify");
+    expect(sent.body).toMatchObject({ session_id: 42, question: SESSION.question, asked: "How much traffic does each customer send?" });
+
+    await page.waitForTimeout(400);
+    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
+    for (const [w, h] of [[1536, 730], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+      if (process.env.SHOTS) { await strip.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/ask-${w}.png` }); }
+    }
+    for (const n of [2, 3, 4]) {
+      await box.fill(`Something else, number ${n}?`);
+      await box.press("Enter");
+      await expect(strip.getByRole("definition")).toHaveCount(n);
+    }
+    await expect(strip).toContainText("That's all they'll answer.");
+    await expect(box).toHaveCount(0);
+
+    // A new question starts with nothing asked.
+    const answerBox = page.getByRole("textbox", { name: "Your answer" });
+    await answerBox.fill("A token bucket per key in Redis.");
+    await answerBox.press("Control+Enter");
+    await page.getByRole("button", { name: /Next question/ }).click();
+    await expect(page.getByRole("button", { name: "Ask the interviewer" })).toBeVisible();
+    await expect(strip).toHaveCount(0);
   });
 
   test("the debrief ends on the strongest dimension; feedback and Ctrl+Enter next work", async ({ page, backend, signedIn: _ }) => {

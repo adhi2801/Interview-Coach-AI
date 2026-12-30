@@ -9,3 +9,5 @@ debug_last_chunk.webm
 tests/
 .pytest_cache/
 .ruff_cache/
+sandbox/files/
+rag/files/

@@ -15,7 +15,7 @@ export const KNOWLEDGE = JSON.parse(readFileSync(new URL("./topics.json", import
 const API = "**/api/**";
 const WS = "ws://localhost:8000";
 
-import { CODING_RUN, CODING_SUBMIT, FORGOT_PASSWORD, OWN_CODE, OWN_CODE_SESSION, REPO, SESSION, USER, authResponse } from "./responses.js";
+import { CODING_RUN, CODING_SUBMIT, DRILL, DRILL_RESULT, FORGOT_PASSWORD, OWN_CODE, OWN_CODE_SESSION, REPO, SESSION, USER, authResponse } from "./responses.js";
 
 export { SESSION, USER };
 
@@ -43,15 +43,18 @@ const STARTER = (name) => ({
 });
 export const REFERENCE_SOLUTION = "a, b = map(int, input().split())\nprint(a + b)";
 
+// The real extra inputs of one problem: the largest sum of a run of numbers.
+const CODE_CHECKS = JSON.parse(readFileSync(new URL("../../backend/data/code_checks.json", import.meta.url), "utf8"))["best-revenue-streak"];
+
 export const PROBLEMS = {
   two_sum: {
     id: 1, slug: "two_sum", title: "Two Sum", difficulty: 4, description: "Add two numbers.",
-    starter_code: STARTER("two_sum"), sample_test_cases: [{ input: "1 2", expected_output: "3" }], topics: [],
+    starter_code: STARTER("two_sum"), sample_test_cases: [{ input: "1 2", expected_output: "3" }], topics: ["arrays", "hash_maps"],
     has_reference_solution: true,
   },
   reverse_words: {
     id: 2, slug: "reverse_words", title: "Reverse Words", difficulty: 4, description: "Reverse them.",
-    starter_code: STARTER("reverse_words"), sample_test_cases: [{ input: "a b", expected_output: "b a" }], topics: [],
+    starter_code: STARTER("reverse_words"), sample_test_cases: [{ input: "a b", expected_output: "b a" }], topics: ["strings"],
     has_reference_solution: false,
   },
 };
@@ -129,12 +132,18 @@ export const test = base.extend({
         for (const name of Object.keys(KNOWLEDGE.descriptions)) steps.push({ name, description: KNOWLEDGE.descriptions[name] });
         return json(200, { topic, company: null, steps });
       }
+      if (path === "/drills") {
+        const id = calls.filter((c) => c.path === "/drills").length;
+        return json(200, { id, topic: req.postDataJSON().topic, ...DRILL, before: id > 1 ? [{ met: 1, of: 3, at: new Date().toISOString().slice(0, -1) }] : [] });
+      }
+      if (/^\/drills\/\d+\/answer$/.test(path)) return json(200, DRILL_RESULT);
       if (path === "/coding/next") {
         const slug = nextPicks++ % 2 === 0 ? "two_sum" : "reverse_words";
         return json(200, { id: PROBLEMS[slug].id, slug, title: PROBLEMS[slug].title, difficulty: 4 });
       }
+      if (path === "/coding/progress") return json(200, { problems: [...submitted].map((id) => ({ id, passed: 2, total: 3, solved: false })) });
       if (path === "/coding/problems") {
-        return json(200, { problems: Object.values(PROBLEMS).map(({ id, slug, title, difficulty }) => ({ id, slug, title, difficulty })) });
+        return json(200, { problems: Object.values(PROBLEMS).map(({ id, slug, title, difficulty, topics }) => ({ id, slug, title, difficulty, topics })) });
       }
       if (/^\/coding\/problems\/[^/]+\/solution$/.test(path)) {
         const problem = PROBLEMS[path.split("/")[3]];
@@ -142,6 +151,7 @@ export const test = base.extend({
           ? json(200, { language: "python", code: REFERENCE_SOLUTION })
           : json(403, { error: "Submit your own solution first, then the reference solution opens up." });
       }
+      if (/^\/coding\/problems\/[^/]+\/checks$/.test(path)) return json(200, CODE_CHECKS);
       if (path.startsWith("/coding/problems/")) {
         const problem = PROBLEMS[path.split("/").pop()];
         return json(200, { ...problem, reference_solution_unlocked: problem.has_reference_solution && submitted.has(problem.id) });
@@ -149,15 +159,24 @@ export const test = base.extend({
       if (path === "/coding/run") {
         return json(200, CODING_RUN);
       }
+      if (path === "/coding/try") return json(200, { input: req.postDataJSON().input, actual: "42", stderr: "" });
       if (path === "/coding/submit") {
         submitted.add(req.postDataJSON().problem_id);
         return json(200, CODING_SUBMIT);
       }
       if (path === "/ws/coaching/42/ticket") return json(200, { ticket: "short-lived-ticket" });
+      if (path === "/question/clarify") {
+        const asked = calls.filter((c) => c.path === "/question/clarify").length;
+        return json(200, { reply: `About ${asked}00 requests a second per customer.`, left: 4 - asked });
+      }
       if (path === "/answer/submit") return json(200, { job_id: 7, status: "processing" });
       if (path === "/answer/status/7") {
+        // Another try at the same question, as the server counts them.
+        const sent = calls.filter((c) => c.path === "/answer/submit").map((c) => c.body.question);
+        const attempt = sent.filter((q) => q === sent.at(-1)).length;
+        const scores = attempt === 1 ? SCORES : { ...SCORES, score_technical: 9, checks: SCORES.checks.map((c) => ({ ...c, met: "yes", quote: "token bucket" })) };
         return json(200, {
-          status: "done", scores: SCORES, overall_score: 7.4, gaps: [], gap_analysis_unavailable: false,
+          status: "done", scores, attempt, overall_score: 7.4, gaps: [], gap_analysis_unavailable: false,
           peer_comparison: { percentile: null, tier: "insufficient_data", total_attempts: 0 },
           new_elo: 1212, next_question: "Now make it multi-region.", next_scenario: "", next_constraints: [],
           next_ask: "", next_category: "system_design", answer_id: 99, next_follows_up: true,
@@ -207,6 +226,12 @@ export const test = base.extend({
     await page.routeWebSocket(`${WS}/ws/coaching/**`, (ws) => {
       socket.urls.push(ws.url());
       ws.onMessage((raw) => {
+        if (typeof raw !== "string") { // a recording: socket.voice says what comes back, and when
+          socket.recordings = (socket.recordings || 0) + 1;
+          const { reply, after = 0 } = socket.voice;
+          setTimeout(() => ws.send(JSON.stringify(reply)), after);
+          return;
+        }
         const msg = JSON.parse(String(raw));
         socket.received.push(msg);
         if (msg.type === "ping") ws.send(JSON.stringify({ type: "pong" }));
