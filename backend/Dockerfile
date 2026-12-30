@@ -22,6 +22,10 @@ RUN useradd --create-home --uid 10001 app
 COPY --chown=app:app . .
 USER app
 
+# The sandbox that runs candidates' Python (sandbox/). Prepared here so a
+# start is quick; run again at the start in case this machine differs.
+RUN python -m sandbox.fetch
+
 # Migrations run before the server starts, so the schema always matches the
 # code being deployed (they are additive and idempotent; a failure stops the
 # boot instead of serving against the wrong schema).
@@ -31,4 +35,4 @@ USER app
 # the per-IP rate limiter would lump ALL users into one shared bucket.
 # --ws-max-size: one coaching recording is at most 5 MiB (the default is 16).
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed_verified_problems all && python -m scripts.question_stock && uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*' --ws-max-size 6291456"]
+CMD ["sh", "-c", "alembic upgrade head && (python -m sandbox.fetch || echo "no sandbox: code runs on the judge only") && python -m scripts.seed_verified_problems all && python -m scripts.question_stock && uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*' --ws-max-size 6291456"]

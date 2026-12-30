@@ -18,6 +18,8 @@ os.environ["ANTHROPIC_BASE_URL"] = "http://127.0.0.1:9"
 os.environ["REDIS_URL"] = ""
 os.environ["SENTRY_DSN"] = ""
 os.environ["JUDGE0_API_KEY"] = ""
+# Off unless a test turns it on (test_sandbox.py), as on a machine without it.
+os.environ["SANDBOX_DIR"] = "no-sandbox-here"
 
 import pytest  # noqa: E402  (the environment above comes first)
 

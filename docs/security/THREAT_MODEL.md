@@ -31,7 +31,7 @@ All routes are in `backend/api/routes/`. "Owner" = the route must only touch row
 | Interview | `GET /answer/status/{job_id}`, `POST /feedback/rate` | owner | |
 | Replay | `GET /replay/{id}`, `POST /replay/{id}/end`, `GET /replays` | owner | |
 | Coaching | `POST /ws/coaching/{id}/ticket` (owner); `WS /ws/coaching/{id}?ticket=` | 60 s ticket bound to user + session | Audio goes to Whisper (CPU) |
-| Coding | `POST /coding/run`, `/coding/submit`, `/coding/hint` | user | Judge0 + paid AI calls |
+| Coding | `POST /coding/run`, `/coding/submit`, `/coding/hint` | user | Our own sandbox, Judge0, paid AI calls |
 | Coding | `GET /coding/problems`, `/coding/problems/{slug}`, `/coding/next` | optional | Hidden cases never returned |
 | Coding | `GET /coding/problems/{slug}/solution`, `/coding/submissions` | owner | |
 | User | `GET /user/sessions`, `/user/activity`, `/user/skill-radar`, `/user/gap-queue`, `/user/skill-matrix`, `/user/profile-summary`, `/user/me/export`; `PATCH /user/profile`, `/user/preferences`; `DELETE /user/me` | owner | Export returns everything about the user |
@@ -42,8 +42,9 @@ All routes are in `backend/api/routes/`. "Owner" = the route must only touch row
 1. Browser to Vercel proxy (`/api/*`, same origin as the app). The cookie lives on the app's origin; the proxy forwards Origin and the cookie.
 2. Vercel proxy to Railway backend. The proxy adds `x-client-ip` + `x-proxy-secret`; the backend trusts the IP only with the secret. Direct callers (scripts, old builds) reach Railway with a bearer token.
 3. Railway edge to uvicorn. TLS ends at Railway; `X-Forwarded-Proto` and `X-Real-IP` come from Railway's proxy (assumed not caller-controllable there).
-4. Backend to Anthropic, Judge0, SMTP, Redis, Postgres. Answers, code and problem text are sent to Anthropic and Judge0; they are untrusted input to those prompts (see the injection suite).
-5. Guest accounts: anyone can mint one, so "authenticated" does not mean "known person". Every per-account limit must also hold per IP.
+4. Backend to candidates' code. Python (and JavaScript when Judge0 is down) runs on our own server as WebAssembly in wasmtime, in a process of its own with an empty environment, read-only access to the standard library and its own file, and caps on memory, output and time. `tests/test_sandbox.py` attacks it. What is left: a bug in wasmtime itself would put a program in the API's container; its version is pinned and scanned in CI.
+5. Backend to Anthropic, Judge0, SMTP, Redis, Postgres. Answers, code and problem text are sent to Anthropic and Judge0; they are untrusted input to those prompts (see the injection suite).
+6. Guest accounts: anyone can mint one, so "authenticated" does not mean "known person". Every per-account limit must also hold per IP.
 
 ## Top risks, ranked
 

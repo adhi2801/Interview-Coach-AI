@@ -34,7 +34,7 @@ flowchart TB
     Cache[(Redis Cache)]
     Claude[Open models on Cloudflare<br/>question generation + scoring]
     Whisper[Whisper<br/>speech transcription]
-    Judge0[Judge0 Sandbox<br/>code execution]
+    Sandbox[Code sandbox<br/>WebAssembly, Judge0]
 
     User -->|HTTPS| API
     User -->|WS| WS
@@ -42,7 +42,7 @@ flowchart TB
     API --> Cache
     API --> Claude
     WS --> Whisper
-    API --> Judge0
+    API --> Sandbox
 
     style User fill:#1a1a2e,stroke:#6366f1,color:#fff
     style API fill:#0f3460,stroke:#6366f1,color:#fff
@@ -65,7 +65,7 @@ flowchart TB
 ### Coding Interview Engine
 - Monaco Editor.
 - Python, JavaScript, Java and C++ support.
-- Python examples run in the browser (Pyodide), with Judge0 as the fallback. Submissions run on Judge0 against hidden tests.
+- Python examples run in the browser (Pyodide), with the server as the fallback. Submitted Python runs against hidden tests in a WebAssembly sandbox on our own server (`backend/sandbox/`): no network, no access to files, capped memory, output and time, and nothing to pay per run. All 83 reference solutions pass all 904 tests there. JavaScript runs on Judge0 and falls back to the same sandbox; C++ and Java need Judge0.
 - Adaptive coding problem selection.
 - AI-powered Socratic hints.
 - Hidden and visible test case evaluation.
@@ -104,7 +104,7 @@ flowchart TB
 - Alembic
 - faster-whisper (Whisper on CTranslate2, int8)
 - Open models on Cloudflare Workers AI (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
-- Judge0
+- CPython and QuickJS on wasmtime (Python and backup JavaScript), Judge0 (the other languages)
 
 ### Infrastructure
 - Railway
@@ -212,6 +212,7 @@ cd backend
 python -m venv venv
 pip install -r requirements-dev.txt
 # .env: DATABASE_URL, JWT_SECRET_KEY, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN
+#       `python -m sandbox.fetch` once, for the sandbox that runs Python (47 MB)
 #       optional: REDIS_URL, JUDGE0_API_KEY, SENTRY_DSN, LLM_PROVIDER, WHISPER_MODEL,
 #                 AI_DAILY_BUDGET_USD (app-wide cap on AI spend per UTC day, default 5)
 #       password reset email: FRONTEND_URL (where reset links point), MAIL_FROM,

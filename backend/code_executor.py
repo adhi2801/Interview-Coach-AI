@@ -1,19 +1,22 @@
 # backend/code_executor.py
 #
-# Executes candidate-submitted code using Judge0 (via RapidAPI), a sandboxed
-# code execution engine. Piston's public API (emkc.org) stopped granting
-# access to portfolio/non-commercial projects as of Feb 2026 — this replaces
-# it with Judge0 CE, keeping the exact same public interface (run_code,
-# run_test_cases) so no other file needs to change.
+# Runs candidates' code: Python in our own sandbox (sandbox/), the other
+# languages on Judge0 (via RapidAPI), with the sandbox behind it for JavaScript.
 
-import os
-import time
-import httpx
 import base64
+import os
+import re
+import time
 from dataclasses import dataclass
+
+import httpx
+import structlog
 from dotenv import load_dotenv
 
 import circuit_breaker
+import sandbox
+
+logger = structlog.get_logger()
 
 load_dotenv()
 
@@ -88,6 +91,10 @@ def _poll_delays():
         delay = min(delay * 1.5, 2.0)
 
 
+# What our own sandbox can't do and the judge can: the judge's word counts.
+_NEEDS_JUDGE = re.compile(r"can't start new thread|ModuleNotFoundError|ImportError|\bOSError\b|Cannot find module|is not supported on wasi")
+
+
 class CodeRunnerUnavailable(Exception):
     """The sandbox could not run the code. Says nothing about the code, so it
     must never be graded as a wrong answer."""
@@ -154,7 +161,53 @@ class CodeExecutor:
             stderr = status.get("description") or "Execution failed"
         return stderr, timed_out
 
+    def _in_sandbox(self, code: str, language: str, inputs: list[str]) -> list[sandbox.Ran] | None:
+        """On our own server (sandbox/), or None if it can't run this."""
+        if not sandbox.ready(language):
+            return None
+        try:
+            return sandbox.run(code, language, inputs)
+        except sandbox.SandboxUnavailable as e:
+            logger.warning("sandbox_unavailable", language=language, reason=str(e))
+            return None
+
+    def _run(self, code: str, language: str, inputs: list[str], on_judge, from_sandbox):
+        """Python runs on our own server first: free, no daily limit, and the
+        code goes to nobody else. The judge is asked when the program needs what
+        a sandbox lacks. JavaScript goes to the judge first, which has the real
+        Node, and comes here when the judge is down. Java and C++ only run there."""
+        if language not in LANGUAGE_IDS:
+            raise ValueError(f"Unsupported language: {language}. Supported: {list(LANGUAGE_IDS.keys())}")
+        ran = self._in_sandbox(code, language, inputs) if language == "python" else None
+        if ran and not any(_NEEDS_JUDGE.search(r.stderr) for r in ran):
+            return from_sandbox(ran)
+        try:
+            return on_judge()
+        except (CodeRunnerUnavailable, circuit_breaker.CircuitOpen):
+            ran = ran or self._in_sandbox(code, language, inputs)
+            if not ran:
+                raise
+            return from_sandbox(ran)
+
     def run_code(self, code: str, language: str, stdin: str = "") -> ExecutionResult:
+        """Runs code once on one input. Nothing is graded or kept."""
+        return self._run(code, language, [stdin], lambda: self._judge_code(code, language, stdin),
+                         lambda ran: ExecutionResult(stdout=ran[0].stdout, stderr=ran[0].stderr, exit_code=0 if ran[0].ok else -1, timed_out=ran[0].timed_out))
+
+    def run_test_cases(self, code: str, language: str, test_cases: list) -> list[TestCaseResult]:
+        """test_cases: list of {"input": str, "expected_output": str}. Raises
+        CodeRunnerUnavailable or CircuitOpen if nothing could run the code: a
+        case that never ran is not a failed case."""
+        def compare(ran):
+            results = []
+            for case, r in zip(test_cases, ran, strict=True):
+                actual, expected = r.stdout.strip(), (case.get("expected_output") or "").strip()
+                results.append(TestCaseResult(passed=r.ok and outputs_match(actual, expected), input=case["input"],
+                                              expected=expected, actual=actual, stderr=r.stderr, timed_out=r.timed_out))
+            return results
+        return self._run(code, language, [c["input"] for c in test_cases], lambda: self._judge_test_cases(code, language, test_cases), compare)
+
+    def _judge_code(self, code: str, language: str, stdin: str = "") -> ExecutionResult:
         """
         Runs code once against a single stdin input. Used for the 'Run' button —
         candidate self-checking against a sample case, no grading, nothing persisted.
@@ -193,7 +246,7 @@ class CodeExecutor:
                     raise CodeRunnerUnavailable(f"{type(e).__name__}: {e}") from e
                 time.sleep(1.0)
 
-    def run_test_cases(self, code: str, language: str, test_cases: list) -> list[TestCaseResult]:
+    def _judge_test_cases(self, code: str, language: str, test_cases: list) -> list[TestCaseResult]:
         """
         test_cases: list of {"input": str, "expected_output": str}
 
@@ -273,7 +326,7 @@ class CodeExecutor:
             for case in test_cases:
                 if time.monotonic() > deadline:
                     raise CodeRunnerUnavailable("the one-by-one fallback ran out of time") from None
-                exec_result = self.run_code(code, language, stdin=case["input"])
+                exec_result = self._judge_code(code, language, stdin=case["input"])
                 actual = exec_result.stdout.strip()
                 expected = (case.get("expected_output") or "").strip()
                 results.append(TestCaseResult(

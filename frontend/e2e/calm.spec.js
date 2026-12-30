@@ -130,7 +130,7 @@ test("the architecture diagram is still until the visitor sends something throug
   await expect(page.locator("svg[data-diagram=wide]")).toBeInViewport({ ratio: 0.99 });
   await expect(page.getByRole("button", { name: "Run code" })).toBeInViewport();
   await expect(dot).toHaveAttribute("opacity", "1");
-  await expect(page.getByRole("status").filter({ hasText: "Judge0 runs the code" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "A sandbox runs the code" })).toBeVisible();
   if (process.env.SHOTS) { await page.waitForTimeout(1300); await page.screenshot({ path: `${process.env.SHOTS}/about.png` }); }
   await expect(dot).toHaveAttribute("opacity", "0", { timeout: 8000 }); // it stops by itself
 });

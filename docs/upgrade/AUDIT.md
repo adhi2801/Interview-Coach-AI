@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 62 of 295 are done and 71 are in progress: 21% done, or 33% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 63 of 295 are done and 72 are in progress: 21% done, or 34% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 7. Preflight | 0 | 2 | 1 |
 | 8. Interview room | 4 | 2 | 11 |
 | 9. Debrief | 7 | 1 | 3 |
-| 10. Coding room | 1 | 2 | 9 |
+| 10. Coding room | 2 | 2 | 8 |
 | 11. Knowledge graph | 1 | 1 | 3 |
 | 12. Sessions and replay | 2 | 0 | 2 |
 | 13. Study plan | 1 | 0 | 4 |
@@ -36,12 +36,12 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 23. Security | 9 | 0 | 3 |
 | 24. Testing | 0 | 1 | 4 |
 | 25. Signature features | 0 | 2 | 16 |
-| 26. New technical features | 2 | 1 | 11 |
+| 26. New technical features | 2 | 2 | 10 |
 | 27. Coding room, new features | 3 | 1 | 10 |
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
 | 29. Aptitude test | 0 | 6 | 1 |
 | 30. Gaps the list still had | 0 | 1 | 6 |
-| **All** | 62 | 71 | 162 |
+| **All** | 63 | 72 | 160 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -169,7 +169,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 103. [ ] **U** AI · Socratic hints point to lines in your code
 104. [ ] **N** FE · Talk-aloud mode: spoken explanation is graded too
 105. [~] **N** FE · Problem browser: topic, company, difficulty, solved status (no company filter: the tags have no source)
-106. [ ] **U** BE · Judge0: queue, timeouts and a fallback runner; outages shown honestly (30 Dec: our RapidAPI key answers "not subscribed", so Submit can't run until the free plan is switched on)
+106. [x] **U** BE · Judge0: queue, timeouts and a fallback runner; outages shown honestly (Python runs in our own sandbox first, JavaScript falls back to it; C++ and Java have no fallback and say so. 31 Dec: our Judge0 key still answers "not subscribed")
 107. [ ] **U** BE · Every problem has verified hidden tests; difficulty calibrated from solve rates
 108. [ ] **U** FE · Phone coding room designed (read and plan; editing on desktop)
 109. [ ] **U** PERF · Editor loads behind a skeleton, never blocks the page
@@ -352,7 +352,7 @@ Build first: 1, 10, the voice interviewer (72) and grader vs human scores (147).
 5. [ ] **N** AI · New grader runs silently beside the old one on real answers before it replaces it
 6. [ ] **N** AI · Answers the grader is least sure about go first to human review
 7. [ ] **N** AI · Speech-to-text in the browser (WebGPU) option: audio never leaves the device
-8. [ ] **N** BE · Own code-running sandbox, replacing the rented Judge0; isolation tested by attack
+8. [~] **N** BE · Own code-running sandbox, replacing the rented Judge0; isolation tested by attack (done for Python, 904 of 904 tests; JavaScript as a fallback; C++ and Java still rented)
 9. [ ] **N** BE · Sessions stored as an event log: any interview replays exactly
 10. [x] **N** BE · Retry-safe requests (idempotency keys): a double click or retry never scores or charges twice
 11. [x] **N** BE · Circuit breakers, with a failure test that switches off AI, Redis and the code runner in turn
