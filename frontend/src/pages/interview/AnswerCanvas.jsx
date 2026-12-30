@@ -65,7 +65,14 @@ export default function AnswerCanvas({
         />
 
         <p role="status" className="shrink-0 px-5 text-[15px] font-medium text-[color:var(--ink)] md:px-9 [&:not(:empty)]:pb-3">
-          {loading && (scored ? "Your answer is scored. Choosing the next question…" : "Reading your answer…")}
+          {loading && !scored && "Reading your answer…"}
+          {loading && scored && (
+            <>
+              {typeof scored.overall === "number" ? <span className="font-headline text-[20px] font-bold">You scored {scored.overall.toFixed(1)} out of 10. </span> : "Your answer is scored. "}
+              {scored.summary && <span className="block max-w-[70ch] py-1 text-[16px] font-normal leading-relaxed">{scored.summary}</span>}
+              <span className="text-[#55537a]">Writing the full review and choosing the next question…</span>
+            </>
+          )}
         </p>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#1b1938]/12 px-4 py-3.5 md:px-8">

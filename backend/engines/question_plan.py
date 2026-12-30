@@ -100,3 +100,23 @@ def choose(role: str, difficulty: int, asked: list[dict], *, skill: str | None =
     skill = skill or least_met(skills_for(role), "category")
     kinds = PEOPLE_TROUBLES if skill in PEOPLE_SKILLS else TROUBLES
     return Plan(skill, least_met(kinds, "trouble"), difficulty)
+
+
+# Left alone, a model sets nearly everything in online shops, ride-hailing and
+# payments. The place is chosen here, so a week of practice isn't one shop.
+SETTINGS = (
+    "a hospital ward", "a public library network", "a port that unloads container ships", "a city's bus network", "a dairy cooperative",
+    "a university exam office", "a film subtitling studio", "a power grid operator", "a hotel chain", "a court's case filing system",
+    "a weather service", "a blood bank", "a football league's ticketing", "a farm irrigation service", "a language-learning app",
+    "an airline's crew rostering", "a museum archive", "a parcel locker network", "a news site on election night", "a lift maintenance firm",
+    "a music streaming service", "a tax office", "a warehouse robot fleet", "a dating app", "a school timetable service", "a car-sharing scheme",
+    "a payroll provider", "a food bank", "a chess server", "a satellite imagery archive", "a pharmacy chain", "a video-call product",
+    "a code-hosting site", "a translation agency", "a toll road operator", "a recipe box company", "an insurance claims desk", "a podcast host",
+)
+
+
+def fresh_places(asked: list[dict], count: int, rng: random.Random) -> list[str]:
+    """Places none of the earlier questions or drills was set in, while there are any."""
+    had = " ".join(str(q.get(part) or "") for q in asked for part in ("scenario", "situation", "question", "ask")).lower()
+    fresh = [p for p in SETTINGS if p.split(" ", 1)[1] not in had]
+    return rng.sample(fresh if len(fresh) >= count else list(SETTINGS), count)

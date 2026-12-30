@@ -1,5 +1,5 @@
 """Writes new coding problems with the AI and keeps those that prove themselves
-by running (problem_bank/writer.py). Needs Docker and GROQ_API_KEY.
+by running (problem_bank/writer.py). Needs Docker and the AI keys in .env.
 
   python -m scripts.write_problems --count 3 --difficulty 6
   python -m scripts.write_problems --measure     how alike the bank's problems are; no AI
@@ -77,9 +77,10 @@ def main():
         return measure(encode)
 
     import llm
-    from llm import groq
+    from llm import cloudflare, groq, openrouter
     from problem_bank.writer import DockerSandbox, Rejected, write_one
-    groq.NEXT.clear()  # one model standing in for the other would be checking its own work
+    for service in (cloudflare, groq, openrouter):
+        service.NEXT.clear()  # one model standing in for the other would be checking its own work
     client, known = llm.make_client(), bank() + load(TO_READ)
     seeds = [p for p in known if abs(p["difficulty"] - args.difficulty) <= 1] or known
     for _ in range(args.count):

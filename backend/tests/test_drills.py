@@ -8,7 +8,6 @@ import llm
 import numpy as np
 import pytest
 from api import services
-from engines import drill as drill_engine
 from engines.drill import MANIPULATION_NOTE, DrillCoach
 from llm import LLMRefused
 from models import Drill, Topic, User
@@ -28,6 +27,9 @@ REPLY = {"checks": [{"number": 1, "met": "yes", "quote": "The primary decides wi
          "wrong": "", "manipulation_attempt": False}
 
 
+SOUND = {"answer_wrong": "", "unsound": [], "obvious": False}
+
+
 def far_apart(texts):
     return np.eye(len(texts))
 
@@ -39,9 +41,11 @@ def all_alike(texts):
 @pytest.fixture
 def model(monkeypatch):
     """Replies in order for writing (the last one repeats); one reply for grading."""
-    state = {"write": [DRILL], "grade": REPLY, "calls": []}
+    state = {"write": [DRILL], "grade": REPLY, "review": [SOUND], "calls": []}
 
     def fake(client, **request):  # noqa: F811
+        if request["feature"] == "drill_review":
+            return request["validate"](dict(state["review"].pop(0) if len(state["review"]) > 1 else state["review"][0]))
         state["calls"].append(request)
         if request["feature"] == "drill_grade":
             if isinstance(state["grade"], Exception):
@@ -51,6 +55,7 @@ def model(monkeypatch):
         return request["validate"](json.loads(json.dumps(reply)))
     monkeypatch.setattr(llm, "complete_json", fake)
     monkeypatch.setattr(services.drill_coach, "_encode", far_apart)
+    monkeypatch.setattr(services.drill_coach, "_at_once", 1)
     return state
 
 
@@ -135,10 +140,31 @@ def test_drills_are_exported_and_deleted_with_the_account(client, db_factory, mo
 ])
 def test_a_weak_drill_is_written_again_with_the_reason(model, bad, encode, reason):
     model["write"] = [{**DRILL, **bad}, DRILL]
-    DrillCoach(encode).write("read_replicas", "", 5, [DRILL])
+    DrillCoach(encode, at_once=1).write("read_replicas", "", 5, [DRILL])
     first, second = model["calls"]
     assert reason in second["messages"][0]["content"] and reason not in first["messages"][0]["content"]
-    assert len(model["calls"]) == drill_engine.TRIES
+    assert len(model["calls"]) == 2
+
+
+def test_nobody_learns_from_a_wrong_answer_or_is_marked_by_a_false_check(model):
+    extra = {**DRILL, "checks": [*DRILL["checks"], "The recipe is saved although the connection dropped"]}
+    model["write"], model["review"] = [extra], [{**SOUND, "unsound": [4]}]
+    assert DrillCoach(far_apart, at_once=1).write("read_replicas", "", 5, [])["checks"] == DRILL["checks"]
+    assert len(model["calls"]) == 1  # three sound ones are enough
+
+    better = {**DRILL, "strong_answer": "The primary decides."}
+    model["write"], model["calls"][:] = [DRILL, better], []
+    model["review"] = [{**SOUND, "answer_wrong": "A replica cannot decide.", "unsound": [1]}, SOUND]
+    assert DrillCoach(far_apart, at_once=1).write("read_replicas", "", 5, [])["strong_answer"] == better["strong_answer"]
+    said = model["calls"][1]["messages"][0]["content"]
+    assert "A replica cannot decide." in said and "wrong or unfair: Says where the deciding write happens" in said
+
+
+def test_two_are_written_at_once_in_different_places(model):
+    model["write"] = [{**DRILL, "situation": "word " * 61}, DRILL]
+    assert DrillCoach(far_apart).write("read_replicas", "", 5, [])["situation"] == DRILL["situation"]
+    places = {c["messages"][0]["content"].split("around ")[1] for c in model["calls"]}
+    assert len(places) == len(model["calls"]) == 2
 
 
 def test_an_answer_cannot_pose_as_the_grader(model):

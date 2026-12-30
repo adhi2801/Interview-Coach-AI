@@ -1,0 +1,148 @@
+{
+  "role": "Frontend Engineer",
+  "difficulty": 4,
+  "writer": "@cf/google/gemma-4-26b-a4b-it",
+  "reviewer": "@cf/openai/gpt-oss-20b",
+  "date": "2026-12-30",
+  "asked_for": 6,
+  "failed": [],
+  "repeats": 0,
+  "nearest_two": 0.39,
+  "with_faults": 0,
+  "median_seconds": 6.35,
+  "longest_seconds": 18.9,
+  "questions": [
+    {
+      "skill": "data_structures",
+      "trouble": "bad_data",
+      "seconds": 6.5,
+      "nearest_earlier": 0.0,
+      "faults": [],
+      "scenario": "A food bank uses a tablet to log incoming food donations. The app sends updates to a central server via intermittent cellular connections. Sometimes, a single donation entry is sent twice, and sometimes an older update arrives after a newer one.",
+      "constraints": [
+        "The device must work offline for up to four hours.",
+        "Max 500 concurrent donation entries in the local queue.",
+        "User must see an accurate running total of weight immediately."
+      ],
+      "ask": "Design the local data structure and synchronization logic to ensure the running total remains accurate despite the duplicate and out-of-order updates.",
+      "checks": [
+        "Identifies that a simple counter will fail due to duplicates.",
+        "Proposes using unique identifiers for each donation to ensure idempotency.",
+        "Uses timestamps or version numbers to discard stale data during out-of-order arrivals.",
+        "Recognizes that the local total must be recalculated or adjusted when a late 'correction' arrives.",
+        "Notes that the local memory limit might be hit if the 'out-of-order' window is too large.",
+        "Addresses how to handle the conflict between immediate UI feedback and eventual server truth."
+      ]
+    },
+    {
+      "skill": "security",
+      "trouble": "growth",
+      "seconds": 18.9,
+      "nearest_earlier": 0.21,
+      "faults": [],
+      "scenario": "A medical imaging portal allows doctors to view patient scans via a web dashboard. Currently, the app fetches scan metadata and the image blobs using a session token stored in the browser's memory. The clinic is expanding its pilot to 500 concurrent specialists.",
+      "constraints": [
+        "Images are served from a third-party storage bucket.",
+        "Session tokens expire every 15 minutes.",
+        "Scans must remain private to the authenticated doctor."
+      ],
+      "ask": "What is the most immediate security vulnerability introduced by the scale change, and how do you modify the image loading mechanism to resolve it?",
+      "checks": [
+        "Identifies that the third-party storage bucket cannot verify the app's local session token.",
+        "Recognizes that the current method relies on the browser's ability to pass credentials to a different domain.",
+        "Proposes using short-lived, single-use tokens for image requests.",
+        "Explains how to obtain these scoped tokens from the primary application backend.",
+        "Addresses how to handle the 15-minute expiration without interrupting the viewing experience.",
+        "Avoids suggesting moving sensitive scans into the application's own domain."
+      ]
+    },
+    {
+      "skill": "networking",
+      "trouble": "conflict",
+      "seconds": 5.1,
+      "nearest_earlier": 0.23,
+      "faults": [],
+      "scenario": "A news site is live-streaming election results to a massive audience. To keep the interface feeling instant, the client fetches tiny JSON updates for the vote counts every two seconds via a long-lived WebSocket connection.",
+      "constraints": [
+        "The server handles 50,000 simultaneous connections.",
+        "Mobile users are on high-latency, unstable 3G networks.",
+        "Users must see updates within 3 seconds of a change."
+      ],
+      "ask": "The engineering lead wants to switch from WebSockets to frequent HTTP long-polling to simplify the backend. What happens to the user experience and the server capacity under this change?",
+      "checks": [
+        "Identifies the increased overhead of HTTP headers compared to WebSocket frames.",
+        "Predicts the surge in connection establishment latency on 3G networks.",
+        "Notes the increased CPU/memory pressure on the server from managing repeated request lifecycles.",
+        "Recognizes that the 3-second latency requirement becomes harder to guarantee due to TCP handshake/TLS overhead.",
+        "Points out that frequent polling may result in more 'empty' requests than the WebSocket model.",
+        "Balances the backend simplicity gain against the specific constraints of mobile latency."
+      ]
+    },
+    {
+      "skill": "system_design",
+      "trouble": "failure",
+      "seconds": 5.1,
+      "nearest_earlier": 0.39,
+      "faults": [],
+      "scenario": "A language learning app shows real-time progress streaks to users. The dashboard fetches a JSON summary of a user's daily activity every time they complete a lesson. Users in low-bandwidth regions report that the dashboard often hangs or shows outdated data immediately after a lesson.",
+      "constraints": [
+        "The app supports 50,000 concurrent learners.",
+        "Lessons are completed in bursts of 10-15 minutes.",
+        "Total activity data per user is 50KB per day."
+      ],
+      "ask": "Propose a change to how the dashboard updates its state to resolve the hang and the data lag.",
+      "checks": [
+        "Identifies that frequent full-payload fetches cause network congestion during high activity.",
+        "Suggests moving from a pull-based model to a push-based or delta-based update.",
+        "Addresses the race condition where a slow previous fetch might overwrite a newer one.",
+        "Proposes a mechanism to handle updates while the user is offline or transitioning.",
+        "Recognizes that the current 'fetch on completion' approach creates a bottleneck during burst usage.",
+        "Evaluates the impact of payload size versus the frequency of requests."
+      ]
+    },
+    {
+      "skill": "behavioral",
+      "trouble": "missed",
+      "seconds": 9.4,
+      "nearest_earlier": 0.29,
+      "faults": [],
+      "scenario": "Your team is building a dashboard for lift technicians to track real-time elevator faults. The project is due Friday, but you realize the integration with the hardware sensor API is more complex than expected, and the API documentation is currently incomplete. The Product Manager and the client expect the demo to work this Friday.",
+      "constraints": [
+        "The API provides raw telemetry data.",
+        "The client expects a live demonstration.",
+        "The hardware team is unavailable until next week."
+      ],
+      "ask": "What do you say to your Product Manager right now, and what specific technical workaround do you propose to ensure the Friday demo remains meaningful?",
+      "checks": [
+        "Identifies the specific risk to the Friday deadline immediately.",
+        "Proposes a mock server or local JSON schema to decouple frontend work from the broken API.",
+        "Suggests a way to demonstrate value without real hardware connectivity.",
+        "Communicates the delay before the deadline passes.",
+        "Offers a clear timeline for when the real integration will be completed.",
+        "Maintains professional trust by providing a solution alongside the bad news."
+      ]
+    },
+    {
+      "skill": "concurrency",
+      "trouble": "misuse",
+      "seconds": 6.2,
+      "nearest_earlier": 0.32,
+      "faults": [],
+      "scenario": "An irrigation controller app allows farmers to schedule water flow for different zones. To save battery, the hardware only listens for commands every 30 seconds. A user frequently taps the 'Start Zone' button several times in rapid succession while walking through a field with patchy signal.",
+      "constraints": [
+        "Hardware updates follow a 30-second polling interval.",
+        "Network requests take between 2 and 10 seconds.",
+        "The API accepts any valid command received."
+      ],
+      "ask": "What specific change do you make to the client-side command handling to ensure the irrigation state matches the user's last intended action?",
+      "checks": [
+        "Identifies the risk of out-of-order command execution.",
+        "Proposes a mechanism to cancel or ignore stale pending requests.",
+        "Addresses the gap between user input and the 30-second hardware window.",
+        "Discusses the visual feedback required to show a command is 'in flight'.",
+        "Accounts for the fact that the last button press must be the final state.",
+        "Evaluates how to handle a failed request versus a delayed one."
+      ]
+    }
+  ]
+}

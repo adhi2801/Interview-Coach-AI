@@ -54,6 +54,7 @@ def test_when_the_free_allowance_is_gone_no_model_is_tried_again_today(ask):
 
 def test_a_busy_model_hands_over_but_a_grade_never_goes_to_another(ask):
     assert ask(BUSY, SAID)("question_followup").model == cloudflare.GRADER
+    assert ask.sent[0][2]["chat_template_kwargs"] == {"enable_thinking": False} and "reasoning_effort" not in ask.sent[0][2]
     ask.sent.clear()
     with pytest.raises(llm.core.anthropic.RateLimitError):
         ask(BUSY)()

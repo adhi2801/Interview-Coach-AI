@@ -105,7 +105,7 @@ test("the knowledge graph lines up with the menu above it", async ({ page, backe
 
 test("while an answer is scored, the room says how far it is", async ({ page, backend: _, signedIn: __ }) => {
   await page.setViewportSize({ width: 1536, height: 730 });
-  const waiting = [{ status: "processing" }, { status: "processing", stage: "scored" }];
+  const waiting = [{ status: "processing" }, { status: "processing", stage: "scored", overall_score: 5.2, summary: "Right index, but nothing about the retry." }];
   await page.route("**/answer/status/7", (route) => (route.request().method() !== "OPTIONS" && waiting.length ? route.fulfill({ json: waiting.shift() }) : route.fallback()));
   await page.goto("/setup");
   await page.getByRole("button", { name: "Start interview" }).click();
@@ -113,7 +113,7 @@ test("while an answer is scored, the room says how far it is", async ({ page, ba
   await page.getByRole("textbox", { name: "Your answer" }).fill("A unique index on the email settles it, and the second request gets the first account back.");
   await page.getByRole("button", { name: /Submit answer/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Reading your answer" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Your answer is scored" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "You scored 5.2 out of 10. Right index, but nothing about the retry." })).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/room-scoring.png` });
   await expect(page.getByRole("button", { name: /Submit answer/ })).toHaveCount(0, { timeout: 10000 });
 });

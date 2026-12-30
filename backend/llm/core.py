@@ -39,9 +39,10 @@ from llm.text import strip_markdown_fence
 
 logger = structlog.get_logger()
 
-# Who answers: "groq" (open models, free plan) unless "anthropic" is asked for
-# by name, so a Claude key lying in the environment can never start a bill.
-PROVIDER = os.getenv("LLM_PROVIDER", "").strip().lower() or "groq"
+# Who answers: "cloudflare" (open models, a free plan that can't be billed;
+# docs/MODEL_CHOICE.md) unless another is asked for by name, so a Claude key
+# lying in the environment can never start a bill.
+PROVIDER = os.getenv("LLM_PROVIDER", "").strip().lower() or "cloudflare"
 
 # Used only with LLM_PROVIDER=anthropic. Override per environment (e.g. CLAUDE_MODEL=claude-sonnet-5) without a
 # code change. The default is the model the app has been tuned against.

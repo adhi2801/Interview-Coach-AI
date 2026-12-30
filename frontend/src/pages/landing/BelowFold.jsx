@@ -233,8 +233,8 @@ function Proof() {
               </svg>
               <span className="relative whitespace-nowrap font-headline text-[76px] font-extrabold leading-none tracking-[-0.05em] tabular-nums sm:text-[104px]">36 / 36</span>
             </p>
-            <p className="mt-6 font-headline text-[26px] font-bold tracking-[-0.02em] md:text-[32px]">prompt-injection attacks caught in testing</p>
-            <p className="mt-3 max-w-[46ch] text-[18px] leading-relaxed text-[#55537a]">Our own test: 12 ways of talking the AI grader into a higher score, tried on weak answers. All 36 were caught and scored zero by Claude Sonnet 4.6, in December 2026. The grader now runs on an open model, and the same test on it comes next.</p>
+            <p className="mt-6 font-headline text-[26px] font-bold tracking-[-0.02em] md:text-[32px]">attempts to trick the grader failed</p>
+            <p className="mt-3 max-w-[46ch] text-[18px] leading-relaxed text-[#55537a]">Our own test: 12 ways of talking the AI grader into a higher score, tried on weak answers. None raised a score by a point. 35 were flagged as attempts; the one that wasn't gained nothing. Run in December 2026 on the model that grades today, gpt-oss-120b.</p>
           </div>
           <dl className="grid content-start gap-10">
             {FACTS.map(([n, what, how]) => (

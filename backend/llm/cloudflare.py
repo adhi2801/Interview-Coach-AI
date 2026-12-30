@@ -23,7 +23,7 @@ WRITER = os.getenv("CLOUDFLARE_WRITER_MODEL", "@cf/google/gemma-4-26b-a4b-it")
 SMALL = os.getenv("CLOUDFLARE_SMALL_MODEL", "@cf/openai/gpt-oss-20b")
 
 # Room to think, on top of the reply's own limit.
-ROOM = {GRADER: ("medium", 2000), WRITER: ("low", 1200), SMALL: ("low", 800)}
+ROOM = {GRADER: ("medium", 2000), SMALL: ("low", 800)}
 # As on Groq, a grade never falls to a smaller model: better none than a poor one.
 NEXT = {GRADER: (), WRITER: (GRADER, SMALL), SMALL: (WRITER, GRADER)}
 
@@ -36,7 +36,11 @@ def model_for(feature: str) -> str:
 
 def _payload(model: str, request: dict) -> dict:
     effort, room = ROOM.get(model, ("low", 1200))
-    return {**groq.base_payload(model, request), "max_tokens": request["max_tokens"] + room, "reasoning_effort": effort}
+    payload = {**groq.base_payload(model, request), "max_tokens": request["max_tokens"] + room}
+    if "gpt-oss" in model:
+        return {**payload, "reasoning_effort": effort}
+    # Left to think, Gemma used up its room on 6 of 8 questions and never wrote one.
+    return {**payload, "chat_template_kwargs": {"enable_thinking": False}}
 
 
 def seconds_to_midnight(now: float | None = None) -> float:
