@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { loadPyodide, version } from "pyodide";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createBrowserPython, LIMIT_MS, WAIT_MS } from "./browserPython";
+import { createBrowserPython, LIMIT_MS, PATIENT_MS, WAIT_MS } from "./browserPython";
 import { firstDifference, needsJudge, runExample, sameOutput, SETUP } from "./pyExamples";
 
 describe("the real engine", () => {
@@ -115,6 +115,33 @@ describe("the runner", () => {
     }
     vi.unstubAllGlobals();
     expect(workers).toHaveLength(0);
+  });
+  it("waits longer when there is no judge to ask instead", async () => {
+    vi.useFakeTimers();
+    const running = createBrowserPython(spawn).run("code", EXAMPLES.slice(0, 1), undefined, PATIENT_MS);
+    await vi.advanceTimersByTimeAsync(WAIT_MS + 1);
+    say(workers[0], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[0], { type: "ran", stdout: "1\n", stderr: "", ok: true });
+    expect((await running).passed_count).toBe(1);
+  });
+  it("times one size, without counting the making of the input", async () => {
+    vi.useFakeTimers();
+    const python = createBrowserPython(spawn);
+    const first = python.grow("code", "make", 8);
+    say(workers[0], { type: "ready" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS - 1);
+    say(workers[0], { type: "made" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS - 1);
+    say(workers[0], { type: "grown", ok: true, ms: 12, stderr: "" });
+    expect(await first).toEqual({ ms: 12 });
+
+    const second = python.grow("code", "make", 16);
+    await vi.advanceTimersByTimeAsync(1);
+    say(workers[0], { type: "made" });
+    await vi.advanceTimersByTimeAsync(LIMIT_MS + 1);
+    expect(await second).toEqual({ ms: LIMIT_MS, error: "time" });
+    expect(workers).toHaveLength(2); // a fresh one, for the next try
   });
   it("stops an endless loop and is ready for another try", async () => {
     vi.useFakeTimers();

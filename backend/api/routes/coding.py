@@ -1,7 +1,10 @@
 # backend/api/routes/coding.py
 # The coding track: problems, running and submitting code, hints.
 
+import json
 import random
+from functools import cache
+from pathlib import Path
 
 import structlog
 from fastapi import APIRouter, Depends, Query, Request
@@ -121,6 +124,22 @@ def get_reference_solution(slug: str, user_id: int = Depends(require_user_id)):
         if not _has_submitted(db, user_id, problem.id):
             raise APIError(403, "Submit your own solution first, then the reference solution opens up.")
         return {"language": "python", "code": problem.reference_solution}
+
+
+@cache
+def _code_checks() -> dict:
+    """Written and proven by scripts/build_code_checks.py."""
+    return json.loads((Path(__file__).resolve().parents[2] / "data" / "code_checks.json").read_text(encoding="utf-8"))
+
+
+@router.get("/coding/problems/{slug}/checks")
+def get_code_checks(slug: str, user_id: int = Depends(require_user_id)):
+    """Small inputs with their right outputs, and a maker of large ones, for
+    testing a person's own code in their browser. None is a hidden test."""
+    checks = _code_checks().get(slug)
+    if not checks:
+        raise APIError(404, "This problem doesn't have extra inputs yet.")
+    return checks
 
 
 @router.post("/coding/run")

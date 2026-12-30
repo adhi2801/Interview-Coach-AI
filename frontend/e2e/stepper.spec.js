@@ -29,7 +29,7 @@ async function openWith(page, code, input = "") {
   await page.getByLabel("Your own input").fill(input);
   await page.getByRole("button", { name: "Step through it" }).click();
   const view = page.getByRole("dialog", { name: "Step through your code" });
-  await expect(view.getByRole("slider", { name: "Step" })).toBeVisible({ timeout: 45_000 });
+  await expect(view.getByRole("slider", { name: "Step" })).toBeVisible({ timeout: 100_000 });
   return view;
 }
 

@@ -43,6 +43,9 @@ const STARTER = (name) => ({
 });
 export const REFERENCE_SOLUTION = "a, b = map(int, input().split())\nprint(a + b)";
 
+// The real extra inputs of one problem: the largest sum of a run of numbers.
+const CODE_CHECKS = JSON.parse(readFileSync(new URL("../../backend/data/code_checks.json", import.meta.url), "utf8"))["best-revenue-streak"];
+
 export const PROBLEMS = {
   two_sum: {
     id: 1, slug: "two_sum", title: "Two Sum", difficulty: 4, description: "Add two numbers.",
@@ -148,6 +151,7 @@ export const test = base.extend({
           ? json(200, { language: "python", code: REFERENCE_SOLUTION })
           : json(403, { error: "Submit your own solution first, then the reference solution opens up." });
       }
+      if (/^\/coding\/problems\/[^/]+\/checks$/.test(path)) return json(200, CODE_CHECKS);
       if (path.startsWith("/coding/problems/")) {
         const problem = PROBLEMS[path.split("/").pop()];
         return json(200, { ...problem, reference_solution_unlocked: problem.has_reference_solution && submitted.has(problem.id) });
