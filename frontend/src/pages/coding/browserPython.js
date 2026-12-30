@@ -38,17 +38,21 @@ export function createBrowserPython(spawn = spawnWorker) {
   }
 
   // `onStarting(true)` when the person has to wait for Python itself.
-  async function runNow(code, examples, onStarting = () => {}) {
+  async function begin(onStarting = () => {}) {
     warm();
-    if (!worker || !examples.length) return null;
+    if (!worker) return false;
     if (!started) onStarting(true);
     let timer;
     const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), WAIT_MS); });
     const loaded = await Promise.race([ready, late]);
     clearTimeout(timer);
     onStarting(false);
-    if (!loaded || !worker) return null;
+    return Boolean(loaded && worker);
+  }
 
+  async function runNow(code, examples, onStarting) {
+    if (!examples.length || !(await begin(onStarting))) return null;
+    let timer;
     const results = [];
     const add = (r) => {
       const { input, expected_output: expected } = examples[results.length];
@@ -76,14 +80,27 @@ export function createBrowserPython(spawn = spawnWorker) {
     return { results, passed_count: results.filter((r) => r.passed).length, total: results.length };
   }
 
+  // The run line by line (pyTrace.js), or null when this browser can't do it.
+  async function traceNow(code, input, onStarting) {
+    if (!(await begin(onStarting))) return null;
+    const traced = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(null), LIMIT_MS);
+      listen = (message) => { clearTimeout(timer); resolve(message.type === "traced" ? message.trace : null); };
+      worker.postMessage({ code, inputs: [input], trace: true });
+    });
+    listen = null;
+    if (!traced) { stop(); warm(); }
+    return traced && !needsJudge(traced.stderr) ? traced : null;
+  }
+
   // One at a time: the examples and the person's own input share the worker.
   let last = null; // null when nothing is running
-  function run(...args) {
-    const mine = last ? last.then(() => runNow(...args)) : runNow(...args);
+  const inTurn = (work) => (...args) => {
+    const mine = last ? last.then(() => work(...args)) : work(...args);
     const settled = mine.catch(() => {}).then(() => { if (last === settled) last = null; });
     last = settled;
     return mine;
-  }
+  };
 
-  return { warm, run, stop };
+  return { warm, run: inTurn(runNow), trace: inTurn(traceNow), stop };
 }

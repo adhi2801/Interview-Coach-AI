@@ -65,7 +65,7 @@ describe("the runner", () => {
   const spawn = () => { const w = { postMessage: vi.fn(), terminate: vi.fn() }; workers.push(w); return w; };
   const say = (w, data) => w.onmessage({ data });
   afterEach(() => { vi.useRealTimers(); workers.length = 0; });
-  const soon = () => Promise.resolve().then(() => {}).then(() => {}).then(() => {});
+  const soon = async () => { for (let i = 0; i < 12; i++) await null; };
 
   it("gives the same answer as the server's route", async () => {
     const running = createBrowserPython(spawn).run("code", EXAMPLES);

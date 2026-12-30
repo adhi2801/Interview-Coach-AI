@@ -2,6 +2,7 @@
 // stopped and never freezes the page. About 6 MB, kept by the browser's cache.
 
 import { runExample, SETUP } from "./pyExamples";
+import { TRACE_SETUP, traceExample } from "./pyTrace";
 
 // The same version as the pyodide package the tests run on.
 const HOME = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
@@ -11,9 +12,17 @@ const engine = import(/* @vite-ignore */ `${HOME}pyodide.mjs`)
   .then((python) => { python.runPython(SETUP); return python; });
 engine.then(() => postMessage({ type: "ready" }), () => postMessage({ type: "failed" }));
 
-onmessage = async ({ data: { code, inputs } }) => {
+let canTrace = false;
+
+onmessage = async ({ data: { code, inputs, trace } }) => {
   const python = await engine;
   try {
+    if (trace) {
+      if (!canTrace) python.runPython(TRACE_SETUP);
+      canTrace = true;
+      postMessage({ type: "traced", trace: traceExample(python, code, inputs[0]) });
+      return;
+    }
     for (const input of inputs) {
       const from = performance.now();
       const ran = runExample(python, code, input);
