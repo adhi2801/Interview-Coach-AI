@@ -12,6 +12,13 @@ export function sizesFor(top) {
   return sizes;
 }
 
+/** A time far above the size before it: real for some code, but also what a
+ * computer standing still for a moment looks like. Worth measuring again. */
+export function jumped(points, point) {
+  const last = points.at(-1);
+  return Boolean(last && !last.error && !point.error && point.ms > 100 && point.ms > 5 * Math.max(last.ms, 1));
+}
+
 /** Whether to go on to the next size after these. */
 export function goOn(points) {
   const last = points.at(-1);

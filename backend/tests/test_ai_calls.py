@@ -112,7 +112,7 @@ def test_a_listed_admin_reads_usage_budget_and_circuits(client, db_factory, monk
     add(db_factory, {})
     circuit_breaker.redis._opened_at = circuit_breaker.redis.clock()
     body = client.get("/admin/ai-usage?days=1", headers=headers).json()
-    assert body["circuits"] == {"ai": "closed", "code_runner": "closed", "redis": "open"}
+    assert body["circuits"] == {"ai": "closed", "code_runner": "closed", "speech": "closed", "redis": "open"}
     assert body["usage"][0]["purpose"] == "scoring" and body["usage"][0]["cost_usd"] == 0.001
     assert {"spent_today_usd", "daily_budget_usd", "days"} <= set(body)
     assert client.get("/admin/ai-usage?days=400", headers=headers).status_code == 422

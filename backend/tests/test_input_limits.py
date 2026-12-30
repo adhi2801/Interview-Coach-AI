@@ -8,10 +8,11 @@ import json
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
+import circuit_breaker
 from api import services
 from api.middleware import MAX_BODY_BYTES
 from api.routes import coaching
-from engines.transcriber import Transcript
+from engines.transcriber import SpeechUnavailable, Transcript
 from tests.test_api import client, db_factory, signup, start_session, ticket_for  # noqa: F401  (fixtures)
 
 
@@ -83,10 +84,25 @@ def test_recordings_are_capped_but_typing_goes_on(connect, monkeypatch):
     with connect() as ws:
         for _ in range(3):
             ws.send_bytes(b"audio")
+        assert [ws.receive_json()["text"] for _ in range(2)] == ["", ""]
         assert "Too many recordings" in ws.receive_json()["message"]
         ws.send_json({"type": "ping"})
         assert ws.receive_json() == {"type": "pong"}
     assert len(heard) == 2
+
+
+def test_the_interview_goes_on_when_speech_is_down_or_silent(connect, monkeypatch):
+    def down(audio):
+        raise SpeechUnavailable
+    with connect() as ws:
+        monkeypatch.setattr(services.transcriber, "transcribe", down)
+        ws.send_bytes(b"audio")
+        assert ws.receive_json() == {"type": "error", "message": circuit_breaker.speech.user_message}
+        monkeypatch.setattr(services.transcriber, "transcribe", lambda audio: Transcript("", 2.0))
+        ws.send_bytes(b"audio")
+        assert ws.receive_json() == {"type": "transcription", "text": ""}
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
 
 
 @pytest.mark.parametrize("frame, reply", [

@@ -15,9 +15,7 @@ from models import QuestionEmbedding
 
 class QuestionVectorStore:
     def __init__(self):
-        # Loaded on first use, not at import: loading torch + the model
-        # added seconds to every cold start and every test run, even for
-        # requests that never search questions.
+        # Loaded on first use, not at import: most requests never search questions.
         self._embedder = None
         self._load_lock = threading.Lock()
 
@@ -26,9 +24,9 @@ class QuestionVectorStore:
         if self._embedder is None:
             with self._load_lock:
                 if self._embedder is None:
-                    from sentence_transformers import SentenceTransformer
+                    from rag.embedder import Embedder
                     print("Loading embedding model...")
-                    self._embedder = SentenceTransformer("all-MiniLM-L6-v2")
+                    self._embedder = Embedder()
                     print("Embedding model loaded")
         return self._embedder
 

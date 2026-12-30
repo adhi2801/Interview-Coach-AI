@@ -95,24 +95,32 @@ export function createBrowserPython(spawn = spawnWorker) {
     return traced && !needsJudge(traced.stderr) ? traced : null;
   }
 
-  // One run on an input of size n, made by the program `make`: { ms }, with an
-  // `error` when it failed or ran out of time, or null when it can't be done.
-  async function growNow(code, make, n) {
+  // One size, once: { ms }, with an `error` when the code failed or ran out of
+  // time, or null when it can't be done.
+  async function growOnce(code, make, n) {
     if (!(await begin(undefined, PATIENT_MS))) return null;
-    let timer;
+    let timer, best = null;
     const point = await new Promise((resolve) => {
       timer = setTimeout(() => resolve(null), LIMIT_MS);
       listen = (message) => {
+        if (message.type === "timed") { best = { ms: message.ms }; return; } // one whole run; more may follow
         clearTimeout(timer);
-        if (message.type === "made") timer = setTimeout(() => resolve({ ms: LIMIT_MS, error: "time" }), LIMIT_MS);
+        if (message.type === "made") timer = setTimeout(() => resolve(best ?? { ms: LIMIT_MS, error: "time" }), LIMIT_MS);
         else if (message.type !== "grown" || needsJudge(message.stderr)) resolve(null);
         else resolve({ ms: message.ms, ...(!message.ok && { error: "stopped", stderr: message.stderr }) });
       };
       worker.postMessage({ code, grow: { make, n } });
     });
     listen = null;
-    if (!point || point.error === "time") { stop(); warm(); }
+    if (!point || point === best || point.error === "time") { stop(); warm(); }
     return point;
+  }
+
+  // Sizes are only tried when the code should manage them (goOn in growth.js),
+  // so running out of time may be the computer's doing: it has to happen twice.
+  async function growNow(code, make, n) {
+    const first = await growOnce(code, make, n);
+    return first?.error === "time" ? growOnce(code, make, n) : first;
   }
 
   // One at a time: the examples and the person's own input share the worker.

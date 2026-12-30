@@ -124,7 +124,17 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   });
   const { coaching: liveCoaching, connected: wsConnected, intervention } = coach;
   const recorder = useRecorder({ onRecording: coach.sendAudio });
-  const { isRecording, waveLevels, start: startRecording, stop: stopRecording, error: micError } = recorder;
+  const { isRecording, finishing, waveLevels, start: startRecording, stop: stopRecording, error: micError } = recorder;
+  const hearing = finishing || coach.hearing;
+  // Submit pressed (or time ran out) before a recording became text.
+  const [sendingSoon, setSendingSoon] = useState(null);
+  useEffect(() => {
+    if (!sendingSoon || isRecording || hearing) return;
+    setSendingSoon(null);
+    // Its words are missing: let them see that and try again, if there is time.
+    if (coach.voiceError && !sendingSoon.timeIsUp) return;
+    latest.current.submitAnswer(sendingSoon.timeIsUp);
+  }, [sendingSoon, isRecording, hearing, coach.voiceError]);
 
   useEffect(() => {
     clearInterval(timerRef.current);
@@ -171,11 +181,13 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   }
 
   async function submitAnswer(isTimeExpired = false) {
+    if (isRecording || hearing) {
+      if (isRecording) stopRecording();
+      setSendingSoon((now) => ({ timeIsUp: isTimeExpired || Boolean(now?.timeIsUp) }));
+      return;
+    }
     const finalAnswer = answer.trim() ? answer : "[No answer submitted before time expired]";
     if (!finalAnswer && !isTimeExpired) return;
-
-    // Never leave the mic hot into the results screen.
-    if (isRecording) stopRecording();
 
     setLoading(true);
     setScored(null);
@@ -421,7 +433,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
               key={questionNum} exchanges={exchanges} asksLeft={asksLeft} onAsk={askInterviewer}
               personaMeta={personaMeta} answer={answer} onAnswerChange={handleAnswerChange} timeUp={timeLeft === 0}
               isBehavioral={isBehavioral} constraints={constraints}
-              isRecording={isRecording} waveLevels={waveLevels} onStartRecording={startRecording} onStopRecording={stopRecording} micError={micError}
+              isRecording={isRecording} waveLevels={waveLevels} onStartRecording={startRecording} onStopRecording={stopRecording} micError={micError || coach.voiceError}
+              hearing={hearing} sendingSoon={Boolean(sendingSoon)}
               scoringError={scoringError} onDismissError={() => setScoringError("")}
               showHint={showHint} onToggleHint={() => setShowHint((v) => !v)} loading={loading} scored={scored} onSubmit={() => submitAnswer()}
             />

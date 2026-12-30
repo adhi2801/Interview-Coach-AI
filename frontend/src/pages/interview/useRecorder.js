@@ -14,6 +14,7 @@ export function useRecorder({ onRecording } = {}) {
   const [isRecording, setIsRecording] = useState(false);
   const [waveLevels, setWaveLevels] = useState(IDLE_LEVELS);
   const [error, setError] = useState("");
+  const [finishing, setFinishing] = useState(false); // stopped, not handed over yet
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
   const audioCtxRef = useRef(null);
@@ -35,6 +36,7 @@ export function useRecorder({ onRecording } = {}) {
     setWaveLevels(IDLE_LEVELS);
     const recorder = recorderRef.current;
     if (recorder && recorder.state !== "inactive") {
+      setFinishing(true);
       recorder.stop(); // onstop delivers the recording, then releases the mic
     } else {
       releaseMic();
@@ -60,8 +62,9 @@ export function useRecorder({ onRecording } = {}) {
     }
     streamRef.current = stream;
 
-    const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/ogg";
-    const recorder = new MediaRecorder(stream, { mimeType });
+    // Older Safari records only mp4. With none of the three, the browser's own choice.
+    const mimeType = ["audio/webm", "audio/ogg", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     recorderRef.current = recorder;
     const chunks = [];
     recorder.ondataavailable = (event) => {
@@ -69,7 +72,8 @@ export function useRecorder({ onRecording } = {}) {
     };
     recorder.onstop = () => {
       const blob = new Blob(chunks, { type: mimeType });
-      if (blob.size > 2000) blob.arrayBuffer().then((buffer) => onRecordingRef.current?.(buffer));
+      if (blob.size > 2000) blob.arrayBuffer().then((buffer) => { onRecordingRef.current?.(buffer); setFinishing(false); });
+      else setFinishing(false);
       releaseMic();
     };
     recorder.start();
@@ -99,5 +103,5 @@ export function useRecorder({ onRecording } = {}) {
     releaseMic();
   }, [releaseMic]);
 
-  return { isRecording, waveLevels, error, start, stop };
+  return { isRecording, finishing, waveLevels, error, start, stop };
 }

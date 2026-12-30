@@ -6,7 +6,7 @@ import { Activity } from "lucide-react";
 import api from "../../lib/api";
 import { parseErrorLine } from "./constants";
 import { PATIENT_MS } from "./browserPython";
-import { goOn, inWords, LIMIT_S, sizesFor, verdict } from "./growth";
+import { goOn, inWords, jumped, LIMIT_S, sizesFor, verdict } from "./growth";
 import { Difference, StepButton } from "./parts";
 
 const lastLine = (text) => text.trim().split("\n").at(-1);
@@ -99,7 +99,12 @@ export default function Harder({ slug, code, python, busy, onStep, onGoToLine })
       const points = [];
       for (const n of sizesFor(growth.top)) {
         show({ status: "growing", tested, points: [...points], growth });
-        const p = await python.grow(tested, growth.make, n);
+        let p = await python.grow(tested, growth.make, n);
+        for (let more = 2; p && more && jumped(points, p); more--) {
+          const again = await python.grow(tested, growth.make, n);
+          if (!again || again.error) break;
+          if (again.ms < p.ms) p = again;
+        }
         if (!p) { show({ status: "cannot", tested }); return; }
         points.push({ n, ms: p.ms, ...(p.error && { error: p.error, says: lastLine(p.stderr || p.error) }) });
         if (!here.current || !goOn(points)) break;

@@ -30,7 +30,7 @@ All routes are in `backend/api/routes/`. "Owner" = the route must only touch row
 | Interview | `POST /session/preview`, `/session/start`, `/answer/submit` | user | Paid AI calls |
 | Interview | `GET /answer/status/{job_id}`, `POST /feedback/rate` | owner | |
 | Replay | `GET /replay/{id}`, `POST /replay/{id}/end`, `GET /replays` | owner | |
-| Coaching | `POST /ws/coaching/{id}/ticket` (owner); `WS /ws/coaching/{id}?ticket=` | 60 s ticket bound to user + session | Audio goes to Whisper (CPU) |
+| Coaching | `POST /ws/coaching/{id}/ticket` (owner); `WS /ws/coaching/{id}?ticket=` | 60 s ticket bound to user + session | Audio goes to Cloudflare Workers AI, or to a local Whisper; never stored |
 | Coding | `POST /coding/run`, `/coding/submit`, `/coding/hint` | user | Our own sandbox, Judge0, paid AI calls |
 | Coding | `GET /coding/problems`, `/coding/problems/{slug}`, `/coding/next` | optional | Hidden cases never returned |
 | Coding | `GET /coding/problems/{slug}/solution`, `/coding/submissions` | owner | |
