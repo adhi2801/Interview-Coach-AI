@@ -1,2 +1,4 @@
 # A made-up key in a test that proves committed keys are never sent on.
 e0ad8de21580f0247969ea3c08ddcccd25c3fe8e:backend/tests/test_own_code.py:generic-api-key:114
+# The public checksum of tokenizer.json, not a key.
+244ed419c9059ea218fb993ea7a5d2a0d84b9e58:backend/rag/embedder.py:generic-api-key:24
