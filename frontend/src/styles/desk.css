@@ -110,6 +110,10 @@
 /* Dialogs and notices: a sheet of paper laid over the room. */
 .desk-dialog { margin: auto; width: min(30rem, calc(100% - 2rem)); padding: 0; border: 0; background: none; color: var(--ink); overflow: visible; }
 .desk-dialog .sheet-face { border-radius: 10px; box-shadow: 0 40px 90px -20px rgb(4 0 30 / 0.9); }
+/* The problem browser: nearly the whole window, so the list can be scanned. */
+.problem-browser { width: min(58rem, calc(100% - 1.5rem)); height: min(52rem, calc(100dvh - 1.5rem)); max-height: none; }
+.problem-row { content-visibility: auto; contain-intrinsic-size: auto 48px; }
+.problem-row + .problem-row { border-top: 1px solid rgb(27 25 56 / 0.1); }
 .desk-dialog::backdrop { background: rgb(13 9 38 / 0.78); }
 @media (prefers-reduced-motion: no-preference) {
   .desk-dialog[open] { animation: lay-down 0.32s var(--ease-expo); }
