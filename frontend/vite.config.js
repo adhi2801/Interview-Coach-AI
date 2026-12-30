@@ -144,7 +144,12 @@ const earlyPreload = {
 export default defineConfig({
   plugins: [react(), tailwindcss(), contentSecurityPolicy, fontPreload, ...(process.env.NO_EARLY_PRELOAD ? [] : [earlyPreload])],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: [
+      { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
+      // Vim keys on the editor already in the page: see monacoShim.js.
+      { find: /^monaco-vim$/, replacement: fileURLToPath(new URL("./node_modules/monaco-vim/dist/index.mjs", import.meta.url)) },
+      { find: /^monaco-editor\/esm\/vs\/editor\/(editor\.api|common\/commands\/shiftCommand)$/, replacement: fileURLToPath(new URL("./src/pages/coding/monacoShim.js", import.meta.url)) },
+    ],
   },
   // Keep the REACT_APP_* names so the existing Vercel environment variables
   // (REACT_APP_API_URL, REACT_APP_WS_URL, REACT_APP_SENTRY_DSN) keep working

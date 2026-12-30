@@ -73,7 +73,7 @@ function Growth({ points: measured, growth, finished }) {
           ))}
         </tbody>
       </table>
-      {v && <p className="mt-2 text-[14px] leading-relaxed text-[#cdc9ec]">Measured on this computer, so the judge's times will differ a little.</p>}
+      {v && <p className="mt-2 text-[14px] leading-relaxed text-[#cdc9ec]">Measured on this computer, so the judge's times will differ. A busy computer makes them rougher.</p>}
     </div>
   );
 }

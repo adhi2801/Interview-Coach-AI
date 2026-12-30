@@ -28,7 +28,11 @@ onmessage = async ({ data: { code, inputs, trace, grow } }) => {
       postMessage({ type: "made" }); // the clock starts here, not while the input is being built
       const once = () => { const from = performance.now(); return { ...runExample(python, code, input), ms: performance.now() - from }; };
       let best = once();
-      if (best.ok && best.ms < 800) { const again = once(); if (again.ok && again.ms < best.ms) best = again; }
+      // The quickest of a few: whatever else the computer is doing only adds time.
+      for (let more = best.ms < 200 ? 3 : best.ms < 800 ? 1 : 0; best.ok && more; more--) {
+        const again = once();
+        if (again.ok && again.ms < best.ms) best = again;
+      }
       postMessage({ type: "grown", ok: best.ok, ms: best.ms, stderr: best.stderr });
       return;
     }

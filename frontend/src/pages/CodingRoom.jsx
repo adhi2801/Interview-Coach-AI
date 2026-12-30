@@ -13,13 +13,14 @@ import { LANGUAGES, MOD_KEY, diffTier, formatElapsed } from "./coding/constants"
 import { Logo } from "../components/app/chrome-base";
 import { CustomDropdown, GlassPanel } from "./coding/ui";
 import ProblemPane from "./coding/ProblemPane";
-import ProblemBrowser from "./coding/ProblemBrowser";
 import { OutputTab, Review } from "./coding/Results";
+import EditorSettings, { readEditorSettings } from "./coding/EditorSettings";
 import { defineEditorTheme } from "./coding/editorTheme";
 
 import { createWriting } from "./coding/writing";
 
 const Stepper = lazy(() => import("./coding/Stepper"));
+const ProblemBrowser = lazy(() => import("./coding/ProblemBrowser"));
 const Replay = lazy(() => import("./coding/Replay"));
 
 const RIGHT_TABS = [{ id: "output", label: "Output" }, { id: "review", label: "Review" }];
@@ -37,6 +38,17 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   // remounts, keyed on this, only when code changes from outside the editor.
   const [editorVersion, setEditorVersion] = useState(0);
   const { high_contrast_editor: highContrast } = usePreferences();
+
+  const [settings, setSettings] = useState(readEditorSettings);
+  const [mounted, setMounted] = useState(null); // the editor on the page now
+  const vimStatus = useRef(null);
+  useEffect(() => {
+    if (!settings.vim || !mounted) return undefined;
+    let vim = null, gone = false;
+    import("monaco-vim").then(({ initVimMode }) => { if (!gone) vim = initVimMode(mounted, vimStatus.current); })
+      .catch((err) => console.warn("Vim keys didn't load:", err));
+    return () => { gone = true; vim?.dispose(); };
+  }, [settings.vim, mounted]);
 
   const [activeRightTab, setActiveRightTab] = useState("output");
   // Below the md breakpoint the three panes don't fit side by side; one
@@ -56,7 +68,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
   const [review, setReview] = useState(null); // the last submit's response
   const [allProblems, setAllProblems] = useState([]);
-  const [browsing, setBrowsing] = useState(false);
+  const [browsing, setBrowsing] = useState(null); // null until it is first opened
   const [stepping, setStepping] = useState(null); // the run being stepped through
   const [writing] = useState(() => createWriting());
   const [replaying, setReplaying] = useState(null); // the recording being played back
@@ -129,6 +141,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
   const handleEditorDidMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+    setMounted(editor);
     if (languageRef.current === "python") browserPython.warm();
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current?.());
   };
@@ -350,8 +363,8 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
   return (
     <div className="flex flex-col h-screen w-full bg-transparent text-slate-100 font-sans selection:bg-indigo-500/40 overflow-hidden relative">
-      <ProblemBrowser open={browsing} problems={allProblems} current={problem.slug} onClose={() => setBrowsing(false)}
-        onPick={(slug) => { setBrowsing(false); setMobilePane("problem"); if (slug !== problem.slug) loadProblemBySlug(slug); }} />
+      {browsing !== null && <Suspense fallback={null}><ProblemBrowser open={browsing} problems={allProblems} current={problem.slug} onClose={() => setBrowsing(false)}
+        onPick={(slug) => { setBrowsing(false); setMobilePane("problem"); if (slug !== problem.slug) loadProblemBySlug(slug); }} /></Suspense>}
 
       {stepping && <Suspense fallback={null}><Stepper job={stepping} onClose={() => setStepping(null)} /></Suspense>}
 
@@ -416,10 +429,10 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
         {/* CENTER: EDITOR */}
         <div className={`${mobilePane === "code" ? "flex" : "hidden"} md:flex h-full w-full flex-col relative bg-[#120d31] transition-all duration-300 ease-in-out border-r border-white/[0.08] ${focusMode ? "md:w-[71%]" : "md:w-[46%]"}`}>
           <div className="h-14 bg-[#17103d] flex items-center justify-between px-4 border-b border-white/[0.08] shrink-0 relative z-30">
-            <div className="h-full flex items-center gap-2 px-3 text-[15px] font-mono text-white ">
+            <div className="hidden h-full items-center gap-2 px-3 font-mono text-[15px] text-white sm:flex">
               <Code2 size={13} aria-hidden="true" className="text-[#c9bcff]" /> solution.{currentLangObj.ext}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2">
               {code !== (problem?.starter_code?.[language] || "") && (
                 <button type="button" onClick={resetToStarter} title="Discard your changes in this language"
                   className="flex items-center gap-1.5 text-[15px] text-[#e3dffb] hover:text-white px-2 py-1 glass-control rounded-lg bg-white/[0.03]">
@@ -430,6 +443,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
                 <CustomDropdown label="Language" value={language} onChange={handleLanguageChange}
                   options={LANGUAGES} icon={Code2} placeholder="Language" />
               </div>
+              <EditorSettings settings={settings} onChange={setSettings} highContrast={highContrast} />
             </div>
           </div>
 
@@ -437,10 +451,11 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
             <Editor key={`${problem.slug}:${language}:${editorVersion}`} height="100%" language={currentLangObj.monaco}
               beforeMount={handleEditorBeforeMount} onMount={handleEditorDidMount}
               theme={highContrast ? "hc-black" : "oled-dark"} defaultValue={code} onChange={handleCodeChange}
-              options={{ fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", fontSize: 15, minimap: { enabled: false }, scrollBeyondLastLine: false, lineHeight: 24, padding: { top: 16, bottom: 90 }, overviewRulerBorder: false, hideCursorInOverviewRuler: true, renderLineHighlight: "all", cursorBlinking: "smooth", automaticLayout: true, ariaLabel: `Your ${currentLangObj.label} solution` }} />
+              options={{ fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", fontSize: settings.size, wordWrap: settings.wrap ? "on" : "off", minimap: { enabled: false }, scrollBeyondLastLine: false, lineHeight: Math.round(settings.size * 1.6), padding: { top: 16, bottom: 90 }, overviewRulerBorder: false, hideCursorInOverviewRuler: true, renderLineHighlight: "all", cursorBlinking: "smooth", automaticLayout: true, ariaLabel: `Your ${currentLangObj.label} solution` }} />
           </div>
 
           <div className="absolute bottom-0 left-0 right-0 h-[4.5rem] bg-[#17103d] flex items-center justify-between px-4 md:px-6 z-20 gap-3">
+            {settings.vim && <div ref={vimStatus} aria-label="Vim mode" className="min-w-0 flex-1 overflow-hidden whitespace-nowrap font-mono text-[14px] text-[#e3dffb] [&:has(input)>span:not(:nth-child(2))]:hidden [&_input]:w-full [&_input]:bg-transparent [&_input]:text-white [&_input]:outline-none" />}
             <div className="flex items-center gap-3 ml-auto">
               <button type="button" onClick={runCode} disabled={running}
                 className="px-5 py-2.5 rounded-full border border-white/30 text-[16px] font-semibold hover:bg-white/10 text-white flex items-center gap-2 transition-colors disabled:opacity-50">

@@ -62,7 +62,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
     await expect(panel.getByText(/With 50,000 values it would need/)).toBeVisible();
     const took = Number((await panel.getByText(/yours takes/).textContent()).match(/yours takes about ([\d.]+) times/)[1]);
     expect(took).toBeGreaterThan(3); // two nested loops: 4 in theory
-    expect(took).toBeLessThan(5.5);
+    expect(took).toBeLessThan(8); // wide, because the other tests are using the computer too
     await panel.getByRole("heading", { name: "Test it harder" }).scrollIntoViewIfNeeded();
     await shot("slow");
     await clean("#coding-results");

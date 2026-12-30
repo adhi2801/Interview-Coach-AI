@@ -6,7 +6,7 @@ Rule for every item: a before/after (screenshot, number or test) or it doesn't c
 
 ## Counts
 
-Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 61 of 295 are done and 71 are in progress: 21% done, or 33% if half credit is given for items in progress. Items differ a lot in size.
+Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live yet). Ticked: built, with a test or a measurement. In progress: part of the item is missing. 62 of 295 are done and 71 are in progress: 21% done, or 33% if half credit is given for items in progress. Items differ a lot in size.
 
 | Section | Done | In progress | To do |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 7. Preflight | 0 | 2 | 1 |
 | 8. Interview room | 4 | 2 | 11 |
 | 9. Debrief | 7 | 1 | 3 |
-| 10. Coding room | 0 | 2 | 10 |
+| 10. Coding room | 1 | 2 | 9 |
 | 11. Knowledge graph | 1 | 1 | 3 |
 | 12. Sessions and replay | 2 | 0 | 2 |
 | 13. Study plan | 1 | 0 | 4 |
@@ -41,7 +41,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 | 28. After the user's feedback on the design | 5 | 0 | 0 |
 | 29. Aptitude test | 0 | 6 | 1 |
 | 30. Gaps the list still had | 0 | 1 | 6 |
-| **All** | 61 | 71 | 163 |
+| **All** | 62 | 71 | 162 |
 
 ## Done before today (kept here so the count is honest)
 1. [x] **U** PERF · Landing first load: phone LCP 9.25 -> 2.77 s, landing JS 740 -> 126 KB
@@ -162,7 +162,7 @@ Counted by `docs/upgrade/count.mjs` on the branch `redesign/lit-desk` (not live 
 
 ## 10. Coding room
 98. [ ] **U** FE · Problem statement: constraints, several examples, follow-up variants
-99. [ ] **U** FE · Editor settings: font size, vim/emacs keys, theme matched to the app
+99. [x] **U** FE · Editor settings: text size, wrapping, Vim keys, high contrast; theme matched to the app (no Emacs keys)
 100. [~] **U** FE · Test panel: custom input, expected-vs-actual diff, runtime and memory
 101. [ ] **N** AI · Complexity of your code vs the optimal, explained
 102. [ ] **N** AI · Code review tab: naming, edge cases, readability with line links
