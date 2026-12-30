@@ -36,6 +36,16 @@ async function open(page, { question = STARTER.question, jobs = [DONE] } = {}) {
   return { box, sent, send: page.getByRole("button", { name: "Mark my answer" }) };
 }
 
+test("the marked answer comes into view wherever the visitor has scrolled to", async ({ page, backend: _ }) => {
+  const { box, send } = await open(page, { jobs: [{ status: "processing" }, { status: "processing" }, DONE] });
+  await box.fill(ANSWER);
+  await send.click();
+  await expect(page.getByRole("status").filter({ hasText: "Reading it now" })).toBeVisible();
+  await page.mouse.wheel(0, 1600);
+  await expect(box).not.toBeInViewport();
+  await expect(page.getByLabel("Score 7.4 out of 10")).toBeInViewport({ timeout: 10000 });
+});
+
 for (const viewport of [{ width: 390, height: 844 }, { width: 1536, height: 730 }]) {
   test(`a visitor's answer comes back marked at ${viewport.width}px, and they can carry on`, async ({ page, backend }) => {
     await page.setViewportSize(viewport);
