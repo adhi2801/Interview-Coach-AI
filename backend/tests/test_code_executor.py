@@ -6,6 +6,7 @@
 
 import base64
 import json
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -37,6 +38,7 @@ def no_sleep(monkeypatch):
 
 def executor_with(handler):
     ex = CodeExecutor()
+    ex.has_judge = True
     ex.client = httpx.Client(transport=httpx.MockTransport(handler))
     return ex
 
@@ -139,6 +141,21 @@ def test_unsupported_language_is_rejected_before_any_call():
         raise AssertionError("no request expected")
     with pytest.raises(ValueError):
         executor_with(handler).run_test_cases("x", "brainfuck", CASES)
+
+
+def test_without_a_judge_nothing_is_sent_and_our_sandbox_runs_it(monkeypatch):
+    """The launch setup: the key is not set at all."""
+    monkeypatch.setattr(code_executor, "JUDGE0_API_KEY", None)
+    ex = CodeExecutor()
+
+    def no_call(*args, **kwargs):
+        raise AssertionError("nothing may be sent")
+    ex.client = SimpleNamespace(request=no_call)
+    ran = code_executor.sandbox.Ran(ok=True, stdout="3\n", stderr="", timed_out=False)
+    monkeypatch.setattr(ex, "_in_sandbox", lambda code, language, inputs: [ran for _ in inputs] if language == "javascript" else None)
+    assert ex.run_code("console.log(3)", "javascript").stdout == "3\n"
+    with pytest.raises(code_executor.CodeRunnerUnavailable):
+        ex.run_code("int main(){}", "cpp")
 
 
 def test_the_editor_names_the_versions_that_run():
