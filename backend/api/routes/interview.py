@@ -4,7 +4,7 @@
 
 import json as json_module
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextvars import copy_context
 from functools import partial
 
@@ -266,6 +266,11 @@ def _report_stage(db, job_id: int, claim: str, stage: str, **so_far) -> None:
     db.commit()
 
 
+# What a waiting page is told before the job is done.
+SO_FAR = ("stage", "overall_score", "summary", "scores", "gaps", "gap_analysis_unavailable", "peer_comparison", "attempt")
+
+MARKS_WAIT_S = 1.5  # the review waits this long for the marks on the answer, then is shown without them
+
 # Below this score the next question goes back to what the answer was missing.
 FOLLOW_GAP_BELOW = 5
 
@@ -431,11 +436,24 @@ def process_answer_scoring(job_id: int, payload: SubmitAnswerRequest, user_id: i
                     question=full_question, answer=clean_answer,
                     technical_score=scores["score_technical"], company=payload.company
                 )
-                next_question_data = next_job.result() if next_job else next_question(gaps=gaps)
+                next_job = next_job or beside(next_question, gaps=gaps)
+                peer = services.peer_engine.get_percentile(your_score=overall, difficulty=real_difficulty)
+                # All there is to read about this answer, while the next question is
+                # being written. Slow marks are added to it when they come.
+                review = partial(_report_stage, db, job_id, claim, "reviewed", overall_score=overall,
+                                 summary=scores.get("overall_summary", ""), gaps=gaps,
+                                 gap_analysis_unavailable=gap_analysis_failed, peer_comparison=peer,
+                                 attempt=answered.count(question) + 1)
+                if pending_marks and not wait([pending_marks], timeout=MARKS_WAIT_S).done:
+                    review(scores=dict(scores))
+                    wait([pending_marks, next_job], return_when=FIRST_COMPLETED)
+                if not pending_marks or pending_marks.done():
+                    scores["marks"] = services.marker.collect(pending_marks)
+                    review(scores=dict(scores))
+                next_question_data = next_job.result()
+                if "marks" not in scores:
+                    scores["marks"] = services.marker.collect(pending_marks)
                 topics_addressed, _topics_analysis_failed = topics_job.result()
-            peer = services.peer_engine.get_percentile(your_score=overall, difficulty=real_difficulty)
-
-            scores["marks"] = services.marker.collect(pending_marks)
 
             # ---- Phase 2: every write in one transaction ----
             user = db.query(User).filter(User.id == user_id).with_for_update().first()
@@ -601,7 +619,7 @@ def get_scoring_status(job_id: int, user_id: int = Depends(require_user_id)):
 
         response = {"status": job.status}
         if job.status == "processing" and job.result:
-            response.update({k: job.result.get(k) for k in ("stage", "overall_score", "summary") if k in job.result})
+            response.update({k: job.result.get(k) for k in SO_FAR if k in job.result})
         if job.status == "failed":
             response["error"] = (job.result or {}).get("error", "Scoring failed")
             response["retryable"] = (job.result or {}).get("retryable", True)

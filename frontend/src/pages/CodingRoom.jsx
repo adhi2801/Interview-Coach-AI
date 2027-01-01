@@ -68,6 +68,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
 
   const [review, setReview] = useState(null); // the last submit's response
   const [allProblems, setAllProblems] = useState([]);
+  const [runnable, setRunnable] = useState(["python"]); // until the server says what else it can run
   const [browsing, setBrowsing] = useState(null); // null until it is first opened
   const [stepping, setStepping] = useState(null); // the run being stepped through
   const [writing] = useState(() => createWriting());
@@ -186,6 +187,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
     try {
       const res = await api.get(`/coding/problems`);
       if (res?.data?.problems?.length) setAllProblems(res.data.problems);
+      if (res?.data?.languages?.length) setRunnable(res.data.languages);
     } catch (err) { console.warn("Could not fetch problem catalog:", err); }
   }, []);
 
@@ -441,7 +443,7 @@ export default function CodingRoom({ problemSlug = null, sessionId, onFinish, on
               )}
               <div className="w-44">
                 <CustomDropdown label="Language" value={language} onChange={handleLanguageChange}
-                  options={LANGUAGES} icon={Code2} placeholder="Language" />
+                  options={LANGUAGES.filter((l) => runnable.includes(l.id))} icon={Code2} placeholder="Language" />
               </div>
               <EditorSettings settings={settings} onChange={setSettings} highContrast={highContrast} />
             </div>

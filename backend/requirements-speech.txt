@@ -1,0 +1,6 @@
+# Optional: a local Whisper, for a server that has no Cloudflare keys.
+# Needs about 0.5 GB of memory. Install with: pip install -r requirements-speech.txt
+-r requirements.txt
+av==18.1.1
+ctranslate2==4.9.1
+faster-whisper==1.2.1

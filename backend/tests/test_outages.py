@@ -321,6 +321,7 @@ def judge(monkeypatch, clock):
         state.calls += 1
         return state.answer(request)
     executor = code_executor.CodeExecutor()
+    executor.has_judge = True
     executor.client = httpx.Client(transport=httpx.MockTransport(handler))
     monkeypatch.setattr(services, "code_executor", executor)
     monkeypatch.setattr(services.coding_engine, "grade_submission", lambda *a: pytest.fail("nothing to review"))

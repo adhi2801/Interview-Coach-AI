@@ -290,7 +290,7 @@ function Replay({ sessionId, onBack }) {
             <article className="on-desk mt-9 min-w-0">
               <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
                 <div className="min-w-0">
-                  <MarkedScript key={index} question={q.question} questionAs="h2" answer={q.answer} annotations={q.scores?.marks}
+                  <MarkedScript key={index} question={q.ask || q.question} scenario={q.ask ? q.scenario : ""} questionAs="h2" answer={q.answer} annotations={q.scores?.marks}
                     summary={q.scores?.overall_summary} corner={q.scores ? <ScoreRing overall={overallScore(q.scores)} /> : null} />
                   {q.code && (
                     <section aria-labelledby="replay-code" className="mt-12">

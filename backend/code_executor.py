@@ -128,12 +128,22 @@ class ExecutionResult:
     timed_out: bool = False
 
 
+# What the coding room offers, in this order.
+OFFERED = ("python", "javascript", "cpp", "java")
+
+
 class CodeExecutor:
+    def languages(self) -> list[str]:
+        """The offered languages something here can run: all of them with a
+        judge, otherwise the ones our own sandbox knows."""
+        return [name for name in OFFERED if self.has_judge or sandbox.ready(name)]
+
     def __init__(self):
+        self.has_judge = bool(JUDGE0_API_KEY)
         self.client = httpx.Client(timeout=HTTP_TIMEOUT)
         self.headers = {
             "content-type": "application/json",
-            "X-RapidAPI-Key": JUDGE0_API_KEY,
+            "X-RapidAPI-Key": JUDGE0_API_KEY or "",
             "X-RapidAPI-Host": "judge0-ce.p.rapidapi.com",
         }
 
@@ -182,6 +192,8 @@ class CodeExecutor:
         if ran and not any(_NEEDS_JUDGE.search(r.stderr) for r in ran):
             return from_sandbox(ran)
         try:
+            if not self.has_judge:
+                raise CodeRunnerUnavailable("no judge is set up")
             return on_judge()
         except (CodeRunnerUnavailable, circuit_breaker.CircuitOpen):
             ran = ran or self._in_sandbox(code, language, inputs)

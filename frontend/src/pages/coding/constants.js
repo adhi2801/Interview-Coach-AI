@@ -1,9 +1,10 @@
 // Languages, difficulty tiers and small formatters for the coding room.
 // The versions are the ones LANGUAGE_IDS in backend/code_executor.py runs.
+// The server says which of these it can run right now (GET /coding/problems).
 
 export const LANGUAGES = [
   { id: "python", label: "Python 3.14", monaco: "python", ext: "py" },
-  { id: "javascript", label: "JavaScript (Node 22)", monaco: "javascript", ext: "js" },
+  { id: "javascript", label: "JavaScript", monaco: "javascript", ext: "js" },
   { id: "cpp", label: "C++ 20", monaco: "cpp", ext: "cpp" },
   { id: "java", label: "Java 17", monaco: "java", ext: "java" },
 ];

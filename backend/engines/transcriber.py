@@ -3,7 +3,7 @@
 # Speech-to-text for the live coaching socket. Whisper large-v3-turbo on
 # Cloudflare Workers AI does it (47 of the day's 10,000 free neurons for a
 # minute of speech). Without Cloudflare's keys, or when it fails, a smaller
-# Whisper runs here if faster-whisper is installed; that one needs ~0.5 GB.
+# Whisper runs here if requirements-speech.txt is installed; that one needs ~0.5 GB.
 #
 # Local runs are bounded: WHISPER_WORKERS model workers, and a semaphore of
 # the same size, so a burst of recordings waits briefly instead of

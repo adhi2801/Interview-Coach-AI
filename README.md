@@ -64,7 +64,7 @@ flowchart TB
 
 ### Coding Interview Engine
 - Monaco Editor.
-- Python, JavaScript, Java and C++ support.
+- Python and JavaScript, run on our own server. Java and C++ appear when a Judge0 key is set.
 - Python examples run in the browser (Pyodide), with the server as the fallback. Submitted Python runs against hidden tests in a WebAssembly sandbox on our own server (`backend/sandbox/`): no network, no access to files, capped memory, output and time, and nothing to pay per run. All 83 reference solutions pass all 904 tests there. JavaScript runs on Judge0 and falls back to the same sandbox; C++ and Java need Judge0.
 - Adaptive coding problem selection.
 - AI-powered Socratic hints.
@@ -102,12 +102,12 @@ flowchart TB
 - Redis
 - SQLAlchemy
 - Alembic
-- Whisper large-v3-turbo on Cloudflare, or a local Whisper (faster-whisper) without it
+- Whisper large-v3-turbo on Cloudflare, or a local Whisper (`pip install -r requirements-speech.txt`) without it
 - Open models on Cloudflare Workers AI (strict JSON schemas), one per job; Claude optional with `LLM_PROVIDER=anthropic`
 - CPython and QuickJS on wasmtime (Python and backup JavaScript), Judge0 (the other languages)
 
 ### Infrastructure
-- Railway
+- Render (the API), Neon (PostgreSQL)
 - Vercel
 - JWT + bcrypt authentication; the web app's login is an HttpOnly cookie, same-origin through a Vercel Function proxy at /api
 - SlowAPI
@@ -246,7 +246,7 @@ npm run dev    # http://localhost:3000; /api is forwarded to the backend on :800
 
 The app calls its API at `/api` on its own origin, so the login can be an
 HttpOnly cookie. On Vercel, `api/backend.js` forwards `/api/*` to the backend;
-set `BACKEND_URL` (the Railway URL), `PROXY_SECRET` (same as the backend's) and
+set `BACKEND_URL` (the backend's `https://` URL), `PROXY_SECRET` (same as the backend's) and
 `REACT_APP_WS_URL` (the backend's `wss://` URL, for live coaching). Leave
 `REACT_APP_API_URL` unset; pointing it at the backend directly makes the app
 fall back to a bearer token kept in localStorage.

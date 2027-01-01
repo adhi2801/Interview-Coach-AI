@@ -22,7 +22,7 @@ const TABS = [
   {
     id: "coding", icon: Code2, label: "Live coding", Panel: CodeDemo,
     title: "This code has a bug. Fix it.",
-    body: "In the app: {problems} problems in Python, JavaScript, Java or C++, with hidden tests and hints that don't write the code.",
+    body: "In the app: {problems} problems in Python or JavaScript, with hidden tests and hints that don't write the code.",
   },
   {
     id: "voice", icon: Mic, label: "Voice coaching", Panel: VoiceDemo,

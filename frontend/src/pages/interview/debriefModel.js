@@ -66,11 +66,12 @@ export function bandPosition(rating, band) {
 // The one next step. The backend (api/routes/interview.py) decides whether the
 // next question follows up on this answer and says so; the copy repeats that
 // and no more.
-export function nextStep({ isLastNode, questionNum, total, followsUp }) {
+export function nextStep({ isLastNode, questionNum, total, followsUp, saving }) {
   if (isLastNode) {
     return { action: "Finish session", detail: `That was question ${total} of ${total}. Finishing closes the session.` };
   }
   const n = questionNum + 1;
+  if (saving) return { action: "Next question", detail: `Question ${n} of ${total} is being written while you read.` };
   if (followsUp) {
     return { action: "Next question", detail: `Question ${n} of ${total} follows up on this answer.` };
   }

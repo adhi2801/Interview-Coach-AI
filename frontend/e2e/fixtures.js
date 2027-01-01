@@ -143,7 +143,7 @@ export const test = base.extend({
       }
       if (path === "/coding/progress") return json(200, { problems: [...submitted].map((id) => ({ id, passed: 2, total: 3, solved: false })) });
       if (path === "/coding/problems") {
-        return json(200, { problems: Object.values(PROBLEMS).map(({ id, slug, title, difficulty, topics }) => ({ id, slug, title, difficulty, topics })) });
+        return json(200, { languages: ["python", "javascript", "cpp", "java"], problems: Object.values(PROBLEMS).map(({ id, slug, title, difficulty, topics }) => ({ id, slug, title, difficulty, topics })) });
       }
       if (/^\/coding\/problems\/[^/]+\/solution$/.test(path)) {
         const problem = PROBLEMS[path.split("/")[3]];

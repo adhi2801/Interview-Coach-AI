@@ -4,13 +4,14 @@ the checksums below, and compiles them for this machine:
 
     python -m sandbox.fetch
 
-Runs in the Docker build, in CI and before the server starts: compiled code
-only loads on the kind of machine it was made on. Does nothing when all is there.
+Runs in the Docker build and in CI. Does nothing when all is there.
 """
 
 import hashlib
 import io
+import platform
 import shutil
+import sys
 import urllib.request
 import zipfile
 
@@ -66,6 +67,10 @@ def works(engine, language) -> bool:
 def main():
     config = wasmtime.Config()
     config.epoch_interruption = True  # as in worker.py, or the files don't load there
+    if sys.platform == "linux" and platform.machine() == "x86_64":
+        # For any such processor, not this one's extras: the image is built on
+        # one machine and runs on another, too small to compile it again.
+        config.target = "x86_64-unknown-linux-gnu"
     engine = wasmtime.Engine(config)
     HOME.mkdir(parents=True, exist_ok=True)
     for language, (url, sha256) in SOURCES.items():

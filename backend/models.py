@@ -309,3 +309,11 @@ class AICall(Base):
     cache_read_input_tokens = Column(Integer, nullable=False)
     cost_micro_usd = Column(Integer, nullable=False)
     request_id = Column(String(64), nullable=True)
+
+
+class SetupMark(Base):
+    """What the last start already put in this database (start.py)."""
+    __tablename__ = "setup_marks"
+
+    name = Column(String(32), primary_key=True)
+    fingerprint = Column(String(64), nullable=False)
