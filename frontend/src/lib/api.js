@@ -16,6 +16,7 @@
 
 import axios from "axios";
 import { API_URL, COOKIE_SESSIONS, WS_URL } from "../config";
+import { whenAwake } from "./wake";
 
 // In cookie mode (the normal case: the API is same-origin at /api) the login
 // token is an HttpOnly cookie this code never sees; what's kept here is only
@@ -126,7 +127,12 @@ const api = axios.create({
   timeout: 30000,
 });
 
-api.interceptors.request.use((config) => {
+// Plain axios, not `api`: these must not wait for themselves. A request's own
+// timeout starts only after it has been let through.
+const probe = () => axios.get(`${API_URL}/health`, { timeout: 55000 }).then((r) => r.data);
+
+api.interceptors.request.use(async (config) => {
+  if (import.meta.env.PROD) await whenAwake(probe);
   if (COOKIE_SESSIONS) {
     config.headers["X-Session-Mode"] = "cookie";
   } else {

@@ -142,6 +142,9 @@ jobs:
           for i in $(seq 1 45); do curl -fsS localhost:8000/health && up=1 && break; sleep 2; done
           if [ -n "$up" ]; then
             docker exec api python -c "import sandbox; r = [sandbox.run(c, l, ['2 3'])[0] for l, c in (('python', 'print(sum(map(int, input().split())))'), ('javascript', 'console.log(5)'))]; print(r); assert all(x.stdout == '5\\n' for x in r)"
+            docker exec db psql -U postgres ci -tAc "select count(*) > 50 from topics" | grep -q t || { echo "no topics in a new database"; exit 1; }
+            docker restart api && for i in $(seq 1 45); do curl -fsS localhost:8000/health && break; sleep 1; done
+            docker logs api 2>&1 | grep "database: up to date" || { echo "the second start did the setup again"; exit 1; }
             docker stats --no-stream api && exit 0
           fi
           docker logs api

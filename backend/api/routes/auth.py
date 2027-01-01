@@ -32,7 +32,8 @@ router = APIRouter(tags=["auth"], dependencies=[Depends(reject_cross_site_auth)]
 # Checked when the email is unknown, so a missing account costs the same
 # bcrypt time as a wrong password — response timing no longer reveals which
 # emails are registered.
-_DUMMY_HASH = hash_password("timing-equaliser-not-a-real-password")
+# Written out, because making one takes a small server seconds at every start.
+_DUMMY_HASH = "$2b$12$WyfC62uKuH6X43hoHf2sBexE0P/LusuL8QIG.0lN1qA897zKSQm.u"  # gitleaks:allow
 
 
 def _issue_token(user: User) -> str:

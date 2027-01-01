@@ -6,6 +6,7 @@ import { AUTH_EXPIRED_EVENT, AUTH_SESSION_KEY, clearAuth, endSession, hasSession
 import { useTransitionNavigate } from "./lib/navigation";
 import { AppChromeContext, RoomBackdrop } from "./components/app/chrome-base";
 import LogoMark from "./components/app/LogoMark";
+import WakingNotice from "./components/app/WakingNotice";
 import AppSmoothScroll, { resetScroll } from "./components/fx/AppSmoothScroll";
 
 // Every route-level page is now code-split. Previously all 13 pages were
@@ -367,6 +368,7 @@ function App() {
           setSessionData={setSessionData}
         />
       </BrowserRouter>
+      <WakingNotice />
       {sessionExpired && !user && (
         <Suspense fallback={null}>
           <SessionExpiredToast onDismiss={() => setSessionExpired(false)} />
