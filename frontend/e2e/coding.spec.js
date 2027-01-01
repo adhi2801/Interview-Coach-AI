@@ -5,7 +5,7 @@ const editor = (page) => page.locator(".monaco-editor").first();
 const editorText = (page) => page.locator(".monaco-editor .view-lines").first();
 
 async function chooseLanguage(page, label) {
-  await page.getByRole("button", { name: /Python 3\.14|JavaScript \(Node 22\)|C\+\+ 20|Java 17/ }).first().click();
+  await page.getByRole("button", { name: /Python 3\.14|JavaScript|C\+\+ 20|Java 17/ }).first().click();
   await page.getByRole("option", { name: label }).click();
 }
 

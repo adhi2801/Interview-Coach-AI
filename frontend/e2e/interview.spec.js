@@ -122,6 +122,42 @@ test.describe("interview room", () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 
+  test("the review shows while the next question is still being written, and an early press is kept", async ({ page, backend: _b, signedIn: _ }) => {
+    let writing = true;
+    const scores = { score_technical: 8, score_communication: 8, score_problem_solving: 8, score_cultural_fit: 8, score_confidence: 8, overall_summary: "Clear and specific." };
+    await page.route("**/answer/status/7", (route) => writing
+      ? route.fulfill({ status: 200, json: { status: "processing", stage: "reviewed", overall_score: 8, summary: "Clear and specific.", scores, gaps: [], gap_analysis_unavailable: false, peer_comparison: null, attempt: 1 } })
+      : route.fallback());
+    await page.goto("/setup");
+    await page.getByRole("button", { name: "Start interview" }).click();
+    await page.getByRole("button", { name: /Skip/ }).click();
+    const box = page.getByRole("textbox", { name: "Your answer" });
+    await box.fill("A token bucket per key");
+    await box.press("Control+Enter");
+    await expect(page.getByText("Clear and specific.")).toBeVisible();
+    await expect(page.getByText("is being written while you read.")).toBeVisible();
+    await page.getByRole("button", { name: /Next question/ }).click();
+    await expect(page.getByRole("button", { name: /Writing the next question/ })).toBeVisible();
+    writing = false;
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Now make it multi-region.");
+    await expect(box).toHaveValue("");
+  });
+
+  test("the whole question is readable on a short laptop screen", async ({ page, backend: _b, signedIn: _ }) => {
+    await page.setViewportSize({ width: 1366, height: 650 });
+    await page.goto("/setup");
+    await page.getByRole("button", { name: "Start interview" }).click();
+    await page.getByRole("button", { name: /Skip/ }).click();
+    const region = page.getByRole("region", { name: "Interview question" });
+    await expect(region).toContainText(SESSION.scenario);
+    expect(await region.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+
+    // With the interviewer's reply open too, sending the answer stays in reach.
+    await page.getByRole("button", { name: "Hint" }).click();
+    await page.getByRole("button", { name: "Ask the interviewer" }).click();
+    await expect(page.getByRole("button", { name: /Submit answer/ })).toBeInViewport({ ratio: 1 });
+  });
+
   test("asking the interviewer first: the replies stay on the sheet, up to a limit", async ({ page, backend, signedIn: _ }) => {
     await page.goto("/setup");
     await page.getByRole("button", { name: "Start interview" }).click();

@@ -39,6 +39,8 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
   const [currentElo, setCurrentElo] = useKept(kept, "currentElo", sessionData?.elo || 1200);
   const [difficulty, setDifficulty] = useKept(kept, "difficulty", sessionData?.difficulty || 4);
   const [loading, setLoading] = useState(Boolean(kept?.pending));
+  // Chosen on the review before the answer was saved: done as soon as it is.
+  const [whenSaved, setWhenSaved] = useState(null); // "next" | "retry" | "finish"
   const [scored, setScored] = useState(null); // { overall, summary } once the score is in and the rest is still being worked out
   const [phase, setPhase] = useKept(kept, "phase", "answering");
   const [questionNum, setQuestionNum] = useKept(kept, "questionNum", 1);
@@ -97,12 +99,18 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
         timeLeft, pending: pendingRef.current,
       });
     }
-    latest.current = { question, phase, isLastNode, loading, timeLeft, handleFinish, goNextQuestion, submitAnswer, sendAnswer };
+    latest.current = { question, phase, isLastNode, loading, timeLeft, handleFinish, goNextQuestion, retryNode, submitAnswer, sendAnswer, choose };
   });
 
   useEffect(() => {
+    if (!whenSaved || loading) return;
+    setWhenSaved(null);
+    if (latest.current.phase === "results") latest.current.choose(whenSaved);
+  }, [whenSaved, loading]);
+
+  useEffect(() => {
     const handleKeyDown = (e) => {
-      const { phase, isLastNode, loading, timeLeft, handleFinish, goNextQuestion, submitAnswer } = latest.current;
+      const { phase, loading, timeLeft, submitAnswer, choose } = latest.current;
       if (!((e.metaKey || e.ctrlKey) && e.key === 'Enter')) return;
       // Ctrl/Cmd+Enter: submit while answering (the ↵ hint on the Submit
       // button promised this), advance on the results screen.
@@ -111,7 +119,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
         submitAnswer();
       } else if (phase === 'results') {
         e.preventDefault();
-        if (isLastNode) handleFinish(); else goNextQuestion();
+        choose("next");
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -227,8 +235,11 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
   function scoringFailed(message) {
     pendingRef.current = null;
+    setWhenSaved(null);
     setScoringError(message);
     setLoading(false);
+    // Nothing was saved, so a review already on screen goes back to the answer.
+    if (latest.current.phase === "results") { setScores(null); setPhase("answering"); }
   }
 
   // Refreshed while the answer was being scored: wait for that same score.
@@ -261,6 +272,21 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     let attempts = 0;
     let networkErrors = 0;
 
+    let reviewed = false;
+    const showReview = (data) => {
+      reviewed = true;
+      setScores(data.scores);
+      setGaps(data.gaps || []);
+      setGapAnalysisUnavailable(data.gap_analysis_unavailable || false);
+      setPeer(data.peer_comparison);
+      setPractice(data.attempt > 1);
+      if (!(data.attempt > 1)) setFirstTry(data.scores);
+      setNewElo(null);
+      setCurrentAnswerId(null);
+      setFeedbackRating(null);
+      setPhase("results");
+    };
+
     const poll = async () => {
       if (!mountedRef.current) return;
       attempts++;
@@ -272,13 +298,9 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
 
         if (res.data.status === "done") {
           pendingRef.current = null;
-          setScores(res.data.scores);
-          setGaps(res.data.gaps || []);
-          setGapAnalysisUnavailable(res.data.gap_analysis_unavailable || false);
-          setPeer(res.data.peer_comparison);
+          if (!reviewed) showReview(res.data);
+          else setScores(res.data.scores); // now with the marks, if they came late
           setNewElo(res.data.new_elo);
-          setPractice(res.data.attempt > 1);
-          if (!(res.data.attempt > 1)) setFirstTry(res.data.scores);
           setNextQuestion(res.data.next_question || "");
           setNextCategory(res.data.next_category || "");
           setNextScenario(res.data.next_scenario || "");
@@ -287,8 +309,6 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           setNextCode(res.data.next_code || null);
           setNextFollowsUp(res.data.next_follows_up === true);
           setCurrentAnswerId(res.data.answer_id);
-          setFeedbackRating(null);
-          setPhase("results");
           if (res.data.new_elo) onEloUpdate?.(res.data.new_elo);
           setLoading(false);
           return;
@@ -302,6 +322,10 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
           return;
         }
 
+        if (res.data.stage === "reviewed") {
+          if (!reviewed) showReview(res.data);
+          else if (res.data.scores.marks) setScores(res.data.scores);
+        }
         setScored(res.data.stage === "scored" ? { overall: res.data.overall_score, summary: res.data.summary || "" } : null);
         if (Date.now() < deadline) {
           setTimeout(poll, nextDelay);
@@ -336,8 +360,16 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
     } catch (err) { console.error(err); }
   }
 
+  function choose(what) {
+    if (loading) { setWhenSaved(what); return; }
+    if (what === "retry") retryNode();
+    else if (what === "finish" || isLastNode) handleFinish();
+    else goNextQuestion();
+  }
+
   function goNextQuestion() {
     if (isLastNode) { handleFinish(); return; } // hard stop — never silently advance past the 5th node
+    setShowHint(false);
     if (newElo) setCurrentElo(Math.round(newElo));
     if (nextQuestion) setQuestion(nextQuestion);
     if (nextCategory) setCategory(nextCategory);
@@ -423,7 +455,7 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
             style={{ opacity: mounted ? 1 : 0 }}
           >
 
-            <div className="flex min-w-0 flex-none flex-col gap-7 lg:min-h-0 lg:flex-1">
+            <div className="flex min-w-0 flex-none flex-col gap-7 lg:-mx-4 lg:-mb-8 lg:min-h-0 lg:flex-1 lg:scroll-pb-28 lg:overflow-y-auto lg:px-4 lg:pb-8">
             <QuestionPane
               question={question} category={category} scenario={scenario}
               constraints={constraints} ask={ask} code={code} personaMeta={personaMeta}
@@ -451,11 +483,12 @@ export default function InterviewRoom({ sessionData, onFinish, onEloUpdate }) {
             <Debrief
               personaMeta={personaMeta} questionNum={questionNum} isLastNode={isLastNode}
               scores={scores} gaps={gaps} gapAnalysisUnavailable={gapAnalysisUnavailable} peer={peer}
-              newElo={newElo} currentElo={currentElo} company={company} answer={answer} question={question} eloBand={eloBand}
+              newElo={newElo} currentElo={currentElo} company={company} answer={answer} question={question} scenario={scenario} ask={ask} eloBand={eloBand}
+              saving={loading} chosen={whenSaved}
               annotations={scores?.marks} nextFollowsUp={nextFollowsUp} practice={practice} firstTry={firstTry}
               liveCoaching={liveCoaching} currentAnswerId={currentAnswerId} feedbackRating={feedbackRating}
               onRateFeedback={rateFeedback} onOpenStudyPlan={setStudyPlanTopic}
-              onRetry={retryNode} onNext={goNextQuestion} onFinish={handleFinish}
+              onRetry={() => choose("retry")} onNext={() => choose("next")} onFinish={() => choose("finish")}
             />
 
             {/* Overlay Modals */}

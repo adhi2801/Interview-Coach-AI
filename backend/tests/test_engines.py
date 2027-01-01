@@ -147,6 +147,25 @@ def grader(monkeypatch):
     return engine
 
 
+@pytest.mark.parametrize("said, shown", [
+    ("O(n log n)", "O(n log n)"), ("Time O((r + c) * k), space O(1)", "O((r + c) * k)"), ("score_breakdown", None), ("", None),
+])
+def test_only_a_big_o_is_shown_as_the_complexity(grader, said, shown):
+    grader.client = SimpleNamespace(messages=FakeMessages({
+        "complexity_estimate": said, "cleanliness_score": 5, "naming_score": 5, "feedback": "Fine.",
+    }))
+    assert grader.grade_submission("Sum", "print(1)", [])["complexity_estimate"] == shown
+
+
+def test_only_languages_that_can_run_are_offered(monkeypatch):
+    import code_executor
+    monkeypatch.setattr(code_executor.sandbox, "ready", lambda name: name in ("python", "javascript"))
+    monkeypatch.setattr(code_executor, "JUDGE0_API_KEY", "")
+    assert code_executor.CodeExecutor().languages() == ["python", "javascript"]
+    monkeypatch.setattr(code_executor, "JUDGE0_API_KEY", "a-key")
+    assert code_executor.CodeExecutor().languages() == ["python", "javascript", "cpp", "java"]
+
+
 def test_grader_fences_code_and_enforces_schema(grader):
     grader.client = SimpleNamespace(messages=FakeMessages({
         "complexity_estimate": "O(n)", "cleanliness_score": 15, "naming_score": "7", "feedback": "Fine.",

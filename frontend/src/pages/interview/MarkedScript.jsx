@@ -45,7 +45,7 @@ function useNoteTops(bodyRef, notes, text) {
   return tops;
 }
 
-export default function MarkedScript({ question, answer, annotations, corner, summary, questionAs: Question = "p" }) {
+export default function MarkedScript({ question, scenario, answer, annotations, corner, summary, questionAs: Question = "p" }) {
   const raw = answer || "";
   const lead = raw.length - raw.trimStart().length;
   const text = raw.trim();
@@ -63,6 +63,7 @@ export default function MarkedScript({ question, answer, annotations, corner, su
         <div className="flex items-start justify-between gap-5">
           <div className="min-w-0 pt-1">
             <p id="script-title" className="text-[14px] text-[color:var(--ink-soft)]">Your answer{words > 0 && `, ${words} ${words === 1 ? "word" : "words"}`}</p>
+            {scenario && <p className="mt-2 max-w-[62ch] text-pretty text-[16px] leading-relaxed text-[color:var(--ink-soft)]">{scenario}</p>}
             {question && <Question className="mt-2 text-balance font-headline text-[24px] font-bold leading-[1.15] tracking-[-0.02em] md:text-[32px]">{question}</Question>}
           </div>
           {corner}

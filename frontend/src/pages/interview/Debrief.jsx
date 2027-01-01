@@ -145,15 +145,18 @@ function Strongest({ best }) {
 
 export default function Debrief({
   personaMeta, questionNum, isLastNode, scores, gaps, gapAnalysisUnavailable, peer, newElo, currentElo, company,
-  question, eloBand, annotations, nextFollowsUp, practice, firstTry,
+  question, scenario, ask, eloBand, saving = false, chosen = null, annotations, nextFollowsUp, practice, firstTry,
   answer, liveCoaching, currentAnswerId, feedbackRating, onRateFeedback, onOpenStudyPlan, onRetry, onNext, onFinish,
 }) {
   const overall = overallScore(scores) ?? null; // null: nothing was scored, which is not a zero
   const { manipulation, flagged } = gradingFlags(scores);
   const verdict = verdictFor(overall, flagged);
   const best = strongestDimension(scores, { flagged });
-  const next = nextStep({ isLastNode, questionNum, total: TOTAL_NODES, followsUp: nextFollowsUp });
+  const next = nextStep({ isLastNode, questionNum, total: TOTAL_NODES, followsUp: nextFollowsUp, saving });
   const showRating = !practice && Boolean(newElo) && typeof currentElo === "number";
+  // Pressed before the answer was saved: the button says what it waits for.
+  const waitingFor = (what) => saving && chosen === what;
+  const waitLabel = isLastNode ? "Saving your answer…" : "Writing the next question…";
   const change = practice ? sinceFirstTry(firstTry, scores) : null;
 
   const extraNote = (key) =>
@@ -173,6 +176,7 @@ export default function Debrief({
             <h1 id="verdict" className="mt-2 text-balance font-headline text-[42px] font-extrabold leading-[0.98] tracking-[-0.035em] text-white md:text-[68px]">{verdict}</h1>
           </div>
           {practice && <RetryLine change={change} />}
+          {saving && !practice && <p className="text-[14px] text-[#cdc9ec]">Your new rating is being worked out…</p>}
           {showRating && <RatingLine currentElo={currentElo} newElo={newElo} band={eloBand} />}
         </Rise>
 
@@ -188,7 +192,7 @@ export default function Debrief({
           {/* 2. The answer, marked where it was said. */}
           <div className="min-w-0">
           <Rise as="div" i={1}>
-            <MarkedScript question={question} answer={answer} annotations={annotations} summary={scores?.overall_summary}
+            <MarkedScript question={ask || question} scenario={ask ? scenario : ""} answer={answer} annotations={annotations} summary={scores?.overall_summary}
               corner={<ScoreRing overall={overall} />} />
           </Rise>
             {scores?.checks && <Rise as="div" i={2}><Checks checks={scores.checks} added={change?.added} className="mt-14" /></Rise>}
@@ -253,15 +257,15 @@ export default function Debrief({
         <div className="mx-auto flex w-full max-w-[1320px] items-center gap-2 px-4 py-3.5 sm:gap-3 sm:px-6 md:px-10">
           <button type="button" onClick={isLastNode ? onFinish : onNext}
             className="btn-liquid debrief-cta flex flex-1 items-center justify-center sm:flex-none gap-2 px-5 py-3 text-[16px] font-semibold">
-            {next.action}
+            {waitingFor("next") ? waitLabel : next.action}
             <kbd className="hidden rounded bg-black/10 px-1.5 py-0.5 font-sans text-[14px] text-black/70 sm:inline">{MOD_KEY}+Enter</kbd>
           </button>
           <button type="button" onClick={onRetry}
             className="flex items-center gap-2 rounded-xl border border-line-2 px-3.5 py-3 text-[15px] font-medium text-white transition-colors hover:bg-white/10 sm:px-4 sm:text-[16px]">
-            <RefreshCw size={13} aria-hidden="true" /> Retry this question
+            <RefreshCw size={13} aria-hidden="true" /> {waitingFor("retry") ? "Saving this try…" : "Retry this question"}
           </button>
           <button type="button" onClick={onFinish} className="ml-auto hidden px-3 py-3 text-[16px] text-[#cdc9ec] hover:text-white sm:block">
-            End session
+            {waitingFor("finish") ? "Saving your answer…" : "End session"}
           </button>
         </div>
       </div>

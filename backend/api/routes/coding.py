@@ -43,6 +43,7 @@ def list_coding_problems():
     with db_session() as db:
         problems = db.query(CodingProblem).all()
         return {
+            "languages": services.code_executor.languages(),
             "problems": [
                 {
                     "id": p.id,

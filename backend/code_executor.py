@@ -128,7 +128,16 @@ class ExecutionResult:
     timed_out: bool = False
 
 
+# What the coding room offers, in this order.
+OFFERED = ("python", "javascript", "cpp", "java")
+
+
 class CodeExecutor:
+    def languages(self) -> list[str]:
+        """The offered languages something here can run: all of them with a
+        judge, otherwise the ones our own sandbox knows."""
+        return [name for name in OFFERED if JUDGE0_API_KEY or sandbox.ready(name)]
+
     def __init__(self):
         self.client = httpx.Client(timeout=HTTP_TIMEOUT)
         self.headers = {

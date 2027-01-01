@@ -16,8 +16,8 @@ export default function AnswerCanvas({
   const words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
   const notice = "mx-5 mt-4 rounded-lg px-4 py-3 text-[15px] leading-snug md:mx-9";
   return (
-    <div className="sheet flex min-h-[440px] flex-1 flex-col lg:min-h-0">
-      <div className="sheet-face flex min-h-0 flex-1 flex-col">
+    <div className="sheet flex min-h-[440px] flex-1 flex-col lg:min-h-min">
+      <div className="sheet-face flex min-h-min flex-1 flex-col">
         {/* Who's across the table, and the live voice level while recording. */}
         <div className="flex shrink-0 items-center gap-3 px-5 pt-5 md:px-9 md:pt-6">
           <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -60,7 +60,7 @@ export default function AnswerCanvas({
           placeholder={isBehavioral
             ? "Set the scene, say what you did and why, then the result and what you'd do differently."
             : "Start with what you'd clarify, then your approach, then the trade-offs and limits."}
-          className="answer-text min-h-[240px] w-full flex-1 resize-none bg-transparent px-5 py-4 outline-none placeholder:text-[#6b6990] md:px-9 lg:min-h-0"
+          className="answer-text min-h-[240px] w-full flex-1 resize-none bg-transparent px-5 py-4 outline-none placeholder:text-[#6b6990] md:px-9 lg:min-h-[6.5rem]"
           style={{ caretColor: "#5a3fd6" }}
         />
 
@@ -76,7 +76,8 @@ export default function AnswerCanvas({
           )}
         </p>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#1b1938]/12 px-4 py-3.5 md:px-8">
+        {/* Always in reach, also when a hint and the interviewer's replies make the sheet taller than the screen. */}
+        <div className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-b-[inherit] border-t border-[#1b1938]/12 bg-[#f4f5fc] px-4 py-3.5 md:px-8 lg:-bottom-8">
           <div className="flex items-center gap-2">
             <button
               onClick={isRecording ? onStopRecording : onStartRecording}

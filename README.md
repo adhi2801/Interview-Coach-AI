@@ -64,7 +64,7 @@ flowchart TB
 
 ### Coding Interview Engine
 - Monaco Editor.
-- Python, JavaScript, Java and C++ support.
+- Python and JavaScript, run on our own server. Java and C++ appear when a Judge0 key is set.
 - Python examples run in the browser (Pyodide), with the server as the fallback. Submitted Python runs against hidden tests in a WebAssembly sandbox on our own server (`backend/sandbox/`): no network, no access to files, capped memory, output and time, and nothing to pay per run. All 83 reference solutions pass all 904 tests there. JavaScript runs on Judge0 and falls back to the same sandbox; C++ and Java need Judge0.
 - Adaptive coding problem selection.
 - AI-powered Socratic hints.

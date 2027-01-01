@@ -140,6 +140,8 @@ class ReplaySystem:
                         "question": question_text,
                         "category": q_data.get("category"),
                         "sub_category": q_data.get("sub_category"),
+                        "scenario": q_data.get("scenario") or "",
+                        "ask": q_data.get("ask") or "",
                         "code": q_data.get("code"),
                         "asked_at": event["timestamp"],
                         "scores": None,
