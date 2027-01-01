@@ -129,7 +129,7 @@ const api = axios.create({
 
 // Plain axios, not `api`: these must not wait for themselves. A request's own
 // timeout starts only after it has been let through.
-const probe = () => axios.get(`${API_URL}/health`, { timeout: 55000 }).then((r) => r.data);
+const probe = () => axios.get(`${API_URL}/health`, { timeout: 55000, headers: COOKIE_SESSIONS ? { "X-Session-Mode": "cookie" } : {} }).then((r) => r.data);
 
 api.interceptors.request.use(async (config) => {
   if (import.meta.env.PROD) await whenAwake(probe);
