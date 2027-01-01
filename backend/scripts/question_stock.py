@@ -3,7 +3,8 @@
     python -m scripts.question_stock --write 20   # has 20 more written for the emptiest shelves, into data/question_stock.json
     python -m scripts.question_stock              # puts the file's questions in the database; safe to repeat
 
-Read what was written before committing it: the checks don't notice everything."""
+Read what was written before committing it. On 2027-01-01 a close read kept 3 of the 9
+that had passed every check, and gpt-oss-120b as a second judge kept all 9."""
 import argparse
 import json
 import random

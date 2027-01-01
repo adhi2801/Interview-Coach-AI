@@ -1,0 +1,91 @@
+[
+ {
+  "company": "microsoft",
+  "persona": "standard",
+  "family": "general",
+  "skill": "databases",
+  "level": "mid-level",
+  "topic": "",
+  "question": {
+   "question": "A chess server hosts 50,000 concurrent games. To keep latency low, the game state is stored in an in-memory data store, which periodically flushes moves to a relational database for long-term match history. Users are reporting that their last three moves often vanish after a browser refresh. A database engineer claims the flush interval is too long. What is your first step to determine if they are right, and how do you coordinate this investigation with the infrastructure team?",
+   "scenario": "A chess server hosts 50,000 concurrent games. To keep latency low, the game state is stored in an in-memory data store, which periodically flushes moves to a relational database for long-term match history. Users are reporting that their last three moves often vanish after a browser refresh.",
+   "ask": "A database engineer claims the flush interval is too long. What is your first step to determine if they are right, and how do you coordinate this investigation with the infrastructure team?",
+   "constraints": [
+    "The database flush occurs every 30 seconds.",
+    "The in-memory store is single-node for simplicity.",
+    "The system must survive a single process crash."
+   ],
+   "category": "databases",
+   "sub_category": "Distributed Systems Reliability",
+   "difficulty": 5,
+   "trouble": "failure",
+   "checks": [
+    "Identifies that the crash of the in-memory process causes total data loss of the last 30 seconds.",
+    "Proposes a test to simulate a process crash during the window between flushes.",
+    "Suggests a way to verify if the 'vanishing' moves are actually failed writes or just uncommitted data.",
+    "Proposes an immediate mitigation, such as reducing the flush interval or adding a write-ahead log.",
+    "Explains how to share telemetry data with the infrastructure team to avoid blaming their hardware.",
+    "Recognizes that increasing flush frequency improves durability but increases database write load."
+   ]
+  }
+ },
+ {
+  "company": "google",
+  "persona": "standard",
+  "family": "general",
+  "skill": "communication",
+  "level": "mid-level",
+  "topic": "",
+  "question": {
+   "question": "A fleet of 5,000 electric car-sharing vehicles reports their battery levels to a central service via cellular connection. The service uses a distributed queue to ingest these updates. Lately, several developers have added new telemetry types to the same queue, causing processing delays that prevent the fleet manager from seeing low-battery alerts in time. The engineering team is split between increasing the queue capacity or splitting the data into separate streams. What is your first step to resolve this?",
+   "scenario": "A fleet of 5,000 electric car-sharing vehicles reports their battery levels to a central service via cellular connection. The service uses a distributed queue to ingest these updates. Lately, several developers have added new telemetry types to the same queue, causing processing delays that prevent the fleet manager from seeing low-battery alerts in time.",
+   "ask": "The engineering team is split between increasing the queue capacity or splitting the data into separate streams. What is your first step to resolve this?",
+   "constraints": [
+    "Battery updates arrive every 30 seconds per car.",
+    "The queue is shared by battery, GPS, and tire pressure data.",
+    "Low-battery alerts must be visible within 10 seconds."
+   ],
+   "category": "communication",
+   "sub_category": "System Reliability",
+   "difficulty": 5,
+   "trouble": "ownership",
+   "checks": [
+    "Identifies that the current queue lacks prioritization for critical low-battery events.",
+    "Asks for the current volume or frequency of the non-critical telemetry types.",
+    "Recognizes that increasing capacity does not solve the latency caused by head-of-line blocking.",
+    "Proposes a way to isolate the critical battery alerts from the high-volume noise.",
+    "Evaluates the risk of data loss during the transition to a new stream structure.",
+    "Notes that the 10-second requirement is currently being violated by the telemetry mix."
+   ]
+  }
+ },
+ {
+  "company": "amazon",
+  "persona": "standard",
+  "family": "general",
+  "skill": "behavioral",
+  "level": "mid-level",
+  "topic": "",
+  "question": {
+   "question": "You are implementing a real-time sensor dashboard for a fleet of 5,000 elevators. Your lead engineer insists on using a heavy, high-fidelity streaming architecture to ensure every single mechanical vibration data point is captured for long-term analysis. You believe this is unnecessary for the immediate monitoring requirement. Your lead presents their design during a code review. What do you say to them, and how do you proceed?",
+   "scenario": "You are implementing a real-time sensor dashboard for a fleet of 5,000 elevators. Your lead engineer insists on using a heavy, high-fidelity streaming architecture to ensure every single mechanical vibration data point is captured for long-term analysis. You believe this is unnecessary for the immediate monitoring requirement.",
+   "ask": "Your lead presents their design during a code review. What do you say to them, and how do you proceed?",
+   "constraints": [
+    "The project must launch in three weeks.",
+    "The current cloud budget is fixed at $2,000 per month.",
+    "Sensors emit data every 100 milliseconds."
+   ],
+   "category": "behavioral",
+   "sub_category": "Conflict Management",
+   "difficulty": 5,
+   "trouble": "disagreement",
+   "checks": [
+    "Proposes a specific way to communicate disagreement without undermining the lead.",
+    "Suggests a compromise, such as sampling or tiered data retention.",
+    "Addresses the three-week deadline constraint in the decision.",
+    "Prioritizes getting a working version live over perfecting the data fidelity.",
+    "Takes responsibility for the budget outcome rather than just following orders."
+   ]
+  }
+ }
+]

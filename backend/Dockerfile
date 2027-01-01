@@ -2,8 +2,8 @@
 
 FROM python:3.12-slim
 
-# No system ffmpeg needed: faster-whisper decodes audio through PyAV, whose
-# wheel bundles its own ffmpeg libraries.
+# Speech goes to Cloudflare. For a local Whisper instead, install
+# requirements-speech.txt here; its PyAV wheel brings its own ffmpeg.
 
 WORKDIR /app
 
@@ -11,7 +11,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Run as an unprivileged user. Its home directory holds the Hugging Face
-# cache of the local Whisper, downloaded only if Cloudflare can't be used.
+# cache of the local Whisper, when that is installed.
 RUN useradd --create-home --uid 10001 app
 COPY --chown=app:app . .
 USER app
